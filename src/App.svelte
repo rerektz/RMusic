@@ -2281,7 +2281,9 @@
     if (tracks.length === 0) return;
     let nextIdx = queueIndex + 1;
     if (shuffleMode !== 'off') {
-      nextIdx = Math.floor(Math.random() * tracks.length);
+      // Avoid re-picking the current track (queueIndex can be -1 for no context).
+      const candidates = tracks.length > 1 ? tracks.map((_, i) => i).filter(i => i !== queueIndex) : [0];
+      nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
       selectTrack(nextIdx);
       return;
     }
@@ -2380,6 +2382,8 @@
       return;
     }
     if (repeatMode === 'one') {
+      // Replay keeps the same track id; reset the guard so the next end also triggers.
+      lastEndedTrackId = null;
       if (currentTrack) {
         tasteProfile.recordTrackEvent(currentTrack, 'loop', positionSecs, durationSecs);
         tasteVersion++;
@@ -2942,7 +2946,8 @@
       }
       const isNearEnd = durationSecs > 5 && (positionSecs >= durationSecs - 1.5 || (!u.is_playing && positionSecs >= Math.max(durationSecs - 4.0, durationSecs * 0.95)));
       const isTrackDone = u.is_ended || isNearEnd;
-      if (isTrackDone && currentTrack && lastEndedTrackId !== currentTrack.id) {
+      // Crossfade already advanced to the next track; skip the end-handler for this tick.
+      if (isTrackDone && !isCrossfading && currentTrack && lastEndedTrackId !== currentTrack.id) {
         lastEndedTrackId = currentTrack.id;
         handleTrackEnded();
       }
