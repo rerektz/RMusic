@@ -55,9 +55,21 @@
     }
   });
 
-  // Host sends sync when playback changes
+  // Host sends sync when playback changes — throttled: the position ticker fires
+  // ~10x/s and MQTT would get spammed. Push on track/play change or every 3s.
+  let lastSyncSentAt = 0;
+  let lastSyncTrackId: string | null = null;
+  let lastSyncPlaying: boolean | null = null;
   $effect(() => {
-    if (isOpen && liveRoomCode && isHost) {
+    if (!isOpen || !liveRoomCode || !isHost) return;
+    const now = Date.now();
+    const trackId = currentTrack?.id ?? null;
+    const trackChanged = trackId !== lastSyncTrackId;
+    const playChanged = isPlaying !== lastSyncPlaying;
+    if (trackChanged || playChanged || now - lastSyncSentAt >= 3000) {
+      lastSyncSentAt = now;
+      lastSyncTrackId = trackId;
+      lastSyncPlaying = isPlaying;
       listenTogether.publishSync(currentTrack ?? undefined, isPlaying, currentTime);
     }
   });

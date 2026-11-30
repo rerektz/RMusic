@@ -44,6 +44,7 @@ class ListenTogetherManager {
   private listeners: Set<string> = new Set();
   private callbacks: Set<SyncCallback> = new Set();
   private pingInterval: any = null;
+  private lastSeen: Map<string, number> = new Map();
 
   public get roomCode(): string | null {
     return this.currentRoomCode;
@@ -102,7 +103,16 @@ class ListenTogetherManager {
           if (!payload || payload.roomCode !== this.currentRoomCode) return;
 
           if (payload.type === 'ping' && payload.senderName) {
+            // Reap members whose ping stopped (app closed without `leave`).
+            const now = Date.now();
+            this.lastSeen.set(payload.senderName, now);
             this.listeners.add(payload.senderName);
+            for (const name of [...this.listeners]) {
+              if (now - (this.lastSeen.get(name) ?? 0) > 35000) {
+                this.listeners.delete(name);
+                this.lastSeen.delete(name);
+              }
+            }
           } else if (payload.type === 'leave' && payload.senderName) {
             this.listeners.delete(payload.senderName);
           }
@@ -220,6 +230,7 @@ class ListenTogetherManager {
     this.currentRoomCode = null;
     this.isHost = false;
     this.listeners.clear();
+    this.lastSeen.clear();
   }
 
   private publish(payload: PartySyncPayload) {

@@ -3006,7 +3006,6 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
         url.query_pairs_mut()
             .append_pair("track_name", title)
             .append_pair("artist_name", artist);
-
         let resp = self
             .http
             .get(url)
@@ -3087,11 +3086,15 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
             }
         }
 
-        // Try exact match first for plain lyrics
+        // Try exact match first for plain lyrics (duration narrows it to the right version)
         let mut url = url::Url::parse("https://lrclib.net/api/get")?;
         url.query_pairs_mut()
             .append_pair("track_name", title)
             .append_pair("artist_name", artist);
+        if duration_secs > 0 {
+            url.query_pairs_mut()
+                .append_pair("album_duration", &duration_secs.to_string());
+        }
 
         let resp = self
             .http
@@ -3246,21 +3249,30 @@ pub fn clean_song_title(raw: &str) -> String {
 pub fn parse_lrc_timestamps(lrc: &str) -> Vec<LyricLine> {
     let mut lines = Vec::new();
     for raw_line in lrc.lines() {
-        let trimmed = raw_line.trim();
-        if let Some(rest) = trimmed.strip_prefix('[') {
-            if let Some((time_part, text_part)) = rest.split_once(']') {
+        let mut rest = raw_line.trim();
+        // A line may carry several timestamps: [00:12.00][00:45.00] text
+        let mut stamps: Vec<f32> = Vec::new();
+        while let Some(r) = rest.strip_prefix('[') {
+            if let Some((time_part, tail)) = r.split_once(']') {
                 if let Some((m_str, s_str)) = time_part.split_once(':') {
-                    if let (Ok(mins), Ok(secs)) = (m_str.parse::<f32>(), s_str.parse::<f32>()) {
-                        let text = text_part.trim().to_string();
-                        if !text.is_empty() {
-                            lines.push(LyricLine {
-                                start_secs: mins * 60.0 + secs,
-                                text,
-                            });
-                        }
+                    if let (Ok(mins), Ok(secs)) = (m_str.trim().parse::<f32>(), s_str.trim().parse::<f32>()) {
+                        stamps.push(mins * 60.0 + secs);
+                        rest = tail;
+                        continue;
                     }
                 }
             }
+            break;
+        }
+        let text = rest.trim().to_string();
+        if stamps.is_empty() || text.is_empty() {
+            continue;
+        }
+        for t in stamps {
+            lines.push(LyricLine {
+                start_secs: t,
+                text: text.clone(),
+            });
         }
     }
     lines.sort_by(|a, b| a.start_secs.partial_cmp(&b.start_secs).unwrap_or(std::cmp::Ordering::Equal));
@@ -3282,12 +3294,15 @@ pub fn parse_or_interpolate_lyrics(body: &str, duration_secs: u32) -> Vec<LyricL
         return Vec::new();
     }
     let total = (duration_secs.max(30) as f32) * 0.88;
+    // Intro usually has no vocals; start interpolation ~5s in so line 0 does
+    // not highlight during silence.
     let step = total / (raw_lines.len() as f32);
+    let start = step.min(5.0);
     raw_lines
         .into_iter()
         .enumerate()
         .map(|(i, text)| LyricLine {
-            start_secs: (i as f32) * step,
+            start_secs: start + (i as f32) * step,
             text: text.to_string(),
         })
         .collect()
@@ -3745,8 +3760,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn filters_and_cleans_music_tracks() {
-        assert!(!YtMusicExtractor::is_music_track_candidate("3 Hours of Chill Lofi Music", 10800));
+    fn parses_multi_timestamp_lrc_lines() {
+        let lrc = "[00:12.00][00:45.50] Chorus line\n[00:20.5]Second\nnot a lyric line\n[00:05.00]Intro";
+        let lines = parse_lrc_timestamps(lrc);
+        assert_eq!(lines.len(), 4);
+        assert_eq!(lines[0].start_secs, 5.0);
+        assert_eq!(lines[0].text, "Intro");
+        assert_eq!(lines[1].start_secs, 12.0);
+        assert_eq!(lines[2].start_secs, 20.5);
+        assert_eq!(lines[3].start_secs, 45.5);
+        assert_eq!(lines[3].text, "Chorus line");
+    }
+
+    #[test]
+    fn interpolates_plain_lyrics_after_intro() {
+        let lines = parse_or_interpolate_lyrics("one\ntwo\nthree", 100);
+        assert_eq!(lines.len(), 3);
+        // Line 0 starts ~5s in, not at 0, so it doesn't highlight during the intro.
+        assert!(lines[0].start_secs > 0.0);
+        assert!(lines[2].start_secs < 88.0);
+    }
+
+    #[test]
+    fn filters_and_cleans_music_tracks() {        assert!(!YtMusicExtractor::is_music_track_candidate("3 Hours of Chill Lofi Music", 10800));
         assert!(YtMusicExtractor::is_music_track_candidate("YOASOBI - Idol (Official Music Video)", 213));
         let (title, artist) = YtMusicExtractor::clean_video_track_title("YOASOBI - Idol (Official Music Video)", "Ayase / YOASOBI");
         assert_eq!(title, "Idol");

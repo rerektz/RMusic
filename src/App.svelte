@@ -2346,7 +2346,9 @@
     setVolume(val);
   }
 
+  let lyricsRequestId = 0;
   async function loadLyrics(track: TrackInfo) {
+    const reqId = ++lyricsRequestId;
     lyricsLoading = true;
     lyricsLines = [];
     lyricsSynced = false;
@@ -2358,13 +2360,15 @@
         artist: track.artist,
         durationSecs: track.duration_secs || 180
       });
+      if (reqId !== lyricsRequestId) return; // track changed mid-fetch
       lyricsLines = res.lines;
       lyricsSynced = res.synced;
       lyricsFooter = res.source_footer || '';
     } catch {
+      if (reqId !== lyricsRequestId) return;
       lyricsLines = [];
     } finally {
-      lyricsLoading = false;
+      if (reqId === lyricsRequestId) lyricsLoading = false;
     }
   }
 

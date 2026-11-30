@@ -67,6 +67,11 @@
     }
   });
 
+  // Reset auto-scroll guard when the track (and thus the lyric set) changes.
+  $effect(() => {
+    userScrolled = false;
+  });
+
   $effect(() => {
     return () => {
       if (resumeAutoScrollTimer) clearTimeout(resumeAutoScrollTimer);
@@ -118,11 +123,11 @@
             type="button"
             data-lyric-idx={idx}
             onclick={() => onSeek?.(line.start_secs)}
-            class="block w-full text-left text-2xl md:text-3xl font-bold tracking-tight transition-all duration-300 ease-out origin-left {isCurrent
-              ? 'text-white opacity-100 scale-[1.02] [text-shadow:0_2px_24px_rgba(255,255,255,0.22)]'
+            class="lyric-line block w-full text-left text-2xl md:text-3xl font-bold tracking-tight ease-out origin-left {isCurrent
+              ? 'lyric-active text-white'
               : distance === 1
-                ? 'text-white opacity-45 hover:opacity-80'
-                : 'text-white opacity-20 hover:opacity-55'}"
+                ? 'lyric-near text-white'
+                : 'lyric-far text-white'}"
           >
             <div class="leading-snug">{line.text}</div>
             {#if showTranslation && translations[idx]}
@@ -142,3 +147,38 @@
     {/if}
   </div>
 </div>
+
+<style>
+  /* Blur+fade depth like Spotify: only opacity/transform/filter animate, so the
+     GPU handles it without layout work. Blur snaps are eased by the long fade. */
+  .lyric-line {
+    opacity: 0.2;
+    filter: blur(0.6px);
+    transition:
+      opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 500ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, filter;
+  }
+  .lyric-near {
+    opacity: 0.45;
+  }
+  .lyric-line:hover {
+    opacity: 0.75;
+  }
+  .lyric-active {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1.02);
+    transform-origin: left center;
+    text-shadow: 0 2px 24px rgba(255, 255, 255, 0.22);
+    will-change: auto;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lyric-line {
+      transition: opacity 200ms ease-out;
+      filter: none;
+      transform: none;
+    }
+  }
+</style>

@@ -79,6 +79,15 @@ export class TasteProfileManager {
   private load(): TasteProfileStore {
     const parsed = loadJSON<TasteProfileStore>(STORAGE_KEY);
     if (parsed && typeof parsed.tracks === 'object' && typeof parsed.artists === 'object') {
+      // Drop stale entries (90 days) so the profile does not grow forever.
+      const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
+      for (const id of Object.keys(parsed.tracks)) {
+        if ((parsed.tracks[id]?.lastPlayed ?? 0) < cutoff) delete parsed.tracks[id];
+      }
+      for (const id of Object.keys(parsed.artists)) {
+        if ((parsed.artists[id]?.lastPlayed ?? 0) < cutoff) delete parsed.artists[id];
+      }
+      parsed.version = CURRENT_VERSION;
       return parsed;
     }
     return {
