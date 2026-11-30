@@ -113,7 +113,7 @@
                {/if}
             </div>
             <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
-              <div class="h-full bg-white transition-all duration-300 rounded-full" style="width: {ad.progress_percent}%"></div>
+              <div class="h-full bg-white transition-[width] duration-300 ease-out rounded-full" style="width: {ad.progress_percent}%"></div>
             </div>
           </div>
         {/each}

@@ -2563,6 +2563,12 @@
     }
 
     applyUiScale(settings.uiScale || 100);
+    // Broken covers everywhere fall back to the gradient placeholder (app.css img[data-broken]).
+    const onImgError = (e: Event) => {
+      const img = e.target as HTMLImageElement;
+      if (img?.tagName === 'IMG') img.dataset.broken = 'true';
+    };
+    document.addEventListener('error', onImgError, true);
     if (typeof localStorage !== 'undefined' && !localStorage.getItem('rmusic_onboarded')) {
       showOnboarding = true;
     }
@@ -2977,6 +2983,7 @@
       window.removeEventListener('click', closeTrackMenu);
       window.removeEventListener('pagehide', saveCheckpointOnHide);
       document.removeEventListener('visibilitychange', onVisChange);
+      document.removeEventListener('error', onImgError, true);
       window.removeEventListener('pointerdown', unlockSilentAudio);
       window.removeEventListener('keydown', unlockSilentAudio);
       if (sleepTimerInterval) clearInterval(sleepTimerInterval);

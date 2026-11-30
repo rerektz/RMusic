@@ -334,7 +334,7 @@
                     <div class="flex items-center gap-2.5 min-w-0 flex-1 mr-2">
                       <div class="relative h-8 w-8 rounded-lg overflow-hidden bg-neutral-900 shrink-0 shadow-inner">
                         {#if rt.thumbnail_url}
-                          <img src={rt.thumbnail_url} alt="" loading="lazy" class="h-full w-full object-cover" />
+                          <img src={rt.thumbnail_url} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover" />
                         {/if}
                       </div>
                       <div class="min-w-0 flex-1">
