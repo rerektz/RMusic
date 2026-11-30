@@ -298,6 +298,7 @@ impl YtMusicExtractor {
             .pool_max_idle_per_host(16)
             .tcp_nodelay(true)
             .connect_timeout(std::time::Duration::from_secs(8))
+            .timeout(std::time::Duration::from_secs(60))
             .build()?;
         Ok(Self {
             rp: Arc::new(RwLock::new(rp)),
@@ -343,6 +344,8 @@ impl YtMusicExtractor {
     /// keeps a long listening session from growing this map without limit.
     async fn put_cached_stream_url(&self, video_id: &str, resolved: ResolvedStream) {
         let mut cache = self.url_cache.write().await;
+        // Drop expired URLs eagerly: playing one later would fail with a dead CDN link.
+        cache.retain(|_, v| !v.is_expired());
         if cache.len() >= 500 {
             cache.retain(|_, v| !v.is_expired());
             if cache.len() >= 500 {

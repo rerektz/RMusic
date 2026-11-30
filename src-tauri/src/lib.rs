@@ -1024,14 +1024,20 @@ async fn check_system_health(state: State<'_, AppState>) -> Result<SystemHealthI
 
     let cache_dir = std::env::temp_dir().join("rmusic_stream_cache");
     let app_cache = core_player::resolve_app_data_dir().join("stream_cache");
-    let cache_size_mb = ((calc_dir_size(&cache_dir) + calc_dir_size(&app_cache)) as f32) / (1024.0 * 1024.0);
-
-    let dl_dir = resolve_download_dir();
-    let mut dl_count = 0;
-    if let Ok(entries) = std::fs::read_dir(&dl_dir) {
-        dl_count = entries.flatten().filter(|e| e.path().is_file()).count();
-    }
-    let downloads_size_mb = (calc_dir_size(&dl_dir) as f32) / (1024.0 * 1024.0);
+    let dl_dir_for_size = resolve_download_dir();
+    // Rekursif folder download bisa ratusan ribu file — jangan jalankan di thread async utama.
+    let (cache_size_mb, dl_count, downloads_size_mb) = tokio::task::spawn_blocking(move || {
+        let cache_size_mb =
+            ((calc_dir_size(&cache_dir) + calc_dir_size(&app_cache)) as f32) / (1024.0 * 1024.0);
+        let mut dl_count = 0;
+        if let Ok(entries) = std::fs::read_dir(&dl_dir_for_size) {
+            dl_count = entries.flatten().filter(|e| e.path().is_file()).count();
+        }
+        let downloads_size_mb = (calc_dir_size(&dl_dir_for_size) as f32) / (1024.0 * 1024.0);
+        (cache_size_mb, dl_count, downloads_size_mb)
+    })
+    .await
+    .unwrap_or((0.0, 0, 0.0));
 
     let bg_path = std::env::current_exe()
         .ok()
@@ -1644,6 +1650,7 @@ pub fn run() {
                 let mut last_playing: bool = false;
                 loop {
                     // Sleep adaptively: snappy 100ms ticker when playing, 250ms when paused/buffering
+                    // shortcut: desktop-only heuristic; Android wake-lock detection needs a platform plugin — upgrade when battery drain is reported.
                     let sleep_ms = if last_playing {
                         100
                     } else {

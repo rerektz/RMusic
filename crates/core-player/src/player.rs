@@ -302,9 +302,16 @@ impl Preloader {
     }
 
     pub async fn next_after(&self, current_video_id: &str) -> Option<String> {
+        self.next_n_after(current_video_id, 1).await.pop()
+    }
+
+    /// Up to `n` upcoming track ids after `current_video_id` (in queue order).
+    pub async fn next_n_after(&self, current_video_id: &str, n: usize) -> Vec<String> {
         let q = self.queue.read().await;
-        let pos = q.iter().position(|id| id == current_video_id)?;
-        q.get(pos + 1).cloned()
+        match q.iter().position(|id| id == current_video_id) {
+            Some(pos) => q[pos + 1..pos + 1 + n].to_vec(),
+            None => Vec::new(),
+        }
     }
 
     /// Pre-resolve URL immediately when queue updates or track starts so URL lookup is 0ms.
@@ -780,7 +787,7 @@ pub struct StreamPlayer {
     current_stream: Arc<RwLock<Option<ResolvedStream>>>,
     is_buffering: Arc<AtomicBool>,
     play_generation: Arc<AtomicU64>,
-    prefetch_triggered_for: Arc<RwLock<Option<String>>>,
+    prefetch_triggered_for: Arc<RwLock<std::collections::HashSet<String>>>,
     active_progressive: Arc<Mutex<Option<ProgressiveStreamBuffer>>>,
     dsp_settings: Arc<Mutex<DspSettings>>,
 }
@@ -1377,7 +1384,7 @@ impl StreamPlayer {
             current_stream: Arc::new(RwLock::new(None)),
             is_buffering: Arc::new(AtomicBool::new(false)),
             play_generation,
-            prefetch_triggered_for: Arc::new(RwLock::new(None)),
+            prefetch_triggered_for: Arc::new(RwLock::new(std::collections::HashSet::new())),
             active_progressive: Arc::new(Mutex::new(None)),
             dsp_settings,
         })
@@ -1579,7 +1586,7 @@ impl StreamPlayer {
                 return Err(anyhow!("Playback request superseded"));
             }
             self.is_buffering.store(false, Ordering::SeqCst);
-            *self.prefetch_triggered_for.write().await = None;
+            self.prefetch_triggered_for.write().await.clear();
 
             let offline_info = self.storage.get_offline_track(video_id).await;
             let fallback_duration = offline_info.as_ref().map(|i| i.duration_secs as u32).unwrap_or(0);
@@ -1633,7 +1640,7 @@ impl StreamPlayer {
                         *self.current_stream.write().await = Some(meta.clone());
                         if let Some(next_id) = self.preloader.next_after(video_id).await {
                             if next_id != video_id {
-                                *self.prefetch_triggered_for.write().await = Some(next_id.clone());
+                                self.prefetch_triggered_for.write().await.insert(next_id.clone());
                                 let preloader = self.preloader.clone();
                                 tokio::spawn(async move {
                                     tokio::time::sleep(Duration::from_millis(600)).await;
@@ -1665,7 +1672,7 @@ impl StreamPlayer {
         if let Ok(m) = std::fs::metadata(&cache_file) {
             if m.len() > 32 * 1024 {
                 self.is_buffering.store(false, Ordering::SeqCst);
-                *self.prefetch_triggered_for.write().await = None;
+                self.prefetch_triggered_for.write().await.clear();
                 let cached_meta = self.extractor.get_cached_stream_url(video_id).await;
                 let fallback_duration = cached_meta
                     .as_ref()
@@ -1711,7 +1718,7 @@ impl StreamPlayer {
                             *self.current_stream.write().await = Some(meta.clone());
                             if let Some(next_id) = self.preloader.next_after(video_id).await {
                                 if next_id != video_id {
-                                    *self.prefetch_triggered_for.write().await = Some(next_id.clone());
+                                    self.prefetch_triggered_for.write().await.insert(next_id.clone());
                                     let preloader = self.preloader.clone();
                                     tokio::spawn(async move {
                                         tokio::time::sleep(Duration::from_millis(600)).await;
@@ -1737,7 +1744,7 @@ impl StreamPlayer {
         }
 
         self.is_buffering.store(true, Ordering::SeqCst);
-        *self.prefetch_triggered_for.write().await = None;
+        self.prefetch_triggered_for.write().await.clear();
 
         enum StreamSource {
             Full(Bytes, ResolvedStream),
@@ -1899,7 +1906,7 @@ impl StreamPlayer {
             prev.mark_failed("Playback request superseded".to_string());
         }
         self.is_buffering.store(false, Ordering::SeqCst);
-        *self.prefetch_triggered_for.write().await = None;
+        self.prefetch_triggered_for.write().await.clear();
 
         let (tx, rx) = oneshot::channel();
         self.cmd_tx
@@ -2036,15 +2043,15 @@ impl StreamPlayer {
             || (duration_secs > 5.0 && position_secs >= duration_secs - 0.75);
 
         if is_playing && duration_secs > 0.0 && remaining <= 15.0 && remaining > 0.0 {
-            if let Some(next_id) = self.preloader.next_after(&track_id).await {
-                let already_prefetched = self
-                    .prefetch_triggered_for
-                    .read()
-                    .await
-                    .as_deref()
-                    == Some(next_id.as_str());
+            // Prefetch up to 3 upcoming tracks: skipping ahead fast should never
+            // land on an un-resolved URL.
+            for next_id in self.preloader.next_n_after(&track_id, 3).await {
+                if next_id == track_id {
+                    continue;
+                }
+                let already_prefetched = self.prefetch_triggered_for.read().await.contains(&next_id);
                 if !already_prefetched {
-                    *self.prefetch_triggered_for.write().await = Some(next_id.clone());
+                    self.prefetch_triggered_for.write().await.insert(next_id.clone());
                     let preloader = self.preloader.clone();
                     tokio::spawn(async move {
                         let _ = preloader.prefetch_next_chunk(&next_id).await;
@@ -2060,7 +2067,7 @@ impl StreamPlayer {
             is_playing,
             is_buffering: self.is_buffering.load(Ordering::SeqCst),
             stream_itag,
-            prefetched_next_id: self.prefetch_triggered_for.read().await.clone(),
+            prefetched_next_id: self.prefetch_triggered_for.read().await.iter().next().cloned(),
             is_ended,
         })
     }

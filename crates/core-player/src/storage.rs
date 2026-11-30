@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::RwLock;
 
 use crate::TrackInfo;
@@ -123,18 +123,29 @@ pub struct StorageManager {
     base_dir: PathBuf,
     db_path: PathBuf,
     db: Arc<RwLock<LibraryDatabase>>,
+    // Debounced save: burst mutations (like + history + playlist in one click)
+    // share one disk write instead of serializing the whole library each time.
+    save_lock: Arc<tokio::sync::Mutex<()>>,
+    dirty: Arc<std::sync::atomic::AtomicBool>,
+    save_failed: Arc<std::sync::atomic::AtomicBool>,
+    worker_started: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl StorageManager {
     pub fn new(base_dir: PathBuf) -> Self {
         let _ = std::fs::create_dir_all(&base_dir);
         let db_path = base_dir.join("library.json");
-        let initial_db = Self::read_from_disk(&db_path).unwrap_or_default();
+        let initial_db = Self::read_from_disk(&db_path)
+            .or_else(|_| Self::read_from_disk(&base_dir.join("library.json.bak")))            .unwrap_or_default();
 
         Self {
             base_dir,
             db_path,
             db: Arc::new(RwLock::new(initial_db)),
+            save_lock: Arc::new(tokio::sync::Mutex::new(())),
+            dirty: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            save_failed: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+            worker_started: Arc::new(std::sync::atomic::AtomicBool::new(false)),
         }
     }
 
@@ -144,26 +155,96 @@ impl StorageManager {
         Ok(parsed)
     }
 
-    pub async fn save_to_disk(&self) -> Result<()> {
+    /// Write-once worker: while callers keep marking dirty, coalesce into one write,
+    /// then stop. Guarantees the last mutation is flushed within ~2s of the burst.
+    async fn save_worker(
+        db: Arc<RwLock<LibraryDatabase>>,
+        db_path: PathBuf,
+        save_lock: Arc<tokio::sync::Mutex<()>>,
+        dirty: Arc<std::sync::atomic::AtomicBool>,
+        save_failed: Arc<std::sync::atomic::AtomicBool>,
+    ) {
+        loop {
+            tokio::time::sleep(Duration::from_millis(2000)).await;
+            if !dirty.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                continue;
+            }
+            let _guard = save_lock.lock().await;
+            // Dirty was consumed above; a concurrent flush() may have written under
+            // this lock already — the snapshot below still captures the latest state,
+            // so writing unconditionally is safe (worst case: one redundant write).
+            let snapshot = db.read().await.clone();
+            match Self::write_snapshot_blocking(&db_path, snapshot) {
+                Ok(()) => save_failed.store(false, std::sync::atomic::Ordering::SeqCst),
+                Err(e) => {
+                    eprintln!("[storage] Library save FAILED: {e:#}");
+                    dirty.store(true, std::sync::atomic::Ordering::SeqCst);
+                    if !save_failed.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                        eprintln!("[storage] Disk may be full or read-only — subsequent failures are silent until it recovers.");
+                    }
+                }
+            }
+        }
+    }
+
+    fn write_snapshot_blocking(db_path: &Path, snapshot: LibraryDatabase) -> Result<()> {
+        let json = serde_json::to_string_pretty(&snapshot)?;
+        let tmp_path = db_path.with_extension("tmp");
+        std::fs::write(&tmp_path, json).context("Failed to write temporary library file")?;
+        // Keep the last known-good copy: if this rename leaves a corrupt main file,
+        // startup can recover from library.json.bak.
+        let _ = std::fs::rename(db_path, db_path.with_extension("json.bak"));
+        std::fs::rename(&tmp_path, db_path).context("Failed to rename temporary library file")?;
+        Ok(())
+    }
+
+    async fn write_snapshot(&self) -> Result<()> {
         let snapshot = {
             let guard = self.db.read().await;
             guard.clone()
         };
 
         let db_path = self.db_path.clone();
-        let write_fn = move || -> Result<()> {
-            let json = serde_json::to_string_pretty(&snapshot)?;
-            let tmp_path = db_path.with_extension("tmp");
-            std::fs::write(&tmp_path, json).context("Failed to write temporary library file")?;
-            std::fs::rename(&tmp_path, &db_path).context("Failed to rename temporary library file")?;
-            Ok(())
-        };
-
         if let Ok(handle) = tokio::runtime::Handle::try_current() {
-            handle.spawn_blocking(write_fn).await.map_err(|e| anyhow::anyhow!("save_to_disk failed: {e}"))?
+            handle
+                .spawn_blocking(move || Self::write_snapshot_blocking(&db_path, snapshot))
+                .await
+                .map_err(|e| anyhow::anyhow!("save_to_disk failed: {e}"))?
         } else {
-            write_fn()
+            Self::write_snapshot_blocking(&self.db_path, snapshot)
         }
+    }
+
+    /// Force an immediate flush (backup export, shutdown path).
+    pub async fn save_to_disk(&self) -> Result<()> {
+        self.dirty.store(false, std::sync::atomic::Ordering::SeqCst);
+        let result = self.write_snapshot().await;
+        if let Err(e) = &result {
+            eprintln!("[storage] Library save FAILED: {e:#}");
+        }
+        result
+    }
+
+    /// Mark the in-memory DB dirty; the save worker coalesces and flushes within ~2s.
+    fn schedule_save(&self) {
+        self.dirty.store(true, std::sync::atomic::Ordering::SeqCst);
+        // Lazy worker start: first mutation spawns it; later calls are no-ops.
+        if !self.worker_started.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            tokio::spawn(Self::save_worker(
+                self.db.clone(),
+                self.db_path.clone(),
+                self.save_lock.clone(),
+                self.dirty.clone(),
+                self.save_failed.clone(),
+            ));
+        }
+    }
+
+    /// Block until all pending mutations are on disk (call before app exit).
+    pub async fn flush(&self) -> Result<()> {
+        let _guard = self.save_lock.lock().await;
+        self.dirty.store(false, std::sync::atomic::Ordering::SeqCst);
+        self.write_snapshot().await
     }
 
     pub fn base_dir(&self) -> &Path {
@@ -188,7 +269,7 @@ impl StorageManager {
             liked = true;
         }
         drop(guard);
-        let _ = self.save_to_disk().await;
+        self.schedule_save();
         liked
     }
 
@@ -215,7 +296,7 @@ impl StorageManager {
             let mut guard = self.db.write().await;
             guard.playlists.insert(0, playlist.clone());
         }
-        let _ = self.save_to_disk().await;
+        self.schedule_save();
         playlist
     }
 
@@ -227,7 +308,7 @@ impl StorageManager {
                 pl.description = desc;
             }
             drop(guard);
-            let _ = self.save_to_disk().await;
+            self.schedule_save();
             return true;
         }
         false
@@ -240,7 +321,7 @@ impl StorageManager {
         let deleted = guard.playlists.len() < prev_len;
         drop(guard);
         if deleted {
-            let _ = self.save_to_disk().await;
+            self.schedule_save();
         }
         deleted
     }
@@ -251,7 +332,7 @@ impl StorageManager {
             if !pl.tracks.iter().any(|t| t.id == track.id) {
                 pl.tracks.push(track);
                 drop(guard);
-                let _ = self.save_to_disk().await;
+                self.schedule_save();
                 return true;
             }
         }
@@ -266,7 +347,7 @@ impl StorageManager {
             let removed = pl.tracks.len() < prev_len;
             drop(guard);
             if removed {
-                let _ = self.save_to_disk().await;
+                self.schedule_save();
             }
             return removed;
         }
@@ -296,7 +377,7 @@ impl StorageManager {
             guard.play_history.truncate(200);
         }
         drop(guard);
-        let _ = self.save_to_disk().await;
+        self.schedule_save();
     }
 
     pub async fn get_play_history(&self) -> Vec<HistoryEntry> {
@@ -322,7 +403,7 @@ impl StorageManager {
         let mut guard = self.db.write().await;
         guard.offline_tracks.insert(info.video_id.clone(), info);
         drop(guard);
-        let _ = self.save_to_disk().await;
+        self.schedule_save();
     }
 
     pub async fn remove_offline_track(&self, video_id: &str) -> Option<OfflineTrackInfo> {
@@ -330,7 +411,7 @@ impl StorageManager {
         let removed = guard.offline_tracks.remove(video_id);
         drop(guard);
         if removed.is_some() {
-            let _ = self.save_to_disk().await;
+            self.schedule_save();
         }
         removed
     }
@@ -339,7 +420,7 @@ impl StorageManager {
         let mut guard = self.db.write().await;
         guard.offline_tracks.clear();
         drop(guard);
-        let _ = self.save_to_disk().await;
+        self.schedule_save();
     }
 
     pub fn get_settings_sync(&self) -> Option<AppSettings> {
@@ -354,7 +435,7 @@ impl StorageManager {
         let mut guard = self.db.write().await;
         guard.settings = settings;
         drop(guard);
-        let _ = self.save_to_disk().await;
+        self.schedule_save();
     }
 
     pub async fn export_backup_json(&self) -> Result<String> {
@@ -371,6 +452,54 @@ impl StorageManager {
         let mut guard = self.db.write().await;
         *guard = imported;
         drop(guard);
+        // Import harus langsung tahan di disk — debounce bisa hilang saat crash sebelum flush.
         self.save_to_disk().await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::StorageManager;
+
+    #[tokio::test]
+    async fn debounced_save_flushes_within_window() {
+        let dir = std::env::temp_dir().join(format!("rmusic_storage_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let storage = StorageManager::new(dir.clone());
+
+        // First mutation spawns the worker; burst two mutations with no direct write.
+        storage.create_playlist("Debounced".into(), String::new(), None).await;
+        storage.create_playlist("Second".into(), String::new(), None).await;
+
+        // Worker flushes within ~2s.
+        tokio::time::sleep(std::time::Duration::from_millis(3000)).await;
+        assert!(dir.join("library.json").exists());
+
+        // Reload from disk: both playlists survived the debounce window.
+        let reloaded = StorageManager::new(dir.clone());
+        let db = reloaded.db.read().await;
+        assert_eq!(db.playlists.len(), 2);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn startup_recovers_from_bak_when_main_file_corrupt() {
+        let dir = std::env::temp_dir().join(format!("rmusic_bak_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let storage = StorageManager::new(dir.clone());
+        storage.create_playlist("Precious".into(), String::new(), None).await;
+        storage.flush().await.expect("flush should write");
+        // Second write: the previous library.json becomes the .bak copy.
+        storage.create_playlist("Second".into(), String::new(), None).await;
+        storage.flush().await.expect("flush should write");
+        assert!(dir.join("library.json.bak").exists());
+
+        // Corrupt the main file; startup must fall back to the .bak copy.
+        std::fs::write(dir.join("library.json"), "{not valid json").unwrap();
+        let recovered = StorageManager::new(dir.clone());
+        let db = recovered.db.read().await;
+        assert!(db.playlists.len() >= 1);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
