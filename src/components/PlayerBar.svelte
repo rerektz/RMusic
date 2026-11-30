@@ -1,0 +1,471 @@
+<script lang="ts">
+  import Icon from './Icon.svelte';
+  import type { TrackInfo, DownloadedTrackInfo } from '../types';
+
+  interface ActiveDownload {
+    video_id: string;
+    title?: string;
+    progress_percent: number;
+    speed_kbps: number;
+  }
+
+  interface Props {
+    currentTrack: TrackInfo | null;
+    isPlaying: boolean;
+    isBuffering: boolean;
+    positionSecs: number;
+    isScrubbing?: boolean;
+    durationSecs: number;
+    volume: number;
+    isLiked: boolean;
+    downloadedTracks: DownloadedTrackInfo[];
+    activeDownloads: ActiveDownload[];
+    shuffleMode: string;
+    repeatMode: string;
+    showLyricsPanel: boolean;
+    rightDrawerTab: 'now_playing' | 'lyrics' | 'queue' | 'history';
+    sleepTimerMinutes: number | null;
+    onOpenZenPlayer: () => void;
+    onNavigateToArtist: (artist: string, artistId?: string | null) => void;
+    onToggleLike: () => void;
+    onTriggerDownload: (track: TrackInfo, e: MouseEvent) => void;
+    onCycleShuffleMode: () => void;
+    onPrev: () => void;
+    onTogglePlay: () => void;
+    onNext: () => void;
+    onCycleRepeat: () => void;
+    onSeek: (secs: number) => void;
+    onVolumeChange: (newVol: number) => void;
+    onToggleNowPlayingDrawer?: () => void;
+    onToggleLyricsDrawer: () => void;
+    onToggleQueueDrawer: () => void;
+    onOpenAudioFx: () => void;
+    onOpenSleepTimer?: () => void;
+    isDspActive?: boolean;
+  }
+
+  let {
+    currentTrack,
+    isPlaying,
+    isBuffering,
+    positionSecs = $bindable(0),
+    isScrubbing = $bindable(false),
+    durationSecs,
+    volume,
+    isLiked,
+    downloadedTracks,
+    activeDownloads,
+    shuffleMode,
+    repeatMode,
+    showLyricsPanel,
+    rightDrawerTab,
+    sleepTimerMinutes,
+    onOpenZenPlayer,
+    onNavigateToArtist,
+    onToggleLike,
+    onTriggerDownload,
+    onCycleShuffleMode,
+    onPrev,
+    onTogglePlay,
+    onNext,
+    onCycleRepeat,
+    onSeek,
+    onVolumeChange,
+    onToggleNowPlayingDrawer,
+    onToggleLyricsDrawer,
+    onToggleQueueDrawer,
+    onOpenAudioFx,
+    onOpenSleepTimer,
+    isDspActive = false
+  }: Props = $props();
+
+  let scrubPos = $state(0);
+  let isHoveringSeek = $state(false);
+  let seekHoverPct = $state(0);
+  let showMoreMenu = $state(false);
+
+  let seekPct = $derived(
+    durationSecs > 0
+      ? Math.min(100, Math.max(0, ((isScrubbing ? scrubPos : positionSecs) / durationSecs) * 100))
+      : 0
+  );
+
+  function formatTime(s: number): string {
+    if (!s || isNaN(s) || s < 0) return '0:00';
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return `${m}:${sec.toString().padStart(2, '0')}`;
+  }
+
+  function formatTimeRemaining(pos: number, dur: number): string {
+    if (!dur || isNaN(dur) || dur <= 0) return '0:00';
+    const rem = Math.max(0, dur - pos);
+    const m = Math.floor(rem / 60);
+    const sec = Math.floor(rem % 60);
+    return `-${m}:${sec.toString().padStart(2, '0')}`;
+  }
+</script>
+
+<footer
+  class="hidden md:flex fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[1040px] h-[68px] rounded-[24px] bc-glass-dock ring-1 ring-white/[0.12] hover:ring-white/[0.18] shadow-[0_22px_54px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.1)] px-5 py-2 items-center justify-between gap-4 z-50 select-none transition-all animate-mini-dock-in"
+  onwheel={(e) => {
+    if ((e.target as HTMLElement).tagName !== 'INPUT') {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.04 : -0.04;
+      const newVol = Math.max(0, Math.min(1, volume + delta));
+      onVolumeChange(newVol);
+    }
+  }}
+>
+  <!-- COLUMN 1: NOW PLAYING TRACK INFO -->
+  <div class="w-[30%] min-w-[180px] max-w-[300px] flex items-center gap-3 shrink">
+    {#if currentTrack}
+      <div
+        role="button"
+        tabindex="0"
+        class="relative group w-11 h-11 rounded-lg overflow-hidden bg-neutral-900 shrink-0 shadow cursor-pointer hover:opacity-90 transition-opacity ring-1 ring-inset ring-white/[0.08]"
+        onclick={onOpenZenPlayer}
+        onkeydown={(e) => e.key === 'Enter' && onOpenZenPlayer()}
+        title="Open Full Screen (F)"
+      >
+        {#key currentTrack.id}
+          {#if currentTrack.thumbnail_url}
+            <img
+              src={currentTrack.thumbnail_url}
+              alt=""
+              onerror={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
+              class="h-full w-full object-cover group-hover:scale-105 transition-transform animate-cover-swap"
+            />
+          {/if}
+        {/key}
+        <div class="absolute inset-0 bg-neutral-900 flex items-center justify-center text-zinc-500 -z-10">
+          <Icon name="music" size={16} />
+        </div>
+        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white">
+          <Icon name="maximize-2" size={12} />
+        </div>
+      </div>
+      <div class="min-w-0 flex-1">
+        <button
+          type="button"
+          class="truncate text-left text-sm font-semibold text-white hover:underline block leading-tight w-full"
+          onclick={onOpenZenPlayer}
+          title={currentTrack.title}
+        >
+          {currentTrack.title}
+        </button>
+        <button
+          type="button"
+          onclick={() => onNavigateToArtist(currentTrack!.artist, currentTrack!.artist_id)}
+          class="truncate text-xs text-zinc-400 hover:text-white hover:underline transition-colors block text-left leading-tight mt-0.5 w-full"
+          title="View Artist"
+        >
+          {currentTrack.artist}
+        </button>
+      </div>
+      <button
+        type="button"
+        onclick={onToggleLike}
+        class="w-7 h-7 rounded-full hover:bg-white/10 active:scale-90 flex items-center justify-center transition-all shrink-0 {isLiked ? '' : 'text-zinc-400 hover:text-white'}"
+        style={isLiked ? 'color: var(--accent-primary, #fa233b)' : ''}
+        title="Favorite"
+      >
+        <Icon name="heart" size={15} filled={isLiked} class="text-current" />
+      </button>
+    {:else}
+      <div class="flex items-center gap-2.5">
+        <div class="w-11 h-11 rounded-lg bg-white/5 flex items-center justify-center text-white/20">
+          <Icon name="music" size={16} />
+        </div>
+        <span class="text-xs text-zinc-400">Not Playing</span>
+      </div>
+    {/if}
+  </div>
+
+  <!-- COLUMN 2: CENTER CONTROLS & TIMELINE SCRUBBER -->
+  <div class="flex-1 max-w-[440px] flex flex-col items-center justify-center gap-1 min-w-0 px-2">
+    <!-- Control Buttons Row -->
+    <div class="flex items-center gap-4">
+      <!-- Shuffle -->
+      <button
+        type="button"
+        onclick={onCycleShuffleMode}
+        class="transition-all active:scale-90 relative p-1.5 rounded-full {shuffleMode !== 'off' ? 'text-white bg-white/[0.14]' : 'text-zinc-400 hover:text-white'}"
+        title={shuffleMode === 'enhanced' ? 'Enhanced AI Shuffle' : shuffleMode === 'smart' ? 'Smart Shuffle' : 'Shuffle Off'}
+      >
+        <Icon name="shuffle" size={14} />
+        {#if shuffleMode === 'enhanced'}
+          <span class="absolute -top-1 -right-1 h-3 w-3 text-white"><Icon name="sparkles" size={10} /></span>
+        {:else if shuffleMode === 'smart'}
+          <span class="absolute bottom-0.5 right-0.5 w-1 h-1 rounded-full bg-white"></span>
+        {/if}
+      </button>
+
+      <!-- Previous -->
+      <button
+        type="button"
+        onclick={onPrev}
+        class="p-1 text-zinc-300 hover:text-white active:scale-90 transition-all"
+        title="Previous"
+      >
+        <Icon name="skip-back" size={15} />
+      </button>
+
+      <!-- RMusic Play/Pause Button (36x36px) -->
+      <button
+        type="button"
+        onclick={onTogglePlay}
+        class="w-9 h-9 rounded-full bg-white text-black hover:scale-105 active:scale-95 flex items-center justify-center shadow-lg shrink-0 cursor-pointer transition-all duration-150"
+        title={isPlaying ? 'Pause' : 'Play'}
+      >
+        {#if isBuffering}
+          <div class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-black/30 border-t-black"></div>
+        {:else if isPlaying}
+          <Icon name="pause" size={15} class="fill-black text-black" />
+        {:else}
+          <Icon name="play" size={15} class="fill-black text-black" />
+        {/if}
+      </button>
+
+      <!-- Next -->
+      <button
+        type="button"
+        onclick={onNext}
+        class="p-1 text-zinc-300 hover:text-white active:scale-90 transition-all"
+        title="Next"
+      >
+        <Icon name="skip-forward" size={15} />
+      </button>
+
+      <!-- Repeat -->
+      <button
+        type="button"
+        onclick={onCycleRepeat}
+        class="transition-all active:scale-90 relative p-1.5 rounded-full {repeatMode !== 'off' ? 'text-white bg-white/[0.14]' : 'text-zinc-400 hover:text-white'}"
+        title="Repeat"
+      >
+        <Icon name="repeat" size={14} />
+        {#if repeatMode === 'one'}
+          <span class="absolute -top-0.5 -right-0.5 text-[9px] font-black bg-white text-black rounded-full w-3.5 h-3.5 flex items-center justify-center">1</span>
+        {/if}
+      </button>
+    </div>
+
+    <!-- RMusic Hairline Seekbar Row with Negative Remaining Time (-3:40) -->
+    <div class="w-full flex items-center gap-2">
+      <span class="text-[10px] font-mono tabular-nums text-zinc-400 w-8 text-right shrink-0 select-none">{formatTime(isScrubbing ? scrubPos : positionSecs)}</span>
+      <div
+        class="relative flex-1 h-2.5 flex items-center group cursor-pointer"
+        onmousemove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          seekHoverPct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          isHoveringSeek = true;
+        }}
+        onmouseleave={() => { isHoveringSeek = false; }}
+        role="slider"
+        aria-valuenow={isScrubbing ? scrubPos : positionSecs}
+        aria-valuemin={0}
+        aria-valuemax={durationSecs}
+        tabindex={0}
+        onkeydown={(e) => {
+          if (e.key === 'ArrowRight') onSeek(Math.min(durationSecs, positionSecs + 5));
+          else if (e.key === 'ArrowLeft') onSeek(Math.max(0, positionSecs - 5));
+        }}
+      >
+        <!-- Floating Timestamp Tooltip Pill -->
+        {#if isHoveringSeek && durationSecs > 0}
+          <div
+            class="absolute -top-7 -translate-x-1/2 px-2 py-0.5 rounded-md bg-[#18181e] border border-white/20 text-[10px] font-mono text-white shadow-xl pointer-events-none z-30"
+            style="left: {seekHoverPct * 100}%;"
+          >
+            {formatTime(seekHoverPct * durationSecs)}
+          </div>
+        {/if}
+        <div class="w-full h-1 group-hover:h-1.5 rounded-full bg-white/20 relative transition-all duration-150 overflow-hidden">
+          <div
+            class="absolute left-0 top-0 bottom-0 bg-white rounded-full will-change-[width]"
+            style="width: {seekPct}%;"
+          ></div>
+        </div>
+        <div
+          class="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-white shadow opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+          style="left: {seekPct}%;"
+        ></div>
+        <input
+          type="range"
+          min="0"
+          max={durationSecs || 100}
+          step="0.5"
+          value={isScrubbing ? scrubPos : positionSecs}
+          onpointerdown={(e) => {
+            isScrubbing = true;
+            scrubPos = parseFloat((e.target as HTMLInputElement).value);
+          }}
+          onpointerup={(e) => {
+            isScrubbing = false;
+            onSeek(parseFloat((e.target as HTMLInputElement).value));
+          }}
+          oninput={(e) => {
+            isScrubbing = true;
+            scrubPos = parseFloat((e.target as HTMLInputElement).value);
+          }}
+          onchange={(e) => {
+            isScrubbing = false;
+            onSeek(parseFloat((e.target as HTMLInputElement).value));
+          }}
+          class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+        />
+      </div>
+      <span class="text-[10px] font-mono tabular-nums text-zinc-400 w-8 text-left shrink-0 select-none">{formatTimeRemaining(isScrubbing ? scrubPos : positionSecs, durationSecs)}</span>
+    </div>
+  </div>
+
+  <!-- COLUMN 3: STREAMLINED UTILITY CONTROLS (RIGHT) -->
+  <div class="w-[26%] min-w-[200px] flex items-center justify-end gap-1.5 shrink-0 relative">
+    <!-- Lyrics Drawer Toggle -->
+    <button
+      type="button"
+      onclick={onToggleLyricsDrawer}
+      class="p-1.5 rounded-lg transition-all active:scale-90 {showLyricsPanel && rightDrawerTab === 'lyrics' ? 'text-white bg-white/[0.14]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'}"
+      title="Lyrics"
+    >
+      <Icon name="lyrics" size={15} />
+    </button>
+
+    <!-- Up Next Queue Drawer Toggle -->
+    <button
+      type="button"
+      onclick={onToggleQueueDrawer}
+      class="p-1.5 rounded-lg transition-all active:scale-90 {showLyricsPanel && rightDrawerTab === 'queue' ? 'text-white bg-white/[0.14]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'}"
+      title="Up Next"
+    >
+      <Icon name="queue" size={15} />
+    </button>
+
+    <!-- 1-Click Audio FX & Equalizer Toggle -->
+    <button
+      type="button"
+      onclick={onOpenAudioFx}
+      class="relative p-1.5 rounded-lg transition-all active:scale-90 {isDspActive ? 'text-white' : 'text-zinc-400 hover:text-white'} hover:bg-white/[0.06]"
+      title={isDspActive ? 'Audio FX & Equalizer (Active)' : 'Audio FX & Equalizer'}
+    >
+      <Icon name="sliders" size={15} />
+      {#if isDspActive}
+        <span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-primary, #ffffff);"></span>
+      {/if}
+    </button>
+
+    <!-- More Options Menu (Audio FX, Sleep Timer, Download, Full Screen) -->
+    <div class="relative">
+      <button
+        type="button"
+        onclick={(e) => { e.stopPropagation(); showMoreMenu = !showMoreMenu; }}
+        class="p-1.5 rounded-lg transition-all active:scale-90 relative {showMoreMenu ? 'text-white bg-white/10' : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'}"
+        title="More Options"
+      >
+        <Icon name="more-horizontal" size={15} />
+        {#if sleepTimerMinutes}
+          <span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+        {/if}
+      </button>
+
+      {#if showMoreMenu}
+        <button
+          type="button"
+          class="fixed inset-0 z-40 bg-transparent border-none outline-none cursor-default"
+          onclick={() => (showMoreMenu = false)}
+          aria-label="Close options menu"
+        ></button>
+
+        <div class="absolute right-0 bottom-full mb-3 w-56 rounded-2xl bg-[#1c1c20]/95 backdrop-blur-2xl ring-1 ring-white/[0.1] p-1.5 shadow-2xl z-50 animate-menu-open">
+          {#if onOpenSleepTimer}
+            <button
+              type="button"
+              onclick={() => { showMoreMenu = false; onOpenSleepTimer?.(); }}
+              class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.08] transition-colors"
+            >
+              <div class="flex items-center gap-2.5">
+                <Icon name="moon" size={14} class={sleepTimerMinutes ? 'text-amber-400' : 'text-zinc-400'} />
+                <span>Sleep Timer</span>
+              </div>
+              {#if sleepTimerMinutes}
+                <span class="text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded-full bg-amber-400/15 text-amber-300">
+                  {sleepTimerMinutes === -1 ? 'End' : `${sleepTimerMinutes}m`}
+                </span>
+              {/if}
+            </button>
+          {/if}
+
+          {#if currentTrack}
+            {@const isTrackDownloaded = downloadedTracks.some(d => d.video_id === currentTrack.id)}
+            {@const isTrackDownloading = activeDownloads.some(d => d.video_id === currentTrack.id)}
+            <button
+              type="button"
+              onclick={(e) => { showMoreMenu = false; onTriggerDownload(currentTrack, e); }}
+              class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.08] transition-colors"
+            >
+              <Icon
+                name={isTrackDownloaded ? 'download-check' : 'download'}
+                size={14}
+                class={isTrackDownloaded ? 'text-white' : isTrackDownloading ? 'text-amber-400 animate-pulse' : 'text-zinc-400'}
+              />
+              <span>{isTrackDownloaded ? 'Downloaded Offline' : isTrackDownloading ? 'Downloading...' : 'Download Offline'}</span>
+            </button>
+          {/if}
+
+          <div class="h-px bg-white/[0.06] my-1 mx-2"></div>
+
+          <button
+            type="button"
+            onclick={() => { showMoreMenu = false; onOpenZenPlayer(); }}
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.08] transition-colors"
+          >
+            <Icon name="maximize-2" size={14} class="text-zinc-400" />
+            <span>Full Screen</span>
+          </button>
+        </div>
+      {/if}
+    </div>
+
+    <!-- Volume Icon + Wider Slider (w-20) -->
+    <div
+      class="flex items-center gap-1.5 group ml-1"
+      onwheel={(e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.05 : -0.05;
+        const newVol = Math.max(0, Math.min(1, volume + delta));
+        onVolumeChange(newVol);
+      }}
+    >
+      <button
+        type="button"
+        onclick={() => onVolumeChange(volume === 0 ? 0.8 : 0)}
+        class="text-zinc-400 hover:text-white p-1"
+        title={volume === 0 ? 'Unmute' : 'Mute'}
+      >
+        {#if volume === 0}
+          <Icon name="volume-x" size={15} />
+        {:else}
+          <Icon name="volume-2" size={15} />
+        {/if}
+      </button>
+      <div class="relative w-20 h-2 flex items-center group cursor-pointer">
+        <div class="absolute inset-x-0 h-1 group-hover:h-1.5 rounded-full bg-white/20 transition-all duration-150 overflow-hidden pointer-events-none">
+          <div
+            class="h-full bg-white rounded-full"
+            style="width: {Math.round(volume * 100)}%;"
+          ></div>
+        </div>
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step="0.01"
+          value={volume}
+          oninput={(e) => onVolumeChange(parseFloat((e.target as HTMLInputElement).value))}
+          class="absolute inset-0 w-full h-full opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity z-10 accent-white"
+        />
+      </div>
+    </div>
+  </div>
+</footer>

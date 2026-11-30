@@ -1,0 +1,465 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans.woff2') format('woff2');
+}
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", Roboto, sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --accent-primary: #fa2d48;
+    --bg-obsidian: #08080a;
+    --text-primary: #f5f5f7;
+    --text-secondary: #86868b;
+    --ambient-glow: rgba(250, 45, 72, 0.22);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  *, *::before, *::after {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3 {
+    text-rendering: optimizeLegibility;
+    letter-spacing: -0.018em;
+  }
+
+  html, body {
+    color: #f5f5f7;
+    background-color: #08080a;
+  }
+
+  button, a, [role="button"], input, select {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  .am-toggle {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    width: 42px;
+    height: 24px;
+    border-radius: 9999px;
+    background: #39393d;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .am-toggle::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    background: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .am-toggle:checked {
+    background: #30d158;
+  }
+
+  .am-toggle:checked::after {
+    transform: translateX(18px);
+  }
+
+  .am-toggle:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+
+  .am-range {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 4px;
+    border-radius: 9999px;
+    background: rgba(255, 255, 255, 0.16);
+    cursor: pointer;
+  }
+
+  .am-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 9999px;
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+    transition: transform 120ms ease-out;
+  }
+
+  .am-range::-webkit-slider-thumb:active {
+    transform: scale(1.15);
+  }
+
+  .am-range::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: none;
+    border-radius: 9999px;
+    background: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    cursor: pointer;
+  }
+}
+
+/* Zero-lag native touch gestures & instant 0ms tap reaction */
+html,
+body,
+button,
+[role="button"],
+a,
+input {
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Selective GPU-safe frosted glass & blurred artwork for BitChord UI */
+.bc-glass {
+  background: rgba(16, 16, 18, 0.72);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  backdrop-filter: blur(22px) saturate(160%);
+}
+
+.bc-glass-dock {
+  background: linear-gradient(180deg, rgba(24, 24, 30, 0.84) 0%, rgba(12, 12, 16, 0.92) 100%);
+  -webkit-backdrop-filter: blur(16px) saturate(165%);
+  backdrop-filter: blur(16px) saturate(165%);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.bc-art-blur {
+  filter: blur(48px) saturate(1.45) brightness(0.68);
+  transform: scale(1.22) translateZ(0);
+  will-change: transform;
+}
+
+@media (max-width: 767px) {
+  /* Disable expensive Gaussian backdrop blurs on scrollable surfaces while keeping compact floating docks frosted */
+  *:not(.bc-glass-dock),
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+
+  .bc-glass-dock {
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    backdrop-filter: blur(12px) saturate(150%);
+  }
+
+  .bc-glass {
+    background: linear-gradient(180deg, rgba(28, 28, 34, 0.94) 0%, rgba(14, 14, 18, 0.97) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  [class*="blur-"]:not(.bc-art-blur) {
+    filter: none !important;
+  }
+
+  /* Native Android touch fling without smooth-scroll hijacking or forced giant FBO layers */
+  main,
+  .overflow-y-auto {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+  }
+
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+}
+
+.track-row-contain {
+  content-visibility: auto;
+  contain-intrinsic-size: 56px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes eq-bar {
+  0%, 100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-eq-1 {
+  animation: eq-bar 0.75s ease-in-out infinite;
+}
+.animate-eq-2 {
+  animation: eq-bar 0.55s ease-in-out infinite 0.15s;
+}
+.animate-eq-3 {
+  animation: eq-bar 0.65s ease-in-out infinite 0.3s;
+}
+
+@keyframes heart-pop {
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 rgba(250, 45, 72, 0));
+  }
+  30% {
+    transform: scale(1.36);
+    filter: drop-shadow(0 0 8px rgba(250, 45, 72, 0.55));
+  }
+  60% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 0 rgba(250, 45, 72, 0));
+  }
+}
+
+.animate-heart-pop {
+  animation: heart-pop 0.38s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Lightweight & elegant menu / modal micro-interactions (Hardware Accelerated) */
+@keyframes menu-open {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes stagger-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes drawer-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ambient-breathe {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.animate-menu-open {
+  animation: menu-open 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-sheet-up {
+  animation: sheet-up 180ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+
+.animate-backdrop-fade {
+  animation: backdrop-fade 120ms ease-out forwards;
+}
+
+.animate-fade-in {
+  animation: backdrop-fade 120ms ease-out forwards;
+}
+
+.animate-view-enter {
+  animation: view-enter 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.animate-stagger-in {
+  animation: stagger-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(min(var(--stagger-i, 0), 10) * 30ms);
+}
+
+.animate-drawer-slide-in {
+  animation: drawer-slide-in 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-ambient-breathe {
+  animation: ambient-breathe 8s ease-in-out infinite;
+}
+
+@keyframes sheet-expand {
+  from {
+    opacity: 0.25;
+    transform: translateY(calc(100% - 148px)) scale(0.92);
+    border-radius: 20px;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    border-radius: 0px;
+  }
+}
+
+@keyframes zen-open {
+  from {
+    opacity: 0;
+    transform: translateY(36vh) scale(0.86);
+    border-radius: 24px;
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    border-radius: 0px;
+  }
+}
+
+@keyframes cover-swap {
+  from {
+    opacity: 0.4;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mini-dock-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-expand {
+  animation: sheet-expand 280ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+.animate-zen-open {
+  animation: zen-open 260ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+}
+
+.animate-cover-swap {
+  animation: cover-swap 240ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-mini-dock-in {
+  animation: mini-dock-in 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Minimal translucent overlay scrollbar for desktop main viewport */
+.thin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+.thin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+.thin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.28);
+}
+
+/* High Performance Mode: strip UI animation & glass blur cost on weak devices */
+.hp-mode *, .hp-mode *::before, .hp-mode *::after {
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+.hp-mode .bc-glass,
+.hp-mode .bc-glass-dock {
+  background: rgba(18, 18, 20, 0.94);
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}

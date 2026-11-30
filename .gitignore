@@ -1,0 +1,11 @@
+node_modules/
+dist/
+target/
+src-tauri/target/
+src-tauri/gen/schemas/
+testing/
+bin/*.exe
+check-result.txt
+*.log
+.DS_Store
+Thumbs.db
