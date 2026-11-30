@@ -230,8 +230,6 @@ img[data-broken='true']::before {
   border-radius: 6px;
 }
 
-.am-toggle:focus-visible {
-
 @keyframes eq-bar {
   0%, 100% {
     transform: scaleY(0.25);
