@@ -309,7 +309,7 @@ impl Preloader {
     pub async fn next_n_after(&self, current_video_id: &str, n: usize) -> Vec<String> {
         let q = self.queue.read().await;
         match q.iter().position(|id| id == current_video_id) {
-            Some(pos) => q[pos + 1..pos + 1 + n].to_vec(),
+            Some(pos) => q[pos + 1..(pos + 1 + n).min(q.len())].to_vec(),
             None => Vec::new(),
         }
     }

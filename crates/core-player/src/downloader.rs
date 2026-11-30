@@ -370,10 +370,10 @@ impl DownloadManager {
                 if resp.status().is_success() {
                     if let Ok(bytes) = resp.bytes().await {
                         if bytes.len() > 512 && tokio::fs::write(&target_cover, &bytes).await.is_ok() {
-                            if effective_audio_dir != self.audio_dir {
-                                let side_cover = effective_audio_dir.join(format!("{safe_id}.jpg"));
-                                let _ = tokio::fs::write(&side_cover, &bytes).await;
-                            }
+                            // shortcut: cover ikut ke folder kustom, tapi sebaiknya disimpan sebagai
+                            // file non-gambar (mis. ".cover") agar MediaStore Android tidak memunculkannya di galeri.
+                            let side_cover = effective_audio_dir.join(format!("{safe_id}.cover"));
+                            let _ = tokio::fs::write(&side_cover, &bytes).await;
                             local_cover_path = Some(target_cover.to_string_lossy().to_string());
                             break;
                         }
@@ -613,7 +613,9 @@ impl DownloadManager {
             let _ = std::fs::remove_file(dir.join(format!("{safe_id}.lrc")));
             let _ = std::fs::remove_file(dir.join(format!("{safe_id}.opus")));
             let _ = std::fs::remove_file(dir.join(format!("{safe_id}.m4a")));
+            // Legacy: cover lama ditulis sebagai .jpg di folder audio (terlihat di galeri Android).
             let _ = std::fs::remove_file(dir.join(format!("{safe_id}.jpg")));
+            let _ = std::fs::remove_file(dir.join(format!("{safe_id}.cover")));
         }
         let _ = std::fs::remove_file(self.covers_dir.join(format!("{safe_id}.jpg")));
         Ok(())
@@ -627,6 +629,7 @@ impl DownloadManager {
                 let _ = std::fs::remove_file(parent.join(format!("{}.lrc", info.video_id)));
                 let safe_id = sanitize_video_id(&info.video_id);
                 let _ = std::fs::remove_file(parent.join(format!("{safe_id}.jpg")));
+                let _ = std::fs::remove_file(parent.join(format!("{safe_id}.cover")));
             }
             if let Some(cp) = info.local_cover_path {
                 let _ = std::fs::remove_file(&cp);

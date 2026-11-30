@@ -235,6 +235,11 @@ async fn list_downloaded_tracks(state: State<'_, AppState>) -> Result<Vec<Downlo
             .or_else(|| {
                 let p = audio_path.with_extension("jpg");
                 p.is_file().then_some(p)
+            })
+            // Cover sidecar baru (bukan .jpg agar tidak terindeks galeri Android).
+            .or_else(|| {
+                let p = audio_path.with_extension("cover");
+                p.is_file().then_some(p)
             });
         let cover_data_url = cover_path.as_deref().and_then(read_cover_data_url);
         tracks.push(DownloadedTrackInfo {
@@ -294,15 +299,20 @@ async fn list_downloaded_tracks(state: State<'_, AppState>) -> Result<Vec<Downlo
 
                 if video_id.is_empty() || !seen_ids.contains(&video_id) {
                     let cover_path = {
-                        let p = path.with_extension("jpg");
+                        let p = path.with_extension("cover");
                         if p.is_file() {
                             Some(p)
-                        } else if !video_id.is_empty() {
-                            let safe_id = core_player::downloader::sanitize_video_id(&video_id);
-                            let p2 = covers_dir.join(format!("{safe_id}.jpg"));
-                            p2.is_file().then_some(p2)
                         } else {
-                            None
+                            let p = path.with_extension("jpg");
+                            if p.is_file() {
+                                Some(p)
+                            } else if !video_id.is_empty() {
+                                let safe_id = core_player::downloader::sanitize_video_id(&video_id);
+                                let p2 = covers_dir.join(format!("{safe_id}.jpg"));
+                                p2.is_file().then_some(p2)
+                            } else {
+                                None
+                            }
                         }
                     };
                     let cover_data_url = cover_path.as_deref().and_then(read_cover_data_url);
