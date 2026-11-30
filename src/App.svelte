@@ -1050,7 +1050,7 @@
       }, 1000);
       sleepTimerTimeout = setTimeout(async () => {
         try {
-          await invoke('fade_out_and_pause');
+          await invoke('fade_out_and_pause', { durationSecs: 3 });
         } catch {
           if (isPlaying) togglePlay();
         }

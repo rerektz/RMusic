@@ -765,6 +765,9 @@ enum AudioCommand {
     SetVolume {
         volume: f32,
     },
+    GetVolume {
+        reply: oneshot::Sender<f32>,
+    },
     SetSpeed {
         speed: f32,
     },
@@ -1293,6 +1296,9 @@ impl StreamPlayer {
                                 p.set_volume(current_volume);
                             }
                         }
+                        AudioCommand::GetVolume { reply } => {
+                            let _ = reply.send(current_volume);
+                        }
                         AudioCommand::SetSpeed { speed } => {
                             let s = speed.clamp(0.25, 3.0);
                             current_speed = s;
@@ -1548,6 +1554,11 @@ impl StreamPlayer {
     }
 
     pub async fn fade_out_and_pause(&self, duration_secs: f32) {
+        // Restore volume after stopping, otherwise the next play is silent
+        // (audio thread keeps current_volume = 0 from the fade).
+        let (tx, rx) = oneshot::channel();
+        let _ = self.cmd_tx.send(AudioCommand::GetVolume { reply: tx });
+        let restore = rx.await.unwrap_or(1.0).max(0.01);
         let steps = 20;
         let sleep_step = Duration::from_secs_f32(duration_secs.max(0.5) / steps as f32);
         for i in (0..=steps).rev() {
@@ -1556,6 +1567,7 @@ impl StreamPlayer {
             tokio::time::sleep(sleep_step).await;
         }
         let _ = self.cmd_tx.send(AudioCommand::Stop);
+        self.cmd_tx.send(AudioCommand::SetVolume { volume: restore }).ok();
     }
 
     #[inline]
