@@ -1349,8 +1349,23 @@
     }
   }
 
-  async function retryDownload(download: DownloadProgress) {
+  // Batch download for "Download all": one invoke, Rust skips already-offline tracks.
+  async function downloadAllBatch(batchTracks: TrackInfo[]) {
+    if (batchTracks.length === 0) return;
     try {
+      const queued = await invoke<number>('download_queue_batch', {
+        tracks: batchTracks,
+        downloadQuality: appSettings.download_quality || 'high'
+      });
+      await refreshDownloads();
+      showToast(queued > 0 ? `Downloading ${queued} track${queued > 1 ? 's' : ''}...` : 'All tracks already downloaded');
+    } catch (err) {
+      console.error('[download_batch]', err);
+      showToast(errorMessage(err, 'downloading collection'));
+    }
+  }
+
+  async function retryDownload(download: DownloadProgress) {    try {
       await invoke('retry_download', {
         videoId: download.video_id,
         title: download.title,
@@ -3485,6 +3500,7 @@
               onTrackMenu={(t, e) => openTrackMenu(t, e)}
               onArtistClick={(artist) => navigateToArtist(artist, null)}
               onTriggerDownload={(t) => triggerDownload(t)}
+              onDownloadAll={(list) => downloadAllBatch(list)}
               onTogglePlay={togglePlay}
             />
             </ErrorBoundary>

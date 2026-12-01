@@ -16,6 +16,7 @@ import { shuffleFisherYates } from '../utils/shuffle';
     onTrackMenu: (track: TrackInfo, e: MouseEvent) => void;
     onArtistClick: (artist: string) => void;
     onTriggerDownload?: (track: TrackInfo) => void;
+    onDownloadAll?: (tracks: TrackInfo[]) => void;
     onTogglePlay?: () => void;
   }
 
@@ -30,6 +31,7 @@ import { shuffleFisherYates } from '../utils/shuffle';
     onTrackMenu,
     onArtistClick,
     onTriggerDownload,
+    onDownloadAll,
     onTogglePlay
   }: Props = $props();
 
@@ -237,18 +239,16 @@ import { shuffleFisherYates } from '../utils/shuffle';
         </button>
 
         <!-- DOWNLOAD BUTTON -->
-        {#if onTriggerDownload}
+        {#if onDownloadAll || onTriggerDownload}
           {@const allColDownloaded = collectionDetail.tracks.length > 0 && collectionDetail.tracks.every(t => downloadedTracks.some(d => d.video_id === t.id))}
           <button
             type="button"
             onclick={() => {
-              if (collectionDetail) {
-                for (const tr of collectionDetail.tracks) {
-                  if (!downloadedTracks.some(d => d.video_id === tr.id)) {
-                    onTriggerDownload!(tr);
-                  }
-                }
-              }
+              if (!collectionDetail) return;
+              const pending = collectionDetail.tracks.filter(t => !downloadedTracks.some(d => d.video_id === t.id));
+              if (pending.length === 0) return;
+              if (onDownloadAll) onDownloadAll(pending);
+              else for (const tr of pending) onTriggerDownload!(tr);
             }}
             class="h-9 w-9 sm:h-10 sm:w-10 rounded-full flex items-center justify-center active:scale-90 transition-all shrink-0 {allColDownloaded ? 'text-white bg-white/[0.16]' : 'bg-white/[0.07] text-zinc-300 hover:text-white hover:bg-white/12'}"
             title={allColDownloaded ? 'Downloaded' : 'Download all tracks'}

@@ -925,6 +925,38 @@ async fn retry_download(
 }
 
 #[tauri::command]
+// Batch download for "Download all" on playlists/albums. Skips tracks already
+// offline; the downloader's internal semaphore (2) throttles concurrency, and
+// each download streams progress through the existing download://progress event.
+async fn download_queue_batch(
+    tracks: Vec<TrackInfo>,
+    download_quality: String,
+    state: State<'_, AppState>,
+) -> Result<u32, String> {
+    let mut queued = 0u32;
+    for t in tracks {
+        if state.player.downloader().find_offline_file(&t.id).is_some() {
+            continue;
+        }
+        let _ = state
+            .player
+            .downloader()
+            .start_download(
+                t.id.clone(),
+                t.title.clone(),
+                t.artist.clone(),
+                t.album.clone(),
+                t.duration_secs.max(0) as u64,
+                t.thumbnail_url.clone(),
+                download_quality.clone(),
+            )
+            .await;
+        queued += 1;
+    }
+    Ok(queued)
+}
+
+#[tauri::command]
 async fn get_active_downloads(state: State<'_, AppState>) -> Result<Vec<DownloadProgress>, String> {
     Ok(state.player.downloader().get_active_downloads().await)
 }
@@ -1835,6 +1867,7 @@ pub fn run() {
             get_album_or_playlist,
             download_track,
             retry_download,
+            download_queue_batch,
             get_active_downloads,
             get_offline_tracks,
             delete_offline_track,
