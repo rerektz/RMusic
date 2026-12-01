@@ -73,6 +73,7 @@
   // Reset auto-scroll guard when the lyric set changes (new array on track change).
   $effect(() => {
     void lines;
+    lastScrolledIndex = -1;
     userScrolled = false;
   });
 

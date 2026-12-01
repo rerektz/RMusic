@@ -2930,7 +2930,8 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
         artist: &str,
         duration_secs: u32,
     ) -> Result<TrackLyrics> {
-        let cache_dir = resolve_app_data_dir().join("lyrics_cache");
+        // v2: old cache may hold badly-interpolated (never-synced) results; ignore it.
+        let cache_dir = resolve_app_data_dir().join("lyrics_cache_v2");
         let cache_file = cache_dir.join(format!("{video_id}.json"));
         if let Ok(content) = std::fs::read_to_string(&cache_file) {
             if let Ok(cached) = serde_json::from_str::<TrackLyrics>(&content) {
