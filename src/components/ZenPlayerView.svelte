@@ -222,14 +222,22 @@
     return idx;
   });
 
-  // Auto scroll lyrics with Apple Music centered focal point
+  // Auto scroll lyrics with Apple Music centered focal point.
+  // Guard per-index: positionSecs ticks 10x/s and repeated scrollIntoView caused microlag.
+  let lastScrolledLyricIndex = -1;
   $effect(() => {
-    if (activeLyricIndex >= 0 && lyricsContainerEl && !userScrollingLyrics) {
-      const activeEl = lyricsContainerEl.children[activeLyricIndex] as HTMLElement;
-      if (activeEl) {
-        activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+    const idx = activeLyricIndex;
+    if (idx >= 0 && lyricsContainerEl && !userScrollingLyrics && idx !== lastScrolledLyricIndex) {
+      lastScrolledLyricIndex = idx;
+      const activeEl = lyricsContainerEl.children[idx] as HTMLElement;
+      activeEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
+  });
+
+  // Reset scroll guard when the track changes (new lyric set).
+  $effect(() => {
+    void lyrics;
+    lastScrolledLyricIndex = -1;
   });
 
   onMount(() => {
@@ -480,12 +488,12 @@
             </span>
           </div>
 
-          <!-- 12-Bar Audio Spectrum Visualizer -->
+          <!-- 12-Bar Audio Spectrum Visualizer (CSS-only, paused when not playing) -->
           <div class="flex items-end gap-1 h-5 px-2.5 py-1 bg-white/[0.06] backdrop-blur-md rounded-full border border-white/[0.08]">
             {#each [35, 70, 50, 95, 65, 80, 45, 90, 55, 75, 40, 85] as defaultH, i}
               <span
-                class="w-1 rounded-full bg-gradient-to-t from-white/90 to-white/40 transition-all duration-150"
-                style="height: {isPlaying ? `${Math.max(20, Math.round(defaultH * (0.6 + 0.4 * Math.sin((positionSecs * 5) + i))))}%` : '20%'};"
+                class="eq-bar w-1 rounded-full bg-gradient-to-t from-white/90 to-white/40 {isPlaying ? 'eq-running' : ''}"
+                style="--h:{defaultH}%; animation-delay:{(i % 4) * 0.13}s;"
               ></span>
             {/each}
           </div>
@@ -754,5 +762,25 @@
   .mask-fade {
     mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
+  }
+  /* JS-free visualizer: CSS keyframes instead of per-tick inline style writes. */
+  .eq-bar {
+    height: 20%;
+  }
+  .eq-running {
+    animation: eq-dance 0.7s ease-in-out infinite alternate;
+  }
+  @keyframes eq-dance {
+    from {
+      height: calc(var(--h) * 0.55);
+    }
+    to {
+      height: var(--h);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .eq-running {
+      animation: none;
+    }
   }
 </style>

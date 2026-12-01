@@ -260,6 +260,7 @@
   let mobileTranslations = $state<string[]>([]);
   let lyricsOffset = $state(0);
   let userScrollingLyrics = $state(false);
+  let lastScrolledLyricIndex = -1;
   let userScrollTimeout: any = null;
 
   let isCjkLyrics = $derived(
@@ -371,12 +372,19 @@
   });
 
   $effect(() => {
-    if (activeMode === 'lyrics' && lyricsContainerEl && activeLyricIndex >= 0 && !userScrollingLyrics) {
+    // Guard per-index: positionSecs ticks 10x/s; repeated scrollIntoView caused microlag.
+    const idx = activeLyricIndex;
+    if (activeMode === 'lyrics' && lyricsContainerEl && idx >= 0 && !userScrollingLyrics && idx !== lastScrolledLyricIndex) {
+      lastScrolledLyricIndex = idx;
       const buttons = lyricsContainerEl.querySelectorAll('button');
-      if (buttons[activeLyricIndex]) {
-        buttons[activeLyricIndex].scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+      buttons[idx]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
+  });
+
+  // Reset scroll guard when the track changes (new lyric set).
+  $effect(() => {
+    void lyrics;
+    lastScrolledLyricIndex = -1;
   });
 
   let displayProgress = $derived(
