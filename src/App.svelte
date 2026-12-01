@@ -2571,10 +2571,20 @@
     }
 
     applyUiScale(settings.uiScale || 100);
-    // Broken covers everywhere fall back to the gradient placeholder (app.css img[data-broken]).
+    // Broken covers everywhere fall back to the gradient placeholder (app.css .img-fallback).
     const onImgError = (e: Event) => {
       const img = e.target as HTMLImageElement;
-      if (img?.tagName === 'IMG') img.dataset.broken = 'true';
+      if (!img || img.tagName !== 'IMG' || img.dataset.broken) return;
+      img.dataset.broken = 'true';
+      const ph = document.createElement('div');
+      ph.className = 'img-fallback';
+      ph.innerHTML =
+        '<svg width="40%" height="40%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+      const parent = img.parentElement;
+      if (parent) {
+        if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
+        img.after(ph);
+      }
     };
     document.addEventListener('error', onImgError, true);
     if (typeof localStorage !== 'undefined' && !localStorage.getItem('rmusic_onboarded')) {

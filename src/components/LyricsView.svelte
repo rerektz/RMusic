@@ -59,16 +59,20 @@
     return idx;
   });
 
+  let lastScrolledIndex = -1;
   $effect(() => {
-    if (activeIndex < 0 || !containerEl || userScrolled) return;
-    const activeNode = containerEl.querySelector<HTMLElement>(`[data-lyric-idx="${activeIndex}"]`);
-    if (activeNode) {
-      activeNode.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    // Only scroll when the active line actually changes — positionSecs ticks
+    // 10x/s and repeated scrollIntoView caused visible microlag.
+    const idx = activeIndex;
+    if (idx < 0 || idx === lastScrolledIndex || !containerEl || userScrolled) return;
+    lastScrolledIndex = idx;
+    const activeNode = containerEl.querySelector<HTMLElement>(`[data-lyric-idx="${idx}"]`);
+    activeNode?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
 
-  // Reset auto-scroll guard when the track (and thus the lyric set) changes.
+  // Reset auto-scroll guard when the lyric set changes (new array on track change).
   $effect(() => {
+    void lines;
     userScrolled = false;
   });
 
@@ -149,16 +153,11 @@
 </div>
 
 <style>
-  /* Blur+fade depth like Spotify: only opacity/transform/filter animate, so the
-     GPU handles it without layout work. Blur snaps are eased by the long fade. */
+  /* Opacity-only transitions: blur + will-change on hundreds of lyric rows
+     caused microlag on Android, so keep the GPU work minimal. */
   .lyric-line {
     opacity: 0.2;
-    filter: blur(0.6px);
-    transition:
-      opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
-      filter 500ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
-    will-change: opacity, filter;
+    transition: opacity 450ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .lyric-near {
     opacity: 0.45;
@@ -168,16 +167,13 @@
   }
   .lyric-active {
     opacity: 1;
-    filter: blur(0);
     transform: scale(1.02);
     transform-origin: left center;
     text-shadow: 0 2px 24px rgba(255, 255, 255, 0.22);
-    will-change: auto;
   }
   @media (prefers-reduced-motion: reduce) {
     .lyric-line {
-      transition: opacity 200ms ease-out;
-      filter: none;
+      transition: opacity 150ms ease-out;
       transform: none;
     }
   }

@@ -3086,15 +3086,11 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
             }
         }
 
-        // Try exact match first for plain lyrics (duration narrows it to the right version)
+        // Try exact match first for plain lyrics
         let mut url = url::Url::parse("https://lrclib.net/api/get")?;
         url.query_pairs_mut()
             .append_pair("track_name", title)
             .append_pair("artist_name", artist);
-        if duration_secs > 0 {
-            url.query_pairs_mut()
-                .append_pair("album_duration", &duration_secs.to_string());
-        }
 
         let resp = self
             .http
