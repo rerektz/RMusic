@@ -17,7 +17,8 @@
   import CreatePlaylistModal from './components/CreatePlaylistModal.svelte';
   import AddToPlaylistModal from './components/AddToPlaylistModal.svelte';
   import ImportPlaylistModal from './components/ImportPlaylistModal.svelte';
-  import type { LibraryExportData } from './lib/deviceSync';
+  import type { LibraryExportData, HandoffPayload } from './lib/deviceSync';
+  import { deviceSync as deviceSyncMgr } from './lib/deviceSync';
   import HomeView from './views/HomeView.svelte';
   import ExploreView from './views/ExploreView.svelte';
   import SearchView from './views/SearchView.svelte';
@@ -211,6 +212,9 @@
   let listenTogetherActivated = $state(false);
   let showDeviceSyncModal = $state(false);
   let showOnboarding = $state(false);
+  // Handoff: pending "continue on this device?" prompt from another device.
+  let handoffPrompt = $state<HandoffPayload | null>(null);
+  let handoffTimeout: any = null;
   $effect(() => {
     if (showListenTogetherModal) listenTogetherActivated = true;
   });
@@ -633,6 +637,37 @@
     setTimeout(() => {
       if (toastNotification === msg) toastNotification = null;
     }, 3200);
+  }
+
+  async function acceptHandoffPlay() {
+    const p = handoffPrompt;
+    handoffPrompt = null;
+    if (handoffTimeout) clearTimeout(handoffTimeout);
+    if (!p) return;
+    if (offlineModeOnly && !downloadedTracks.some(d => d.video_id === p.video_id)) {
+      showToast('Offline Mode is on — track not downloaded');
+      return;
+    }
+    showToast(`Continuing "${p.title}" here...`);
+    try {
+      await invoke('play_track', { videoId: p.video_id });
+      currentTrack = {
+        id: p.video_id,
+        title: p.title || 'Handoff',
+        artist: '',
+        artist_id: null,
+        album: null,
+        album_id: null,
+        duration_secs: 0,
+        thumbnail_url: ''
+      } as TrackInfo;
+      if (p.position_secs > 2) {
+        await new Promise((r) => setTimeout(r, 800));
+        await invoke('seek_to', { seconds: p.position_secs });
+      }
+    } catch {
+      showToast('Failed to continue playback from other device');
+    }
   }
 
   function refreshLibrary() {
@@ -2642,6 +2677,16 @@
     refreshLibrary();
     loadHomeFeed();
 
+    // Handoff: listen on the shared broadcast topic for "continue here?" prompts.
+    const acceptHandoff = (p: HandoffPayload) => {
+      // Stale prompt (> 60s) — ignore.
+      if (Date.now() - (p.sent_at || 0) > 60_000) return;
+      handoffPrompt = p;
+      if (handoffTimeout) clearTimeout(handoffTimeout);
+      handoffTimeout = setTimeout(() => (handoffPrompt = null), 12_000);
+    };
+    const stopHandoffListen = deviceSyncMgr.listenForHandoff(acceptHandoff);
+
     // Check YouTube / Google login status & account metadata
     function updateYtAccountStatus() {
       invoke<YtAccountSyncResult>('yt_get_status').then((res) => {
@@ -3048,6 +3093,8 @@
       window.removeEventListener('keydown', handleKeydown);
       window.removeEventListener('error', onWindowError);
       window.removeEventListener('unhandledrejection', onUnhandledRejection);
+      stopHandoffListen();
+      if (handoffTimeout) clearTimeout(handoffTimeout);
       window.removeEventListener('click', closeTrackMenu);
       window.removeEventListener('pagehide', saveCheckpointOnHide);
       document.removeEventListener('visibilitychange', onVisChange);
@@ -3843,6 +3890,8 @@
         showToast('YouTube link copied to clipboard!');
       }}
       onClose={closeTrackMenu}
+      positionSecs={positionSecs}
+      showToast={showToast}
     />
   {/if}
 
@@ -4088,6 +4137,15 @@
           {/each}
         </div>
       </div>
+    </div>
+  {/if}
+
+  <!-- HANDOFF PROMPT -->
+  {#if handoffPrompt}
+    <div class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3 rounded-full bg-[#18181b]/95 ring-1 ring-white/[0.14] px-4 py-2 text-xs font-semibold text-white shadow-2xl animate-menu-open max-w-[calc(100vw-2rem)]">
+      <span class="truncate">Continue "{handoffPrompt.title}" from your other device?</span>
+      <button type="button" onclick={acceptHandoffPlay} class="px-2.5 py-0.5 rounded-full bg-white text-black text-[11px] font-bold shrink-0">Play here</button>
+      <button type="button" onclick={() => { handoffPrompt = null; if (handoffTimeout) clearTimeout(handoffTimeout); }} class="px-2 py-0.5 rounded-full bg-white/12 text-white text-[11px] font-bold shrink-0">✕</button>
     </div>
   {/if}
 

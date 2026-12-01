@@ -45,6 +45,25 @@ function generateCode(): string {
   return code;
 }
 
+export interface HandoffPayload {
+  video_id: string;
+  position_secs: number;
+  title: string;
+  sent_at: number;
+}
+
+function validateHandoff(raw: unknown): HandoffPayload | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const p = raw as Record<string, unknown>;
+  if (typeof p.video_id !== 'string' || !p.video_id || typeof p.position_secs !== 'number') return null;
+  return {
+    video_id: p.video_id,
+    position_secs: Math.max(0, p.position_secs),
+    title: typeof p.title === 'string' ? p.title : '',
+    sent_at: typeof p.sent_at === 'number' ? p.sent_at : 0,
+  };
+}
+
 class DeviceSyncManager {
   private client: MqttClient | null = null;
 
@@ -156,6 +175,50 @@ class DeviceSyncManager {
       }, 15000);
     });
   }
+  // Publish a handoff prompt on the shared broadcast topic. One-shot.
+  public async sendHandoff(payload: HandoffPayload): Promise<void> {
+    const client = await this.getClient();
+    client.publish(HANDOFF_TOPIC, JSON.stringify(payload), { qos: 1 });
+  }
+
+  // Persistent listener for incoming handoff prompts (idempotent).
+  public listenForHandoff(
+    onHandoff: (payload: HandoffPayload) => void
+  ): () => void {
+    let cancelled = false;
+    (async () => {
+      try {
+        const client = await this.getClient();
+        if (cancelled) return;
+        client.subscribe(HANDOFF_TOPIC, { qos: 1 });
+        const handler = (_t: string, message: Buffer) => {
+          try {
+            if (message.length > 8192) return;
+            const payload = validateHandoff(JSON.parse(message.toString()));
+            if (payload) onHandoff(payload);
+          } catch {}
+        };
+        client.on('message', handler);
+        this.handoffCleanup = () => {
+          try {
+            client.unsubscribe(HANDOFF_TOPIC);
+            client.removeListener('message', handler);
+          } catch {}
+        };
+      } catch {}
+    })();
+    return () => {
+      cancelled = true;
+      this.handoffCleanup?.();
+      this.handoffCleanup = null;
+    };
+  }
+
+  private handoffCleanup: (() => void) | null = null;
 }
+
+// Handoff: broadcast topic — any online RMusic device shows a "continue here?"
+// prompt; each device self-registers a random id only to dedupe its own send.
+export const HANDOFF_TOPIC = 'rmusic/handoff/v1';
 
 export const deviceSync = new DeviceSyncManager();

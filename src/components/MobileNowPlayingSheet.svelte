@@ -12,6 +12,9 @@
     subscribeTranslationLang,
     hasCjkOrKana,
     getOrFetchTranslation,
+    getOrFetchRomanization,
+    isRomanizeEnabled,
+    toggleRomanize,
     getLyricsOffset,
     subscribeLyricsOffset,
     type TranslationLang
@@ -258,6 +261,8 @@
   let translationLang = $state<TranslationLang>(getTranslationLang());
   let isTranslating = $state(false);
   let mobileTranslations = $state<string[]>([]);
+  let romanizeOn = $state(isRomanizeEnabled());
+  let romanLines = $state<string[]>([]);
   let lyricsOffset = $state(0);
   let userScrollingLyrics = $state(false);
   let lastScrolledLyricIndex = -1;
@@ -331,6 +336,26 @@
       isTranslating = false;
       mobileTranslations = [];
     }
+  });
+
+  $effect(() => {
+    const trackId = currentTrack?.id;
+    const lines = lyrics?.lines && lyrics.lines.length > 0
+      ? lyrics.lines
+      : lyrics?.plain_lyrics
+        ? lyrics.plain_lyrics.split('\n')
+        : [];
+    if (!romanizeOn || !isCjkLyrics || !trackId || lines.length === 0) {
+      romanLines = [];
+      return;
+    }
+    getOrFetchRomanization(trackId, lines)
+      .then((res) => {
+        if (currentTrack?.id === trackId) romanLines = res;
+      })
+      .catch(() => {
+        if (currentTrack?.id === trackId) romanLines = [];
+      });
   });
 
   function onLyricsUserScroll() {
@@ -593,6 +618,17 @@
               >
                 {isTranslating && showTranslation && effectiveLang === 'en' ? '...' : 'EN'}
               </button>
+              <button
+                type="button"
+                onclick={() => {
+                  romanizeOn = toggleRomanize();
+                  if (!romanizeOn) romanLines = [];
+                }}
+                class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer {romanizeOn ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
+                title="Romanize (Latin)"
+              >
+                ROM
+              </button>
             </div>
           {:else}
             <button
@@ -632,6 +668,11 @@
                     {mobileTranslations[i]}
                   </div>
                 {/if}
+                {#if romanLines[i] && romanLines[i] !== line.text}
+                  <div class="text-xs font-medium mt-0.5 transition-colors duration-200 {isCurrent ? 'text-white/60' : distance === 1 ? 'text-white/40' : 'text-white/25'}">
+                    {romanLines[i]}
+                  </div>
+                {/if}
               </button>
             {/each}
           {:else if lyrics?.plain_lyrics}
@@ -641,6 +682,9 @@
                   <p class="text-base sm:text-lg text-white/80 font-medium leading-relaxed">{pLine}</p>
                   {#if showTranslation && mobileTranslations[i] && mobileTranslations[i].trim().toLowerCase() !== pLine.trim().toLowerCase()}
                     <p class="text-xs sm:text-sm text-white/50 font-normal mt-0.5">{mobileTranslations[i]}</p>
+                  {/if}
+                  {#if romanLines[i] && romanLines[i] !== pLine}
+                    <p class="text-xs text-white/40 font-normal mt-0.5">{romanLines[i]}</p>
                   {/if}
                 </div>
               {/each}

@@ -11,6 +11,8 @@ const IN_FLIGHT = new Map<string, Promise<string[]>>();
 const STORAGE_PREFIX = 'rmusic_lyrics_trans_v4_';
 const PREF_KEY = 'rmusic_lyrics_translate_enabled';
 const LANG_KEY = 'rmusic_lyrics_translate_lang';
+const ROMAN_STORAGE_PREFIX = 'rmusic_lyrics_roman_v1_';
+const ROMAN_PREF_KEY = 'rmusic_lyrics_romanize_enabled';
 const OFFSET_KEY = 'rmusic_lyrics_offset_v1';
 
 // One-time cleanup of legacy unrefined translations
@@ -71,6 +73,73 @@ export function subscribeTranslationLang(fn: LangListener): () => void {
   return () => {
     langListeners.delete(fn);
   };
+}
+
+export function isRomanizeEnabled(): boolean {
+  return loadString(ROMAN_PREF_KEY) === 'true';
+}
+
+export function setRomanizeEnabled(on: boolean): void {
+  saveString(ROMAN_PREF_KEY, String(on));
+}
+
+export function toggleRomanize(): boolean {
+  const next = !isRomanizeEnabled();
+  setRomanizeEnabled(next);
+  return next;
+}
+
+/**
+ * Fetches romanized (Latin-script) lines for CJK/Korean lyrics via the native
+ * `romanize_lyrics` command. Mirrors getOrFetchTranslation: 1:1 line alignment,
+ * memory + persistent cache, in-flight dedup. Empty results fall back to raw text.
+ */
+export async function getOrFetchRomanization(
+  trackId: string,
+  lines: Array<{ text: string }> | string[]
+): Promise<string[]> {
+  if (!trackId || !lines || lines.length === 0) return [];
+
+  const rawTexts = lines.map((l) => (typeof l === 'string' ? l : l.text || ''));
+  const cacheKey = `roman_${trackId}`;
+
+  const cached = loadJSON<string[]>(ROMAN_STORAGE_PREFIX + cacheKey);
+  if (Array.isArray(cached) && cached.length === rawTexts.length) {
+    MEMORY_CACHE.set(cacheKey, cached);
+    return cached;
+  }
+  if (MEMORY_CACHE.has(cacheKey)) {
+    const mem = MEMORY_CACHE.get(cacheKey)!;
+    if (mem.length === rawTexts.length) return mem;
+  }
+
+  if (IN_FLIGHT.has(cacheKey)) {
+    return IN_FLIGHT.get(cacheKey)!;
+  }
+
+  const fetchPromise = (async () => {
+    try {
+      let result: string[] = rawTexts;
+      if (typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
+        try {
+          const romanized = await invoke<string[]>('romanize_lyrics', { lines: rawTexts });
+          if (Array.isArray(romanized) && romanized.length === rawTexts.length) {
+            result = romanized.map((r, i) => (r && r.trim() ? r : rawTexts[i]));
+            MEMORY_CACHE.set(cacheKey, result);
+            saveJSON(ROMAN_STORAGE_PREFIX + cacheKey, result);
+          }
+        } catch (err) {
+          console.warn('[lyricsTranslate] Romanize failed, keeping raw lines:', err);
+        }
+      }
+      return result;
+    } finally {
+      IN_FLIGHT.delete(cacheKey);
+    }
+  })();
+
+  IN_FLIGHT.set(cacheKey, fetchPromise);
+  return fetchPromise;
 }
 
 /** Returns true when lines contain Japanese Kana, CJK Ideographs, or Korean Hangul. */

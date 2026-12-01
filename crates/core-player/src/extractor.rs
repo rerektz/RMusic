@@ -3558,6 +3558,141 @@ pub fn extract_clients5_text(val: &serde_json::Value) -> Option<String> {
     arr.first().and_then(|v| v.as_str()).map(|s| s.to_string()).filter(|s| !s.trim().is_empty())
 }
 
+/// Romanize CJK/Korean lyrics lines to Latin script via Google translate_a/single
+/// with dt=rm (transliteration). Lines already in Latin script pass through unchanged.
+/// shortcut: relies on an undocumented Google endpoint, same as translate_lyrics_lines.
+pub async fn romanize_lyrics_lines(lines: Vec<String>) -> Result<Vec<String>, String> {
+    if lines.is_empty() {
+        return Ok(Vec::new());
+    }
+    let client = Client::builder()
+        .timeout(Duration::from_secs(6))
+        .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    let mut result = lines.clone();
+    let total = lines.len();
+    const CHUNK_SIZE: usize = 18;
+
+    // Only lines containing non-Latin CJK/Hangul/Kana scripts need romanization.
+    let needs_rm = |s: &str| {
+        s.chars().any(|c|
+            ('\u{3040}'..='\u{30FF}').contains(&c)   // Hiragana/Katakana
+            || ('\u{AC00}'..='\u{D7AF}').contains(&c) // Hangul
+            || ('\u{4E00}'..='\u{9FFF}').contains(&c) // CJK Unified
+        )
+    };
+
+    let mut join_set = tokio::task::JoinSet::new();
+
+    for chunk_start in (0..total).step_by(CHUNK_SIZE) {
+        let chunk_end = (chunk_start + CHUNK_SIZE).min(total);
+        let tagged_pairs: Vec<(usize, String)> = (chunk_start..chunk_end)
+            .filter_map(|idx| {
+                let trimmed = lines[idx].trim();
+                if trimmed.is_empty() || !needs_rm(trimmed) {
+                    None
+                } else {
+                    Some((idx, trimmed.to_string()))
+                }
+            })
+            .collect();
+        if tagged_pairs.is_empty() {
+            continue;
+        }
+
+        let client = client.clone();
+
+        join_set.spawn(async move {
+            let mut parsed_chunk: Vec<Option<String>> = vec![None; total];
+
+            // Batch transliteration: tag each line, request dt=rm only.
+            let query_body = tagged_pairs
+                .iter()
+                .map(|(idx, text)| format!("[{}] {}", idx, text))
+                .collect::<Vec<_>>()
+                .join("\n");
+            let form_body = url::form_urlencoded::Serializer::new(String::new())
+                .append_pair("q", &query_body)
+                .finish();
+            let rm_url = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=rm";
+            if let Ok(resp) = client
+                .post(rm_url)
+                .header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                .body(form_body)
+                .send()
+                .await
+            {
+                if resp.status().is_success() {
+                    // Response: [null, null, [ [romanized, source, ...], ... ], ...]
+                    if let Ok(json_val) = resp.json::<serde_json::Value>().await {
+                        if let Some(sents) = json_val.get(0).and_then(|v| v.as_array()) {
+                            let mut combined = String::new();
+                            for seg in sents {
+                                if let Some(rm) = seg.get(3).and_then(|v| v.as_str()) {
+                                    combined.push_str(rm);
+                                }
+                            }
+                            parsed_chunk = parse_tagged_translation_lines(&combined, total);
+                        }
+                    }
+                }
+            }
+
+            // Per-line fallback for lines the batch missed.
+            for (idx, text) in &tagged_pairs {
+                if parsed_chunk.get(*idx).and_then(|v| v.as_ref()).is_some() {
+                    continue;
+                }
+                let form = url::form_urlencoded::Serializer::new(String::new())
+                    .append_pair("q", text)
+                    .finish();
+                if let Ok(resp) = client
+                    .post(rm_url)
+                    .header("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+                    .body(form)
+                    .send()
+                    .await
+                {
+                    if resp.status().is_success() {
+                        if let Ok(json_val) = resp.json::<serde_json::Value>().await {
+                            if let Some(sents) = json_val.get(0).and_then(|v| v.as_array()) {
+                                if let Some(rm) = sents.first().and_then(|s| s.get(3)).and_then(|v| v.as_str()) {
+                                    let rm = rm.trim();
+                                    if !rm.is_empty() {
+                                        parsed_chunk[*idx] = Some(rm.to_string());
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            let mut out = Vec::with_capacity(tagged_pairs.len());
+            for (idx, _) in tagged_pairs {
+                if let Some(rm) = parsed_chunk.get(idx).and_then(|v| v.as_ref()) {
+                    out.push((idx, rm.clone()));
+                }
+            }
+            out
+        });
+    }
+
+    while let Some(res) = join_set.join_next().await {
+        if let Ok(chunk_items) = res {
+            for (idx, rm) in chunk_items {
+                if idx < result.len() {
+                    result[idx] = rm;
+                }
+            }
+        }
+    }
+
+    Ok(result)
+}
+
 fn detect_mymemory_source_lang(text: &str) -> &'static str {
     if text.chars().any(|c| ('\u{3040}'..='\u{30FF}').contains(&c)) {
         "ja"

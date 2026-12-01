@@ -15,6 +15,9 @@
     subscribeTranslationLang,
     hasCjkOrKana,
     getOrFetchTranslation,
+    getOrFetchRomanization,
+    isRomanizeEnabled,
+    toggleRomanize,
     getLyricsOffset,
     subscribeLyricsOffset,
     type TranslationLang
@@ -148,6 +151,8 @@
   let translationLang = $state<TranslationLang>(getTranslationLang());
   let isTranslating = $state(false);
   let currentTranslations = $state<string[]>([]);
+  let romanizeOn = $state(isRomanizeEnabled());
+  let romanLines = $state<string[]>([]);
   let lyricsOffset = $state(0);
 
   let isCjkLyrics = $derived(hasCjkOrKana(lyricsLines));
@@ -199,6 +204,21 @@
       })
       .finally(() => {
         if (currentTrack?.id === trackId) isTranslating = false;
+      });
+  });
+
+  $effect(() => {
+    const trackId = currentTrack?.id;
+    if (!romanizeOn || !isCjkLyrics || !trackId || lyricsLines.length === 0) {
+      romanLines = [];
+      return;
+    }
+    getOrFetchRomanization(trackId, lyricsLines)
+      .then((res) => {
+        if (currentTrack?.id === trackId) romanLines = res;
+      })
+      .catch(() => {
+        if (currentTrack?.id === trackId) romanLines = [];
       });
   });
 
@@ -264,6 +284,17 @@
                   >
                     {isTranslating && showTranslation && effectiveLang === 'en' ? '...' : 'EN'}
                   </button>
+                  <button
+                    type="button"
+                    onclick={() => {
+                      romanizeOn = toggleRomanize();
+                      if (!romanizeOn) romanLines = [];
+                    }}
+                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer {romanizeOn ? 'bg-white text-black shadow-sm' : 'text-white/70 hover:text-white'}"
+                    title="Romanize (Latin)"
+                  >
+                    ROM
+                  </button>
                 </div>
               {:else}
                 <button
@@ -291,6 +322,7 @@
               {onSeek}
               translations={currentTranslations}
               {showTranslation}
+              romanizations={romanLines}
             />
           </div>
         </div>

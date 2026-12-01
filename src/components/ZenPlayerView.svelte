@@ -14,6 +14,9 @@
     subscribeTranslationLang,
     hasCjkOrKana,
     getOrFetchTranslation,
+    getOrFetchRomanization,
+    isRomanizeEnabled,
+    toggleRomanize,
     getLyricsOffset,
     subscribeLyricsOffset,
     type TranslationLang
@@ -82,6 +85,8 @@
   let translationLang = $state<TranslationLang>(getTranslationLang());
   let isTranslating = $state(false);
   let zenTranslations = $state<string[]>([]);
+  let romanizeOn = $state(isRomanizeEnabled());
+  let romanLines = $state<string[]>([]);
 
   let hasLyricsContent = $derived(
     Boolean((lyrics?.lines && lyrics.lines.length > 0) || lyrics?.plain_lyrics)
@@ -154,6 +159,26 @@
       isTranslating = false;
       zenTranslations = [];
     }
+  });
+
+  $effect(() => {
+    const trackId = currentTrack?.id;
+    const lines = lyrics?.lines && lyrics.lines.length > 0
+      ? lyrics.lines
+      : lyrics?.plain_lyrics
+        ? lyrics.plain_lyrics.split('\n')
+        : [];
+    if (!romanizeOn || !isCjkLyrics || !trackId || lines.length === 0) {
+      romanLines = [];
+      return;
+    }
+    getOrFetchRomanization(trackId, lines)
+      .then((res) => {
+        if (currentTrack?.id === trackId) romanLines = res;
+      })
+      .catch(() => {
+        if (currentTrack?.id === trackId) romanLines = [];
+      });
   });
 
   type ZenScale = 'compact' | 'normal' | 'large';
@@ -336,6 +361,17 @@
               title="Translate lyrics to English"
             >
               {isTranslating && showTranslation && effectiveLang === 'en' ? '...' : 'EN'}
+            </button>
+            <button
+              type="button"
+              onclick={() => {
+                romanizeOn = toggleRomanize();
+                if (!romanizeOn) romanLines = [];
+              }}
+              class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer {romanizeOn ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
+              title="Romanize (Latin)"
+            >
+              ROM
             </button>
           </div>
         {:else}
@@ -552,6 +588,11 @@
                   {zenTranslations[idx]}
                 </div>
               {/if}
+              {#if romanLines[idx] && romanLines[idx] !== line.text}
+                <div class="mt-0.5 text-xs sm:text-sm font-medium leading-snug {isActive ? 'text-white/60' : 'text-white/35'}">
+                  {romanLines[idx]}
+                </div>
+              {/if}
             </button>
           {/each}
         </div>
@@ -569,6 +610,11 @@
                 {#if showTranslation && zenTranslations[idx] && zenTranslations[idx].trim().toLowerCase() !== pLine.trim().toLowerCase()}
                   <p class="text-white/50 text-xs sm:text-sm font-normal mt-0.5">
                     {zenTranslations[idx]}
+                  </p>
+                {/if}
+                {#if romanLines[idx] && romanLines[idx] !== pLine}
+                  <p class="text-white/40 text-xs font-normal mt-0.5">
+                    {romanLines[idx]}
                   </p>
                 {/if}
               </div>

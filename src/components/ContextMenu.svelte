@@ -1,10 +1,12 @@
 <script lang="ts">
   import type { TrackInfo, CustomPlaylist } from '../types';
+  import { deviceSync as deviceSyncMgr } from '../lib/deviceSync';
 
   interface Props {
     track: TrackInfo;
     x: number;
     y: number;
+    positionSecs: number;
     isLiked: boolean;
     isDownloaded: boolean;
     playlists: CustomPlaylist[];
@@ -22,12 +24,14 @@
     onCopyLink: (t: TrackInfo) => void;
     onRemoveFromPlaylist?: (t: TrackInfo) => void;
     onClose: () => void;
+    showToast: (msg: string) => void;
   }
 
   let {
     track,
     x,
     y,
+    positionSecs,
     isLiked,
     isDownloaded,
     playlists,
@@ -44,10 +48,21 @@
     onGoToAlbum,
     onCopyLink,
     onRemoveFromPlaylist,
-    onClose
+    onClose,
+    showToast
   }: Props = $props();
 
   let showPlaylistsSubmenu = $state(false);
+
+  async function sendHandoff() {
+    onClose();
+    try {
+      await deviceSyncMgr.sendHandoff({ video_id: track.id, position_secs: positionSecs, title: track.title, sent_at: Date.now() });
+      showToast('Handoff sent to other devices');
+    } catch {
+      showToast('Failed to send handoff');
+    }
+  }
 
   // Keep menu within screen boundaries
   let clampedX = $derived(
@@ -117,6 +132,14 @@
       <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.828a5 5 0 010-7.072m7.072 0a5 5 0 010 7.072M12 12h.01" />
     </svg>
     <span>Start Track Radio (∞)</span>
+  </button>
+
+  <button type="button" onclick={sendHandoff}
+    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/10 text-white/90 transition-colors text-left">
+    <svg class="h-4 w-4 text-white/60 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+    </svg>
+    <span>Continue on Another Device</span>
   </button>
 
   <div class="my-1 border-t border-white/[0.08]"></div>

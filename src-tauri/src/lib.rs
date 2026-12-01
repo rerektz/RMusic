@@ -1486,6 +1486,11 @@ async fn translate_lyrics(lines: Vec<String>, target_lang: Option<String>) -> Re
 }
 
 #[tauri::command]
+async fn romanize_lyrics(lines: Vec<String>) -> Result<Vec<String>, String> {
+    core_player::romanize_lyrics_lines(lines).await
+}
+
+#[tauri::command]
 async fn open_external_url(url: String) -> Result<(), String> {
     if !url.starts_with("https://") && !url.starts_with("http://") {
         return Err("Invalid URL scheme".into());
@@ -1937,6 +1942,7 @@ pub fn run() {
             set_equalizer,
             set_audio_normalization,
             translate_lyrics,
+            romanize_lyrics,
             bootstrap_app
         ])
         .run(tauri::generate_context!())

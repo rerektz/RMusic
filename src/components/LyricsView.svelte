@@ -11,6 +11,7 @@
     onSeek?: (seconds: number) => void;
     translations?: string[];
     showTranslation?: boolean;
+    romanizations?: string[];
   }
 
   let {
@@ -22,7 +23,8 @@
     loading = false,
     onSeek,
     translations = [],
-    showTranslation = false
+    showTranslation = false,
+    romanizations = []
   }: Props = $props();
 
   let containerEl: HTMLDivElement | undefined = $state();
@@ -138,6 +140,11 @@
             {#if showTranslation && translations[idx]}
               <div class="text-xs sm:text-sm font-medium mt-0.5 tracking-normal transition-colors duration-300 {isCurrent ? 'text-white/70' : 'text-white/35'}">
                 {translations[idx]}
+              </div>
+            {/if}
+            {#if romanizations[idx] && romanizations[idx] !== line.text}
+              <div class="text-xs sm:text-sm font-medium mt-0.5 tracking-normal transition-colors duration-300 {isCurrent ? 'text-white/55' : 'text-white/25'}">
+                {romanizations[idx]}
               </div>
             {/if}
           </button>
