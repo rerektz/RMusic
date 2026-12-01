@@ -1594,8 +1594,25 @@ async fn open_yt_login_window(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-async fn yt_confirm_login_window(app: tauri::AppHandle) -> Result<bool, String> {
-    // Check yt_login first, fallback to main window (they share the WebView2 cookie store)
+// Frontend error sink: appends JS errors to logs/js_errors.log (crash log companion).
+async fn append_crash_log(message: String) -> Result<(), String> {
+    let dir = core_player::resolve_app_data_dir().join("logs");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let ts = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    use std::io::Write;
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("js_errors.log"))
+        .map_err(|e| e.to_string())?;
+    writeln!(f, "[{ts}] {message}").map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn yt_confirm_login_window(app: tauri::AppHandle) -> Result<bool, String> {    // Check yt_login first, fallback to main window (they share the WebView2 cookie store)
     let win = tauri::Manager::get_webview_window(&app, "yt_login")
         .or_else(|| tauri::Manager::get_webview_window(&app, "main"));
 
@@ -1628,6 +1645,38 @@ async fn yt_confirm_login_window(app: tauri::AppHandle) -> Result<bool, String> 
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Lightweight crash log: panic hook writes to app_data/logs, rotated to 10 files.
+    // No dependency, privacy-safe; user exports via "Your Data" settings.
+    std::panic::set_hook(Box::new(|info| {
+        let dir = core_player::resolve_app_data_dir().join("logs");
+        let _ = std::fs::create_dir_all(&dir);
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let file = dir.join(format!("crash_{ts}.log"));
+        let msg = info.to_string();
+        let loc = info
+            .location()
+            .map(|l| format!("{}:{}:{}", l.file(), l.line(), l.column()))
+            .unwrap_or_default();
+        let _ = std::fs::write(&file, format!("RMusic panic at {loc}\n{msg}\n"));
+        // Rotate: keep newest 10 crash logs.
+        if let Ok(entries) = std::fs::read_dir(&dir) {
+            let mut logs: Vec<_> = entries
+                .flatten()
+                .filter(|e| e.path().extension().is_some_and(|x| x == "log"))
+                .collect();
+            if logs.len() > 10 {
+                logs.sort_by_key(|e| e.file_name());
+                for old in &logs[..logs.len() - 10] {
+                    let _ = std::fs::remove_file(old.path());
+                }
+            }
+        }
+        eprintln!("{msg}");
+    }));
+
     let player = match StreamPlayer::new() {
         Ok(player) => Arc::new(player),
         Err(error) => {
@@ -1812,6 +1861,7 @@ pub fn run() {
             fade_out_and_pause,
             sync_player_settings,
             check_system_health,
+            append_crash_log,
             yt_set_cookie,
             yt_logout,
             yt_get_status,

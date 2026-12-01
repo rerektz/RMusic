@@ -412,6 +412,7 @@
   let sleepTimerRemainingSecs = $state<number | null>(null);
   let sleepTimerInterval: any = null;
   let sleepTimerTimeout: any = null;
+  let sleepFadeTimer: any = null;
 
   // Real Downloads & Offline State
   let activeDownloads = $state<DownloadProgress[]>([]);
@@ -1036,6 +1037,7 @@
   function setSleepTimer(mins: number | null) {
     clearTimeout(sleepTimerTimeout);
     if (sleepTimerInterval) clearInterval(sleepTimerInterval);
+    if (sleepFadeTimer) { clearInterval(sleepFadeTimer); sleepFadeTimer = null; }
     sleepTimerMinutes = mins;
     if (mins && mins > 0) {
       sleepTimerRemainingSecs = mins * 60;
@@ -1050,7 +1052,25 @@
       }, 1000);
       sleepTimerTimeout = setTimeout(async () => {
         try {
-          await invoke('fade_out_and_pause', { durationSecs: 3 });
+          // Gradual sleep fade (60s) instead of an abrupt 3s drop; restores
+          // volume after pause like fade_out_and_pause does internally.
+          const fadeSecs = 60;
+          const eff = getNormalizedVolume(volume);
+          const steps = 60;
+          invoke('set_volume', { volume: eff }).catch(() => {});
+          await new Promise<void>((resolve) => {
+            let step = 0;
+            sleepFadeTimer = setInterval(() => {
+              step++;
+              invoke('set_volume', { volume: eff * (1 - step / steps) }).catch(() => {});
+              if (step >= steps && sleepFadeTimer) {
+                clearInterval(sleepFadeTimer);
+                sleepFadeTimer = null;
+                resolve();
+              }
+            }, (fadeSecs * 1000) / steps);
+          });
+          await invoke('fade_out_and_pause', { durationSecs: 1 });
         } catch {
           if (isPlaying) togglePlay();
         }
@@ -2587,6 +2607,18 @@
       }
     };
     document.addEventListener('error', onImgError, true);
+    // Crash-log sink: JS errors land in app_data/logs/js_errors.log so failures
+    // on user devices can be diagnosed without a third-party SDK.
+    const logJsError = (msg: string) => {
+      invoke('append_crash_log', { message: msg }).catch(() => {});
+    };
+    const onWindowError = (e: ErrorEvent) => logJsError(`error: ${e.message} @ ${e.filename}:${e.lineno}`);
+    const onUnhandledRejection = (e: PromiseRejectionEvent) => {
+      const r = e.reason;
+      logJsError(`unhandledrejection: ${r instanceof Error ? (r.stack || r.message) : String(r)}`);
+    };
+    window.addEventListener('error', onWindowError);
+    window.addEventListener('unhandledrejection', onUnhandledRejection);
     if (typeof localStorage !== 'undefined' && !localStorage.getItem('rmusic_onboarded')) {
       showOnboarding = true;
     }
@@ -2999,6 +3031,8 @@
       unlistenBack.then(f => f());
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('keydown', handleKeydown);
+      window.removeEventListener('error', onWindowError);
+      window.removeEventListener('unhandledrejection', onUnhandledRejection);
       window.removeEventListener('click', closeTrackMenu);
       window.removeEventListener('pagehide', saveCheckpointOnHide);
       document.removeEventListener('visibilitychange', onVisChange);
@@ -3006,6 +3040,7 @@
       window.removeEventListener('pointerdown', unlockSilentAudio);
       window.removeEventListener('keydown', unlockSilentAudio);
       if (sleepTimerInterval) clearInterval(sleepTimerInterval);
+      if (sleepFadeTimer) clearInterval(sleepFadeTimer);
       if (fadeInTimer) clearTimeout(fadeInTimer);
     };
   });
