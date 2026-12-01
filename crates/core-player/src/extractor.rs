@@ -3253,9 +3253,13 @@ pub fn parse_lrc_timestamps(lrc: &str) -> Vec<LyricLine> {
             if let Some((time_part, tail)) = r.split_once(']') {
                 if let Some((m_str, s_str)) = time_part.split_once(':') {
                     if let (Ok(mins), Ok(secs)) = (m_str.trim().parse::<f32>(), s_str.trim().parse::<f32>()) {
-                        stamps.push(mins * 60.0 + secs);
-                        rest = tail;
-                        continue;
+                        // Reject negative/NaN timestamps: f32 accepts "-1" and would
+                        // make the line active before playback even starts.
+                        if mins >= 0.0 && secs >= 0.0 && mins.is_finite() && secs.is_finite() {
+                            stamps.push(mins * 60.0 + secs);
+                            rest = tail;
+                            continue;
+                        }
                     }
                 }
             }
@@ -3776,6 +3780,15 @@ mod tests {
         // Line 0 starts ~5s in, not at 0, so it doesn't highlight during the intro.
         assert!(lines[0].start_secs > 0.0);
         assert!(lines[2].start_secs < 88.0);
+    }
+
+    #[test]
+    fn rejects_negative_and_junk_lrc_timestamps() {
+        let lrc = "[-1:30] bad\n[abc] junk\n[00:10.0] good\n[] empty";
+        let lines = parse_lrc_timestamps(lrc);
+        assert_eq!(lines.len(), 1);
+        assert_eq!(lines[0].start_secs, 10.0);
+        assert_eq!(lines[0].text, "good");
     }
 
     #[test]
