@@ -328,26 +328,28 @@ export const library = {
     saveLibrary(data);
     return newPl;
   },
-  mergeYouTubeSync(payload: {
+  mergeCloudSync(payload: {
     history?: TrackInfo[];
     liked_tracks?: TrackInfo[];
-    playlists?: { id: string; name: string; tracks: TrackInfo[] }[];
+    playlists?: LocalPlaylist[];
+    saved_albums?: AlbumInfo[];
+    saved_artists?: ArtistInfo[];
   }) {
     const data = loadLibrary();
     if (payload.history && payload.history.length > 0) {
       const existingIds = new Set(data.recently_played.map(t => t.id));
       for (const t of payload.history) {
-        if (!existingIds.has(t.id)) {
+        if (t?.id && !existingIds.has(t.id)) {
           data.recently_played.push(t);
           existingIds.add(t.id);
         }
       }
-      data.recently_played = data.recently_played.slice(0, 40);
+      data.recently_played = data.recently_played.slice(0, 50);
     }
     if (payload.liked_tracks && payload.liked_tracks.length > 0) {
       const existingLiked = new Set(data.liked_tracks.map(t => t.id));
       for (const t of payload.liked_tracks) {
-        if (!existingLiked.has(t.id)) {
+        if (t?.id && !existingLiked.has(t.id)) {
           data.liked_tracks.push(t);
           existingLiked.add(t.id);
         }
@@ -358,30 +360,47 @@ export const library = {
       }
     }
     if (payload.playlists && payload.playlists.length > 0) {
-      for (const ytpl of payload.playlists) {
-        const plId = `yt_${ytpl.id}`;
-        const existing = data.playlists.find(p => p.id === plId || p.name === ytpl.name);
+      for (const cloudPl of payload.playlists) {
+        if (!cloudPl?.id || cloudPl.id === 'favs') continue;
+        const existing = data.playlists.find(p => p.id === cloudPl.id || p.name === cloudPl.name);
         if (existing) {
-          for (const t of ytpl.tracks) {
-            if (!existing.tracks.some(et => et.id === t.id)) {
+          for (const t of cloudPl.tracks || []) {
+            if (t?.id && !existing.tracks.some(et => et.id === t.id)) {
               existing.tracks.push(t);
             }
           }
         } else {
           data.playlists.push({
-            id: plId,
-            name: ytpl.name,
-            created_at: Date.now(),
-            tracks: ytpl.tracks
+            id: cloudPl.id,
+            name: cloudPl.name,
+            description: cloudPl.description,
+            created_at: cloudPl.created_at || Date.now(),
+            tracks: cloudPl.tracks || []
           });
         }
       }
     }
+    if (payload.saved_albums && payload.saved_albums.length > 0) {
+      if (!Array.isArray(data.saved_albums)) data.saved_albums = [];
+      const existingAlbumIds = new Set(data.saved_albums.map(a => a.id));
+      for (const a of payload.saved_albums) {
+        if (a?.id && !existingAlbumIds.has(a.id)) {
+          data.saved_albums.push(a);
+          existingAlbumIds.add(a.id);
+        }
+      }
+    }
+    if (payload.saved_artists && payload.saved_artists.length > 0) {
+      if (!Array.isArray(data.saved_artists)) data.saved_artists = [];
+      const existingArtistIds = new Set(data.saved_artists.map(a => a.id));
+      for (const a of payload.saved_artists) {
+        if (a?.id && !existingArtistIds.has(a.id)) {
+          data.saved_artists.push(a);
+          existingArtistIds.add(a.id);
+        }
+      }
+    }
     saveLibrary(data);
-    return {
-      historyCount: payload.history?.length || 0,
-      likedCount: payload.liked_tracks?.length || 0,
-      playlistCount: payload.playlists?.length || 0
-    };
+    return data;
   }
 };

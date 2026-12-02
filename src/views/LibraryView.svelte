@@ -321,11 +321,11 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
       </div>
     </section>
 
-    <!-- GOOGLE ACCOUNT SIGN-IN SECTION (Compact Single-Row Card) -->
+    <!-- CLOUD ACCOUNT SIGN-IN SECTION (Compact Single-Row Card) -->
     {#if !isYtLoggedIn}
       <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#141416] ring-1 ring-inset ring-white/[0.07] px-4 py-3">
         <p class="text-xs text-zinc-400 leading-relaxed min-w-0">
-          Sync your YouTube Music library or link PC &amp; Phone.
+          Masuk akun RMusic Cloud untuk menyinkronkan favorit, playlist, dan riwayat antara PC &amp; HP.
         </p>
         <div class="flex items-center gap-2 shrink-0">
           <button
@@ -333,7 +333,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             onclick={() => onOpenYtSync?.()}
             class="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-zinc-200 px-4 py-2 text-xs font-semibold text-black active:scale-95 transition-all cursor-pointer"
           >
-            Sign in
+            Masuk
           </button>
           {#if onOpenDeviceSync}
             <button

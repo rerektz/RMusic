@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Icon from './Icon.svelte';
+
   interface Props {
     isOpen: boolean;
     isYtLoggedIn?: boolean;
@@ -66,10 +68,8 @@
 
       {#if isYtLoggedIn}
         <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#141416] border border-white/[0.08] text-xs text-zinc-300">
-          <svg class="h-4 w-4 fill-current shrink-0 text-white" viewBox="0 0 24 24">
-            <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/>
-          </svg>
-          <span>Synced with your YouTube Music account</span>
+          <Icon name="user" size={14} class="text-[#FA2D48] shrink-0" />
+          <span>Otomatis tersinkron ke RMusic Cloud</span>
         </div>
       {/if}
 

@@ -270,7 +270,7 @@ where
             cf_lp_r: 0.0,
             cf_alpha,
             sample_counter: 0,
-            loudness_env: 0.05,
+            loudness_env: 0.04,
             current_gain: 1.0,
             peak_env: 0.0,
             fade_in_total_frames,
@@ -456,39 +456,40 @@ where
             sample = s64 as f32;
 
             if self.current_settings.normalize {
-                let abs_s = sample.abs();
-                // 1. Loudness tracking
-                if abs_s > self.loudness_env {
-                    self.loudness_env += 0.005 * (abs_s - self.loudness_env);
+                // 1. Stereo-linked RMS loudness leveler (Spotify -14 LUFS style, zero pumping/muffling)
+                let sr = self.sample_rate.max(8000.0);
+                let s_sq = sample * sample;
+                let rms_alpha = if s_sq > self.loudness_env {
+                    1.0 / (sr * 0.12)
                 } else {
-                    self.loudness_env += 0.0001 * (abs_s - self.loudness_env);
+                    1.0 / (sr * 0.80)
+                };
+                self.loudness_env += rms_alpha * (s_sq - self.loudness_env);
+
+                if ch == 0 {
+                    let rms = self.loudness_env.max(0.0).sqrt();
+                    const NOISE_FLOOR: f32 = 0.008;
+                    const TARGET_RMS: f32 = 0.28;
+                    let target_gain = if rms > NOISE_FLOOR {
+                        (TARGET_RMS / rms).clamp(0.50, 2.4)
+                    } else {
+                        1.0
+                    };
+                    let gain_alpha = 1.0 / (sr * 0.06);
+                    self.current_gain += gain_alpha * (target_gain - self.current_gain);
                 }
 
-                const NOISE_FLOOR: f32 = 0.008;
-                const TARGET_LOUDNESS: f32 = 0.22;
-
-                let target_gain = if self.loudness_env > NOISE_FLOOR {
-                    // Level quiet tracks (up to +9 dB / 2.8x) and tame blasting loud tracks (down to -12 dB / 0.25x)
-                    (TARGET_LOUDNESS / self.loudness_env).clamp(0.25, 2.8)
-                } else {
-                    1.0
-                };
-
-                // Transparent slew-rate smoothing (no audible pumping or stepping)
-                self.current_gain += 0.001 * (target_gain - self.current_gain);
                 sample *= self.current_gain;
 
-                // 2. Studio-grade fast-attack brickwall peak limiter
+                // 2. Transparent peak limiter only on true overs (> -0.7 dBFS)
                 let abs_boosted = sample.abs();
                 if abs_boosted > self.peak_env {
-                    self.peak_env += 0.2 * (abs_boosted - self.peak_env);
+                    self.peak_env += 0.25 * (abs_boosted - self.peak_env);
                 } else {
-                    self.peak_env += 0.001 * (abs_boosted - self.peak_env);
+                    self.peak_env += 0.0005 * (abs_boosted - self.peak_env);
                 }
-
-                // Prevent any digital clipping above -0.45 dBFS (0.95)
-                if self.peak_env > 0.95 {
-                    sample *= 0.95 / self.peak_env;
+                if self.peak_env > 0.92 {
+                    sample *= 0.92 / self.peak_env;
                 }
             }
         }
@@ -546,6 +547,9 @@ where
         }
         self.cf_lp_l = 0.0;
         self.cf_lp_r = 0.0;
+        self.loudness_env = 0.04;
+        self.current_gain = 1.0;
+        self.peak_env = 0.0;
         // Smooth 30ms de-click fade-in after seeking
         self.current_fade_in_frame = 0;
         self.fade_in_total_frames = (self.sample_rate * 0.03).round() as usize;
@@ -851,6 +855,21 @@ mod tests {
         let samples: Vec<f32> = src.skip(1000).collect();
         let right_peak = samples.iter().skip(1).step_by(2).map(|s| s.abs()).fold(0.0f32, f32::max);
         assert!(right_peak > 0.02, "Crossfeed should blend low-frequency L signal into R: got {right_peak}");
+    }
+
+    #[test]
+    fn dsp_normalization_preserves_clarity_on_loud_dynamic_track() {
+        let dsp = Arc::new(Mutex::new(DspSettings { normalize: true, ..DspSettings::default() }));
+        let src = DspFilterSource::new(
+            StereoSource { freq: 440.0, left_amp: 0.42, right_amp: 0.42, frame: 0, ch: 0, frames: 24000 },
+            dsp,
+        );
+        let samples: Vec<f32> = src.skip(8000).collect();
+        let rms: f32 = (samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32).sqrt();
+        assert!(rms >= 0.20, "RMS normalizer must not crush/muffle normal tracks: rms={rms}");
+        for pair in samples.chunks_exact(2) {
+            assert!((pair[0] - pair[1]).abs() < 1e-6, "Stereo-linked gain must preserve L/R balance");
+        }
     }
 
 }

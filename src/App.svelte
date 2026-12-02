@@ -35,7 +35,32 @@
   import ErrorBoundary from './components/ErrorBoundary.svelte';
   import { loadJSON, saveJSON, loadString, saveString, removeKey } from './lib/storage';
   import { errorMessage, humanizeError, withRetry } from './lib/errors';
-    import { enqueueSyncOp, flushSyncOutbox, syncYouTubeAccount } from './lib/youtubeSync';
+  import {
+    getCloudAccount,
+    onCloudAuthChange,
+    syncCloudLibrary,
+    syncLikeToCloud,
+    syncPlaylistToCloud,
+    deletePlaylistFromCloud,
+    syncHistoryToCloud,
+    syncUserStateToCloud,
+    flushCloudSyncIfDirty,
+    type CloudUserStatePayload
+  } from './lib/cloudSync';
+  import {
+    broadcastPlaybackState,
+    connectRealtime,
+    disconnectRealtime,
+    getMyDeviceInfo,
+    reconnectRealtime,
+    requestDeviceDiscovery,
+    sendConnectCommand,
+    updateConnectPresence,
+    type ConnectCommand,
+    type ConnectDevice,
+    type ConnectStatus,
+    type RemotePlaybackState
+  } from './lib/rmusicConnect';
   import { extractColorsFromCover, setCustomAccent } from './colorExtractor';
   import { shuffleFisherYates } from './utils/shuffle';
   import { requestAndroidAudioPermission, openAndroidPermissionSettings, pickFolderUniversal } from './utils/audioInfo';
@@ -51,7 +76,7 @@
   const loadListenTogetherModal = memoizeLoader(() => import('./components/ListenTogetherModal.svelte'));
   const loadDeviceSyncModal = memoizeLoader(() => import('./components/DeviceSyncModal.svelte'));
   const loadListeningStatsModal = memoizeLoader(() => import('./components/ListeningStatsModal.svelte'));
-  const loadYouTubeAccountModal = memoizeLoader(() => import('./components/YouTubeAccountModal.svelte'));
+  const loadCloudAccountModal = memoizeLoader(() => import('./components/CloudAccountModal.svelte'));
   const loadZenPlayerView = memoizeLoader(() => import('./components/ZenPlayerView.svelte'));
   const loadOnboardingModal = memoizeLoader(() => import('./components/OnboardingModal.svelte'));
   import { library, type LocalPlaylist, type AppSettings as LegacySettings } from './library';
@@ -481,9 +506,16 @@
   let playRequestId = 0;
   let playAbortController: AbortController | null = null;
   let isTogglingPlay = false;
+  const myConnectDevice = getMyDeviceInfo();
+  let connectDevices = $state<ConnectDevice[]>([]);
+  let connectStatus = $state<ConnectStatus>('disconnected');
+  let remoteTargetDeviceId = $state<string | null>(null);
+  let lastCloudSessionSyncMs = 0;
+  let activeRemoteDevice = $derived(
+    remoteTargetDeviceId ? connectDevices.find(d => d.deviceId === remoteTargetDeviceId) ?? null : null
+  );
 
-  // YouTube Account & Cloud Sync State
-  let ytSyncStatus = $state<YtAccountSyncResult | null>(null);
+  // Cloud Account & Sync State
   let visibleTrackLimit = $state(40);
   let lastSessionSaveMs = 0;
 
@@ -512,20 +544,22 @@
     const now = Date.now();
     if (!force && now - lastSessionSaveMs < 3000) return;
     lastSessionSaveMs = now;
-    saveJSON(
-      SESSION_STORAGE_KEY,
-      {
-        currentTrack,
-        tracks: tracks.slice(0, 100),
-        queueIndex: Math.min(Math.max(0, queueIndex), 99),
-        positionSecs: Math.floor(positionSecs || 0),
-        durationSecs: Math.floor(durationSecs || currentTrack.duration_secs || 0),
-        shuffleMode,
-        repeatMode,
-        volume,
-        ts: now
-      }
-    );
+    const sessionPayload = {
+      currentTrack,
+      tracks: tracks.slice(0, 100),
+      queueIndex: Math.min(Math.max(0, queueIndex), 99),
+      positionSecs: Math.floor(positionSecs || 0),
+      durationSecs: Math.floor(durationSecs || currentTrack.duration_secs || 0),
+      shuffleMode,
+      repeatMode,
+      volume,
+      ts: now
+    };
+    saveJSON(SESSION_STORAGE_KEY, sessionPayload);
+    if (isYtLoggedIn && (force || now - lastCloudSessionSyncMs >= 30_000)) {
+      lastCloudSessionSyncMs = now;
+      syncUserStateToCloud({ last_session: sessionPayload });
+    }
   }
 
   function restorePlaybackSession() {
@@ -1244,9 +1278,8 @@
     navigateTo('library', undefined, true);
     showToast(`Playlist "${newPl.name}" created`);
 
-    if (ytSyncStatus?.logged_in) {
-      enqueueSyncOp({ op: 'createPlaylist', localPlId: newPl.id, name, videoIds: [] });
-      showToast(`Playlist "${name}" akan disinkronkan ke YouTube Music saat sinkronisasi berikutnya.`);
+    if (isYtLoggedIn) {
+      syncPlaylistToCloud(newPl);
     }
   }
 
@@ -1285,12 +1318,8 @@
           }
         }).catch(() => {});
       }
-      // 2-Way Sync to YouTube Music account in background
-      if (track.id && !track.id.startsWith('local_') && ytSyncStatus?.logged_in) {
-        enqueueSyncOp({ op: liked ? 'like' : 'unlike', videoId: track.id });
-        flushSyncOutbox().then(({ authFailed }) => {
-          if (authFailed) showToast('YouTube session expired. Sign in again to resume sync.');
-        }).catch((err) => console.warn('yt_get_status failed:', err));
+      if (isYtLoggedIn) {
+        syncLikeToCloud(track, liked);
       }
     }, 0);
   }
@@ -1313,17 +1342,9 @@
       refreshLibrary();
       showToast(`Added to "${pl?.name || 'Playlist'}"`);
 
-      const ytPid = pl?.yt_playlist_id || (plId.startsWith('PL') || plId.startsWith('VL') ? plId : null);
-      if (ytPid && ytSyncStatus?.logged_in) {
-        try {
-          enqueueSyncOp({ op: 'add', videoId: track.id, ytPlaylistId: ytPid });
-          const { failed, authFailed } = await flushSyncOutbox();
-          if (failed > 0) throw new Error(authFailed ? 'YouTube session expired' : 'Changes not yet synced to YouTube Music');
-          showToast('Also synced to YouTube Music playlist');
-        } catch (e: any) {
-          console.warn('Failed to sync track to YouTube:', e);
-          showToast(errorMessage(e, 'syncing track to YouTube'));
-        }
+      if (isYtLoggedIn) {
+        const updatedPl = library.get().playlists.find(p => p.id === plId);
+        if (updatedPl) syncPlaylistToCloud(updatedPl);
       }
     }
   }
@@ -1340,9 +1361,9 @@
     refreshLibrary();
     showToast(`Added "${track.title}" to "${newPl.name}"`);
 
-    if (ytSyncStatus?.logged_in) {
-      enqueueSyncOp({ op: 'createPlaylist', localPlId: newPl.id, name, videoIds: [track.id] });
-      showToast('Playlist queued for YouTube Music sync');
+    if (isYtLoggedIn) {
+      const updatedPl = library.get().playlists.find(p => p.id === newPl.id);
+      if (updatedPl) syncPlaylistToCloud(updatedPl);
     }
   }
 
@@ -1454,10 +1475,9 @@
         refreshLibrary();
         showToast(`Imported ${importedCount}/${spInfo.tracks.length} Spotify tracks into "${spInfo.title}"`);
 
-        // If YouTube sync is active, queue the playlist for YouTube Music in the background
-        if (ytSyncStatus?.logged_in) {
-          enqueueSyncOp({ op: 'createPlaylist', localPlId: newPl.id, name: spInfo.title, description: 'Imported from Spotify via RMusic', videoIds: newPl.tracks.map(t => t.id) });
-          showToast(`"${spInfo.title}" queued for YouTube Music sync`);
+        if (isYtLoggedIn) {
+          const updatedPl = library.get().playlists.find(p => p.id === newPl.id);
+          if (updatedPl) syncPlaylistToCloud(updatedPl);
         }
 
         openLocalPlaylist(newPl);
@@ -1528,6 +1548,7 @@
     appSettings.crossfade_seconds = secs;
     saveString('rmusic_crossfade', String(secs));
     invoke('update_app_settings', { settings: appSettings }).catch(() => {});
+    if (isYtLoggedIn) syncUserStateToCloud({ settings: appSettings });
   }
 
   function handleNormalizeChange(enabled: boolean) {
@@ -1535,6 +1556,7 @@
     saveString('rmusic_eq_norm', String(enabled));
     invoke('set_audio_normalization', { enabled }).catch(() => {});
     invoke('update_app_settings', { settings: appSettings }).catch(() => {});
+    if (isYtLoggedIn) syncUserStateToCloud({ settings: appSettings });
   }
 
   function navigateTo(nav: typeof activeNav, id?: string, keepPlaylist: boolean = false) {
@@ -1954,6 +1976,22 @@
       }
     }
 
+    if (remoteTargetDeviceId) {
+      queueIndex = index;
+      currentTrack = selected;
+      positionSecs = 0;
+      durationSecs = selected.duration_secs || 0;
+      isPlaying = true;
+      void sendConnectCommand({
+        type: 'play_track',
+        targetDeviceId: remoteTargetDeviceId,
+        track: selected,
+        queue: tracks.slice(0, 50),
+        queueIndex: index
+      });
+      return;
+    }
+
     const reqId = ++playRequestId;
     playAbortController?.abort();
     const controller = new AbortController();
@@ -2041,6 +2079,9 @@
       tasteVersion++;
       library.recordRecentlyPlayed(selected);
       realRecentlyPlayed = library.getRecentlyPlayed();
+      if (isYtLoggedIn) {
+        syncHistoryToCloud(selected);
+      }
       savePlaybackSession(true);
 
       // Zero-Delay Preload: notify background Rust preloader of upcoming tracks
@@ -2065,6 +2106,11 @@
   }
 
   async function togglePlay() {
+    if (remoteTargetDeviceId) {
+      isPlaying = !isPlaying;
+      void sendConnectCommand({ type: 'toggle_play', targetDeviceId: remoteTargetDeviceId });
+      return;
+    }
     if (isTogglingPlay || isBuffering) return;
     if (!currentTrack) {
       if (tracks.length > 0) {
@@ -2355,6 +2401,10 @@
   }
 
   async function handleNext() {
+    if (remoteTargetDeviceId) {
+      void sendConnectCommand({ type: 'next', targetDeviceId: remoteTargetDeviceId });
+      return;
+    }
     if (tracks.length === 0) return;
     let nextIdx = queueIndex + 1;
     if (shuffleMode !== 'off') {
@@ -2393,6 +2443,10 @@
   }
 
   function handlePrev() {
+    if (remoteTargetDeviceId) {
+      void sendConnectCommand({ type: 'prev', targetDeviceId: remoteTargetDeviceId });
+      return;
+    }
     if (tracks.length === 0) return;
     if (positionSecs > 3) {
       seek(0);
@@ -2405,6 +2459,10 @@
 
   async function seek(seconds: number) {
     positionSecs = seconds;
+    if (remoteTargetDeviceId) {
+      void sendConnectCommand({ type: 'seek', targetDeviceId: remoteTargetDeviceId, seconds });
+      return;
+    }
     try {
       await invoke('seek_to', { seconds });
     } catch (err: any) {
@@ -2415,6 +2473,10 @@
   function setVolume(val: number) {
     volume = Math.max(0, Math.min(1, val));
     saveString('rmusic_volume', String(volume));
+    if (remoteTargetDeviceId) {
+      void sendConnectCommand({ type: 'volume', targetDeviceId: remoteTargetDeviceId, volume });
+      return;
+    }
     invoke('set_volume', { volume: getNormalizedVolume(volume) }).catch(() => {});
   }
 
@@ -2697,31 +2759,112 @@
     };
     const stopHandoffListen = deviceSyncMgr.listenForHandoff(acceptHandoff);
 
-    // Check YouTube / Google login status & account metadata
-    function updateYtAccountStatus() {
-      invoke<YtAccountSyncResult>('yt_get_status').then((res) => {
-        if (res?.logged_in) {
-          isYtLoggedIn = true;
-          ytAccountInfo = {
-            name: res.account_name,
-            email: res.account_email,
-            avatar: res.account_avatar
-          };
-        } else {
-          isYtLoggedIn = false;
-          ytAccountInfo = {};
+    // Check RMusic Cloud (Supabase) account status & connect Realtime
+    async function handleRemoteCommand(cmd: ConnectCommand) {
+      if (cmd.type === 'transfer') {
+        remoteTargetDeviceId = null;
+        const list = cmd.queue && cmd.queue.length > 0 ? cmd.queue : [cmd.track];
+        const idx = typeof cmd.queueIndex === 'number' && cmd.queueIndex >= 0 && cmd.queueIndex < list.length
+          ? cmd.queueIndex
+          : Math.max(0, list.findIndex(t => t.id === cmd.track.id));
+        await selectTrack(idx, list, true);
+        if (cmd.positionSecs && cmd.positionSecs > 2) {
+          setTimeout(() => { void seek(cmd.positionSecs!); }, 600);
         }
-      }).catch(() => {});
+        if (cmd.isPlaying === false) {
+          setTimeout(() => { if (isPlaying) void togglePlay(); }, 800);
+        }
+        showToast(`Memutar di perangkat ini: ${cmd.track.title}`);
+      } else if (cmd.type === 'play_track') {
+        remoteTargetDeviceId = null;
+        const list = cmd.queue && cmd.queue.length > 0 ? cmd.queue : [cmd.track];
+        const idx = typeof cmd.queueIndex === 'number' && cmd.queueIndex >= 0 && cmd.queueIndex < list.length
+          ? cmd.queueIndex
+          : Math.max(0, list.findIndex(t => t.id === cmd.track.id));
+        await selectTrack(idx, list, true);
+      } else if (cmd.type === 'toggle_play') {
+        await togglePlay();
+      } else if (cmd.type === 'pause') {
+        if (isPlaying) await togglePlay();
+      } else if (cmd.type === 'next') {
+        await handleNext();
+      } else if (cmd.type === 'prev') {
+        handlePrev();
+      } else if (cmd.type === 'seek') {
+        await seek(cmd.seconds);
+      } else if (cmd.type === 'volume') {
+        setVolume(cmd.volume);
+      }
+      if (currentTrack) {
+        broadcastPlaybackState({
+          isPlaying,
+          track: currentTrack,
+          positionSecs: Math.floor(positionSecs || 0),
+          durationSecs: Math.floor(durationSecs || 0),
+          volume
+        }, true);
+      }
     }
 
-    // Single-flight bootstrap IPC to load settings, downloads, and auth status in one turn
+    function applyCloudAccountState(acc: { loggedIn: boolean; userId: string | null; username: string | null }) {
+      isYtLoggedIn = acc.loggedIn;
+      ytAccountInfo = acc.loggedIn
+        ? { name: acc.username, email: acc.username ? `@${acc.username}` : 'Cloud Sync Aktif', avatar: null }
+        : {};
+      if (acc.loggedIn && acc.userId) {
+        connectRealtime(acc.userId, {
+          onDevicesChange: (devices) => {
+            connectDevices = devices;
+            if (remoteTargetDeviceId) {
+              const target = devices.find(d => d.deviceId === remoteTargetDeviceId);
+              if (!target) {
+                remoteTargetDeviceId = null;
+              }
+            }
+          },
+          onRemoteState: (st: RemotePlaybackState) => {
+            if (remoteTargetDeviceId !== st.deviceId) return;
+            isPlaying = st.isPlaying;
+            if (!isScrubbing) {
+              positionSecs = Number(st.positionSecs) || 0;
+            }
+            if (st.durationSecs > 0) {
+              durationSecs = st.durationSecs;
+            }
+            if (typeof st.volume === 'number') {
+              volume = st.volume;
+            }
+            if (st.track && st.track.id !== currentTrack?.id) {
+              currentTrack = st.track;
+              isLiked = favoriteTracks.some(f => f.id === st.track!.id);
+              if (appSettings.dynamic_theme && st.track.thumbnail_url) {
+                extractColorsFromCover(st.track.thumbnail_url);
+              }
+            }
+          },
+          onCommand: (cmd) => {
+            void handleRemoteCommand(cmd);
+          },
+          onStatusChange: (status) => {
+            connectStatus = status;
+          }
+        });
+      } else {
+        disconnectRealtime();
+        connectDevices = [];
+        connectStatus = 'disconnected';
+        remoteTargetDeviceId = null;
+      }
+    }
+    getCloudAccount().then(applyCloudAccountState).catch(() => {});
+    const unsubCloudAuth = onCloudAuthChange((acc) => {
+      applyCloudAccountState(acc);
+    });
+
+    // Single-flight bootstrap IPC to load settings and downloads in one turn
     invoke<{ settings: AppSettings; downloaded_tracks: DownloadedTrackInfo[]; yt_logged_in: boolean }>('bootstrap_app').then((boot) => {
       if (boot.downloaded_tracks) {
         downloadedTracks = boot.downloaded_tracks;
-      }
-      isYtLoggedIn = !!boot.yt_logged_in;
-      if (boot.yt_logged_in) {
-        updateYtAccountStatus();
       }
       if (boot.settings) {
         const st = boot.settings;
@@ -2749,7 +2892,6 @@
       }
     }).catch(() => {
       refreshDownloads();
-      updateYtAccountStatus();
     });
 
     // Listen to System Tray commands (Windows desktop)
@@ -2813,7 +2955,14 @@
     // Persist playback checkpoint when the page is hidden or closed.
     const saveCheckpointOnHide = () => savePlaybackSession(true);
     window.addEventListener('pagehide', saveCheckpointOnHide);
-    const onVisChange = () => { if (document.visibilityState === 'hidden') savePlaybackSession(true); };
+    const onVisChange = () => {
+      if (document.visibilityState === 'hidden') {
+        savePlaybackSession(true);
+      } else if (document.visibilityState === 'visible' && isYtLoggedIn) {
+        if (connectStatus === 'connected') requestDeviceDiscovery();
+        else reconnectRealtime();
+      }
+    };
     document.addEventListener('visibilitychange', onVisChange);
 
     window.__onAndroidBackPressed = () => {
@@ -2966,17 +3115,12 @@
       loadListeningStatsModal();
       invoke('sync_player_settings', { audioQuality: settings.audioQuality }).catch(() => {});
       if (isYtLoggedIn) {
-        syncYouTubeAccount().then((res) => {
-          ytSyncStatus = res;
-          if (res?.auth_status === 'Expired') showToast('YouTube session expired. Sign in again to resume sync.');
-          if (res?.logged_in) {
-            library.mergeYouTubeSync({
-              history: res.history,
-              liked_tracks: res.liked_tracks,
-              playlists: res.playlists
-            });
-            refreshLibrary();
+        syncCloudLibrary((cloudState: CloudUserStatePayload) => {
+          if (cloudState.settings && typeof cloudState.settings === 'object') {
+            appSettings = { ...appSettings, ...(cloudState.settings as Partial<AppSettings>) };
           }
+        }).then(() => {
+          refreshLibrary();
         }).catch(() => {});
       }
     }, 1200);
@@ -2996,13 +3140,18 @@
     window.addEventListener('click', closeTrackMenu);
     window.addEventListener('online', () => {
       isOnline = true;
-      if (ytSyncStatus?.logged_in) flushSyncOutbox().catch(() => {});
+      if (isYtLoggedIn) {
+        flushCloudSyncIfDirty().catch(() => {});
+        if (connectStatus === 'connected') requestDeviceDiscovery();
+        else reconnectRealtime();
+      }
     });
     window.addEventListener('offline', () => {
       isOnline = false;
     });
 
     const unlistenState = listen<PlayerStateUpdate>('player://state-update', (event) => {
+      if (remoteTargetDeviceId) return;
       const u = event.payload;
       if (isBuffering && currentTrack && u.track_id && u.track_id !== currentTrack.id) {
         return;
@@ -3074,8 +3223,28 @@
         lastEndedTrackId = currentTrack.id;
         handleTrackEnded();
       }
-      // Persist compact playback checkpoint while the track plays (throttled inside savePlaybackSession).
+      // Persist compact playback checkpoint & broadcast RMusic Connect presence
       if (u.is_playing && !isScrubbing) savePlaybackSession();
+      if (isYtLoggedIn && !remoteTargetDeviceId) {
+        updateConnectPresence({
+          isPlaying: u.is_playing,
+          trackId: currentTrack?.id,
+          trackTitle: currentTrack?.title,
+          trackArtist: currentTrack?.artist,
+          trackThumb: currentTrack?.thumbnail_url,
+          durationSecs: Math.floor(durationSecs || 0),
+          volume
+        });
+        if (currentTrack && u.is_playing) {
+          broadcastPlaybackState({
+            isPlaying: u.is_playing,
+            track: currentTrack,
+            positionSecs: Math.floor(positionSecs || 0),
+            durationSecs: Math.floor(durationSecs || 0),
+            volume
+          });
+        }
+      }
     });
 
     const unlistenDl = listen<DownloadProgress>('download://progress', (event) => {
@@ -3102,7 +3271,17 @@
       window.__onAndroidBackPressed?.();
     });
 
+    // Smooth local progress interpolation when controlling a remote device
+    const remoteProgressTimer = setInterval(() => {
+      if (remoteTargetDeviceId && isPlaying && !isScrubbing) {
+        positionSecs = durationSecs > 0
+          ? Math.min(durationSecs, positionSecs + 0.5)
+          : positionSecs + 0.5;
+      }
+    }, 500);
+
     return () => {
+      clearInterval(remoteProgressTimer);
       unlistenState.then(f => f());
       unlistenDl.then(f => f());
       unlistenBack.then(f => f());
@@ -3111,6 +3290,8 @@
       window.removeEventListener('error', onWindowError);
       window.removeEventListener('unhandledrejection', onUnhandledRejection);
       stopHandoffListen();
+      unsubCloudAuth();
+      disconnectRealtime();
       if (handoffTimeout) clearTimeout(handoffTimeout);
       window.removeEventListener('click', closeTrackMenu);
       window.removeEventListener('pagehide', saveCheckpointOnHide);
@@ -3367,9 +3548,8 @@
               onOpenCreatePlaylist={openCreatePlaylistDialog}
               onOpenImport={() => (showImportYtModal = true)}
               onDeletePlaylist={(id) => {
-                const pl = library.getStore().playlists.find(p => p.id === id);
-                if (ytSyncStatus?.logged_in && pl?.yt_playlist_id) {
-                  enqueueSyncOp({ op: 'deletePlaylist', ytPlaylistId: pl.yt_playlist_id });
+                if (isYtLoggedIn) {
+                  deletePlaylistFromCloud(id);
                 }
                 library.deletePlaylist(id);
                 refreshLibrary();
@@ -3377,10 +3557,18 @@
               onRenamePlaylist={(id, newName) => {
                 library.renamePlaylist(id, newName);
                 invoke('rename_playlist', { playlistId: id, name: newName, description: null }).catch(() => {});
+                if (isYtLoggedIn) {
+                  const updatedPl = library.get().playlists.find(p => p.id === id);
+                  if (updatedPl) syncPlaylistToCloud(updatedPl);
+                }
                 refreshLibrary();
               }}
               onReorderPlaylistTrack={(plId, fromIdx, toIdx) => {
                 library.reorderPlaylistTrack(plId, fromIdx, toIdx);
+                if (isYtLoggedIn) {
+                  const updatedPl = library.get().playlists.find(p => p.id === plId);
+                  if (updatedPl) syncPlaylistToCloud(updatedPl);
+                }
                 refreshLibrary();
               }}
               onSelectTrack={(idx, list) => selectTrack(idx, list)}
@@ -3388,23 +3576,12 @@
               onCycleShuffleMode={cycleShuffleMode}
               onTriggerDownload={(t) => triggerDownload(t)}
               onSyncYtPlaylist={async (pl) => {
-                const vids = pl.tracks.map((t: any) => t.id);
-                showToast(`Syncing ${vids.length} tracks to YouTube Music...`);
-                if (!pl.yt_playlist_id) {
-                  enqueueSyncOp({ op: 'createPlaylist', localPlId: pl.id, name: pl.name, description: 'Synced via RMusic', videoIds: vids });
-                  showToast('Playlist queued for YouTube Music sync');
+                if (!isYtLoggedIn) {
+                  showYtAccountModal = true;
                   return;
                 }
-                try {
-                  await invoke('yt_sync_playlist_tracks', {
-                    playlistId: pl.yt_playlist_id,
-                    videoIds: vids
-                  });
-                  showToast(`Synced ${vids.length} tracks to YouTube Music`);
-                } catch (e) {
-                  console.error('[yt-sync]', e);
-                  showToast(errorMessage(e, 'syncing to YouTube'));
-                }
+                syncPlaylistToCloud(pl);
+                showToast(`Playlist "${pl.name}" disinkronkan ke RMusic Cloud`);
               }}
               onNavigateToSearch={() => navigateTo('search')}
               onNavigateToArtist={navigateToArtist}
@@ -3523,6 +3700,9 @@
                     subscriber_count: artistDetail!.subscriber_count
                   });
                   refreshLibrary();
+                  if (isYtLoggedIn) {
+                    syncUserStateToCloud({ saved_artists: library.get().saved_artists });
+                  }
                 }, 0);
               }}
               onStartRadio={(t) => startRadioForTrack(t)}
@@ -3559,6 +3739,9 @@
                     year: collectionDetail!.year,
                   });
                   refreshLibrary();
+                  if (isYtLoggedIn) {
+                    syncUserStateToCloud({ saved_albums: library.get().saved_albums });
+                  }
                 }, 0);
               }}
               onTrackMenu={(t, e) => openTrackMenu(t, e)}
@@ -3618,6 +3801,17 @@
 
     <!-- MOBILE MINI PLAYER CAPSULE & NAVIGATION BAR (Compact viewports only) -->
     {#if isCompactViewport}
+      {#if activeRemoteDevice && !isKeyboardOpen && !showMobileNowPlaying}
+        <button
+          type="button"
+          onclick={() => (showConnectedDevicesModal = true)}
+          class="md:hidden fixed right-3 z-30 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0C0C10]/95 backdrop-blur-xl border border-emerald-400/35 text-emerald-300 text-[11px] font-semibold shadow-lg cursor-pointer"
+          style="bottom: calc({currentTrack ? '128px' : '70px'} + max(8px, var(--safe-bottom, env(safe-area-inset-bottom, 0px))));"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Memutar di {activeRemoteDevice.deviceName}</span>
+        </button>
+      {/if}
       <MobileMiniPlayer
         {currentTrack}
         {positionSecs}
@@ -3656,6 +3850,18 @@
     {/if}
 
     <!-- SPOTIFY-STYLE RESPONSIVE 3-COLUMN PLAYER BAR: Centered Floating Island Dock -->
+    {#if activeRemoteDevice && !showZenPlayer && !isCompactViewport}
+      <div class="hidden md:flex fixed bottom-[94px] right-6 z-[45]">
+        <button
+          type="button"
+          onclick={() => (showConnectedDevicesModal = true)}
+          class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0C0C10]/95 backdrop-blur-xl border border-emerald-400/35 text-emerald-300 text-[11px] font-semibold hover:bg-emerald-500/20 transition shadow-xl cursor-pointer"
+        >
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>Memutar di {activeRemoteDevice.deviceName}</span>
+        </button>
+      </div>
+    {/if}
     {#if !showZenPlayer && !isCompactViewport}
       <PlayerBar
         {currentTrack}
@@ -3849,8 +4055,6 @@
       onMoveQueueTrack={(from, to) => moveQueueTrack(from, to)}
       onRemoveQueueTrack={(idx) => removeQueueTrack(idx)}
       onOpenAudioFx={() => (showAudioFxModal = true)}
-      onOpenConnectedDevices={() => (showConnectedDevicesModal = true)}
-      onOpenSleepTimer={() => (showSleepTimerModal = true)}
       {sleepTimerMinutes}
       {isDspActive}
       onClose={() => (showMobileNowPlaying = false)}
@@ -3942,6 +4146,11 @@
             settingsSubPage = null;
             showAudioFxModal = true;
           }}
+          onOpenConnectedDevices={() => {
+            showSettingsModal = false;
+            settingsSubPage = null;
+            showConnectedDevicesModal = true;
+          }}
           onOpenLocalScanner={() => {
             activeNav = 'library';
             librarySubTab = 'local_music';
@@ -3997,14 +4206,22 @@
     onClose={() => (showImportYtModal = false)}
   />
 
-  <!-- YOUTUBE & GOOGLE ACCOUNT SYNC MODAL -->
+  <!-- RMUSIC CLOUD ACCOUNT SYNC MODAL -->
   {#if showYtAccountModal}
-    {#await loadYouTubeAccountModal() then { default: YouTubeAccountModalComp }}
-      <YouTubeAccountModalComp
+    {#await loadCloudAccountModal() then { default: CloudAccountModalComp }}
+      <CloudAccountModalComp
         onClose={() => (showYtAccountModal = false)}
         onShowToast={showToast}
-        onSyncComplete={() => {
-          isYtLoggedIn = true;
+        onSyncComplete={(cloudState) => {
+          if (cloudState?.settings && typeof cloudState.settings === 'object') {
+            appSettings = { ...appSettings, ...(cloudState.settings as Partial<AppSettings>) };
+          }
+          getCloudAccount().then((acc) => {
+            isYtLoggedIn = acc.loggedIn;
+            ytAccountInfo = acc.loggedIn
+              ? { name: acc.username, email: acc.username ? `@${acc.username}` : 'Cloud Sync Aktif', avatar: null }
+              : {};
+          }).catch(() => {});
           refreshLibrary();
         }}
       />
@@ -4080,12 +4297,58 @@
     {/await}
   {/if}
 
-  <!-- CONNECTED AUDIO DEVICES MODAL -->
+  <!-- CONNECTED AUDIO DEVICES MODAL (RMusic Connect + Local Outputs) -->
   {#if showConnectedDevicesModal}
     {#await loadConnectedDevicesModal() then { default: ConnectedDevicesModalComp }}
       <ConnectedDevicesModalComp
         onClose={() => (showConnectedDevicesModal = false)}
         onShowToast={showToast}
+        isCloudLoggedIn={isYtLoggedIn}
+        {connectStatus}
+        myDevice={myConnectDevice}
+        {connectDevices}
+        {remoteTargetDeviceId}
+        onRefreshConnect={() => (connectStatus === 'connected' ? requestDeviceDiscovery() : reconnectRealtime())}
+        onSelectRemoteDevice={async (dev) => {
+          remoteTargetDeviceId = dev.deviceId;
+          if (currentTrack) {
+            const wasLocalPlaying = isPlaying;
+            if (isPlaying) {
+              await invoke('toggle_play_pause').catch(() => {});
+            }
+            await sendConnectCommand({
+              type: 'transfer',
+              targetDeviceId: dev.deviceId,
+              track: currentTrack,
+              queue: tracks.slice(0, 50),
+              queueIndex,
+              positionSecs: Math.floor(positionSecs || 0),
+              isPlaying: wasLocalPlaying
+            });
+            showToast(`Memindahkan pemutaran ke ${dev.deviceName}`);
+          } else {
+            showToast(`Mengontrol ${dev.deviceName}`);
+          }
+        }}
+        onSelectLocalDevice={async () => {
+          if (remoteTargetDeviceId) {
+            const targetId = remoteTargetDeviceId;
+            const resumeTrack = currentTrack;
+            const resumePos = Math.floor(positionSecs || 0);
+            void sendConnectCommand({ type: 'pause', targetDeviceId: targetId });
+            remoteTargetDeviceId = null;
+            showToast('Pemutaran kembali ke perangkat ini');
+            if (resumeTrack) {
+              const idx = tracks.findIndex(t => t.id === resumeTrack.id);
+              const nextList = idx >= 0 ? tracks : [resumeTrack, ...tracks];
+              await selectTrack(idx >= 0 ? idx : 0, nextList, true);
+              if (resumePos > 2) {
+                setTimeout(() => { void seek(resumePos); }, 500);
+              }
+            }
+          }
+        }}
+        onOpenCloudLogin={() => (showYtAccountModal = true)}
       />
     {/await}
   {/if}
@@ -4170,7 +4433,7 @@
 
   <!-- TOAST NOTIFICATION -->
   {#if toastNotification}
-    <div class="fixed {currentTrack && !isKeyboardOpen ? 'bottom-[calc(126px_+_max(8px,var(--safe-bottom,env(safe-area-inset-bottom,0px))))]' : 'bottom-[calc(68px_+_max(8px,var(--safe-bottom,env(safe-area-inset-bottom,0px))))]'} left-1/2 -translate-x-1/2 md:translate-x-0 md:left-auto md:bottom-24 md:right-8 z-50 flex items-center gap-2.5 rounded-full bg-[#18181b]/95 backdrop-blur-2xl ring-1 ring-white/[0.14] px-4 md:px-5 py-2 md:py-2.5 text-xs md:text-sm font-semibold text-white shadow-2xl max-w-[calc(100vw-2rem)] animate-menu-open">
+    <div class="fixed {currentTrack && !isKeyboardOpen ? 'bottom-[calc(126px_+_max(8px,var(--safe-bottom,env(safe-area-inset-bottom,0px))))]' : 'bottom-[calc(68px_+_max(8px,var(--safe-bottom,env(safe-area-inset-bottom,0px))))]'} left-1/2 -translate-x-1/2 md:translate-x-0 md:left-auto md:bottom-24 md:right-8 z-[140] flex items-center gap-2.5 rounded-full bg-[#18181b]/95 backdrop-blur-2xl ring-1 ring-white/[0.14] px-4 md:px-5 py-2 md:py-2.5 text-xs md:text-sm font-semibold text-white shadow-2xl max-w-[calc(100vw-2rem)] animate-menu-open">
       <span class="h-1.5 w-1.5 rounded-full shrink-0" style="background-color: var(--accent-primary, #ffffff);"></span>
       <span class="truncate">{toastNotification}</span>
       {#if lastRemovedQueueItem}

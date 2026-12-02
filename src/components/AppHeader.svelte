@@ -316,7 +316,7 @@
         type="button"
         onclick={(e) => { e.stopPropagation(); showProfileMenu = !showProfileMenu; }}
         class="h-8 w-8 rounded-full overflow-hidden {isYtLoggedIn || displayInitial ? 'ring-1 ring-white/25 bg-white/[0.08]' : 'bg-white/[0.07] hover:bg-white/[0.12] text-zinc-300 hover:text-white'} flex items-center justify-center active:scale-95 transition-all"
-        title={isYtLoggedIn ? (ytAccountInfo?.name ? `${ytAccountInfo.name} (Account Connected)` : 'Google / YouTube Music') : (userDisplayName || 'Sign in to Google / YouTube')}
+        title={isYtLoggedIn ? (ytAccountInfo?.name ? `@${ytAccountInfo.name} (Cloud Sync)` : 'Akun RMusic Cloud') : (userDisplayName || 'Masuk ke RMusic Cloud')}
       >
         {@render avatarContent(16)}
       </button>
@@ -331,7 +331,7 @@
         ></button>
 
         <div class="absolute right-0 top-full mt-2 w-64 rounded-2xl border border-white/10 bg-[#1c1c20]/95 backdrop-blur-2xl p-2.5 shadow-2xl z-50 animate-fade-in select-none">
-          <!-- User / YouTube Status Card -->
+          <!-- User / Cloud Status Card -->
           <div class="p-3 rounded-xl bg-white/[0.04] mb-2">
             <div class="flex items-center gap-3">
               <div class="w-10 h-10 rounded-full overflow-hidden {isYtLoggedIn || displayInitial ? 'ring-1 ring-white/20 bg-white/[0.1]' : 'bg-white/10 text-zinc-400'} flex items-center justify-center font-bold shrink-0">
@@ -339,10 +339,10 @@
               </div>
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-semibold text-white truncate">
-                  {isYtLoggedIn ? (ytAccountInfo?.name || userDisplayName || 'YouTube Music') : (userDisplayName || 'Guest Account')}
+                  {isYtLoggedIn ? (ytAccountInfo?.name ? `@${ytAccountInfo.name}` : userDisplayName || 'RMusic Cloud') : (userDisplayName || 'Guest Account')}
                 </div>
                 <div class="text-[11px] text-zinc-400 truncate">
-                  {isYtLoggedIn ? (ytAccountInfo?.email || 'Connected & Synced') : (userDisplayName ? 'Local Profile • Sign in to sync' : 'Sign in to sync library')}
+                  {isYtLoggedIn ? (ytAccountInfo?.email || 'Cloud Sync Aktif') : (userDisplayName ? 'Profil Lokal • Masuk untuk sync' : 'Masuk untuk sinkronisasi library')}
                 </div>
               </div>
             </div>
@@ -352,7 +352,7 @@
               onclick={() => { showProfileMenu = false; onOpenYtSync(); }}
               class="w-full mt-2.5 py-1.5 px-3 rounded-full text-xs font-semibold text-center transition-all {isYtLoggedIn ? 'bg-white/10 hover:bg-white/15 text-zinc-200' : 'bg-white text-black hover:bg-zinc-200 shadow'}"
             >
-              {isYtLoggedIn ? 'Manage Account' : 'Sign in with Google'}
+              {isYtLoggedIn ? 'Kelola Akun Cloud' : 'Masuk Akun RMusic'}
             </button>
           </div>
 

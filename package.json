@@ -1,29 +1,30 @@
 {
-    "name":  "rmusic",
-    "private":  true,
-    "version":  "0.6.0",
-    "type":  "module",
-    "scripts":  {
-                    "dev":  "vite",
-                    "build":  "vite build",
-                    "check":  "npx --yes svelte-check --tsconfig ./tsconfig.json --threshold error",
-                    "preview":  "vite preview",
-                    "tauri":  "tauri",
-                    "test":  "vitest run"
-                },
-    "devDependencies":  {
-                            "@sveltejs/vite-plugin-svelte":  "^7.3.1",
-                            "@tailwindcss/vite":  "^4.3.3",
-                            "@tauri-apps/cli":  "^2.12.4",
-                            "svelte":  "^5.57.3",
-                            "tailwindcss":  "^4.3.3",
-                            "typescript":  "^7.0.2",
-                            "vite":  "^8.3.5",
-                            "vitest":  "^5.1.2"
-                        },
-    "dependencies":  {
-                         "@tauri-apps/api":  "^2.12.4",
-                         "lucide-svelte":  "^1.0.1",
-                         "mqtt":  "^5.16.1"
-                     }
+    "name": "rmusic",
+    "private": true,
+    "version": "0.6.0",
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "check": "npx --yes svelte-check --tsconfig ./tsconfig.json --threshold error",
+        "preview": "vite preview",
+        "tauri": "tauri",
+        "test": "vitest run"
+    },
+    "devDependencies": {
+        "@sveltejs/vite-plugin-svelte": "^7.3.1",
+        "@tailwindcss/vite": "^4.3.3",
+        "@tauri-apps/cli": "^2.12.4",
+        "svelte": "^5.57.3",
+        "tailwindcss": "^4.3.3",
+        "typescript": "^7.0.2",
+        "vite": "^8.3.5",
+        "vitest": "^5.1.2"
+    },
+    "dependencies": {
+        "@supabase/supabase-js": "^2.120.0",
+        "@tauri-apps/api": "^2.12.4",
+        "lucide-svelte": "^1.0.1",
+        "mqtt": "^5.16.1"
+    }
 }

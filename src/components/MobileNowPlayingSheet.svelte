@@ -58,7 +58,6 @@
     onOpenSleepTimer?: () => void;
     sleepTimerMinutes?: number | null;
     onOpenAudioFx?: () => void;
-    onOpenConnectedDevices?: () => void;
     isDspActive?: boolean;
     activeMode?: 'artwork' | 'lyrics' | 'queue';
     onClose: () => void;
@@ -104,7 +103,6 @@
     onSetSleepTimer,
     onOpenSleepTimer,
     onOpenAudioFx,
-    onOpenConnectedDevices,
     onClose
   }: Props = $props();
 
@@ -818,15 +816,13 @@
           >
             {currentTrack?.artist || 'Unknown Artist'}
           </button>
-          <button
-            type="button"
-            onclick={() => onOpenAudioFx?.()}
-            class="inline-flex items-center gap-1.5 text-[10.5px] font-mono text-white/55 hover:text-white active:text-white transition-colors mt-1 cursor-pointer"
-            title="Open Audio & DSP Engine"
+          <div
+            class="inline-flex items-center gap-1.5 text-[10.5px] font-mono text-white/55 mt-1 cursor-default"
+            title="Kualitas audio saat ini"
           >
             <span class="w-1.5 h-1.5 rounded-full {isDspActive ? 'bg-[#fa2d48]' : 'bg-[#F5F5F7]/70'}"></span>
             <span>{audioInfo.isFlac ? 'FLAC 24-bit' : audioInfo.pillSubtext} · {isDspActive ? 'DSP' : 'Direct'}</span>
-          </button>
+          </div>
         </div>
 
         <div class="flex items-center gap-2 shrink-0 pt-0.5">
@@ -912,11 +908,12 @@
       >
         <div class="w-full {isDraggingScrubber ? 'h-1.5' : 'h-[3.5px]'} rounded-full bg-white/25 overflow-visible relative transition-[height] duration-100">
           <div
-            class="h-full rounded-full bg-white relative"
-            style="width: {progressPercent}%;"
+            class="h-full rounded-full relative"
+            style="width: {progressPercent}%; background-color: var(--accent-primary, #ffffff);"
           >
             <div
-              class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 rounded-full bg-white shadow-md transition-transform {isDraggingScrubber ? 'w-3.5 h-3.5 scale-110' : 'w-2.5 h-2.5'}"
+              class="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 rounded-full shadow-md transition-transform {isDraggingScrubber ? 'w-3.5 h-3.5 scale-110' : 'w-2.5 h-2.5'}"
+              style="background-color: var(--accent-primary, #ffffff);"
             ></div>
           </div>
         </div>
@@ -942,7 +939,8 @@
       <button
         type="button"
         onclick={onTogglePlay}
-        class="h-14 w-14 rounded-full bg-white hover:bg-zinc-200 flex items-center justify-center text-black shadow-lg active:scale-90 transition-transform cursor-pointer"
+        class="h-14 w-14 rounded-full flex items-center justify-center text-black shadow-lg active:scale-90 transition-transform cursor-pointer"
+        style="background-color: var(--accent-primary, #ffffff);"
         aria-label={isPlaying ? 'Pause' : 'Play'}
         title={isPlaying ? 'Pause' : 'Play'}
       >
@@ -1021,7 +1019,7 @@
           </button>
         </div>
       {:else}
-        <!-- ULTRA-CLEAN 3-ICON BOTTOM DOCK: Lyrics | Audio & EQ | Queue -->
+        <!-- CLEAN 3-ICON BOTTOM DOCK: Lyrics | Audio & EQ | Queue -->
         <div class="flex items-center justify-around pt-1 text-white/70">
           <button
             type="button"
@@ -1035,7 +1033,7 @@
 
           <button
             type="button"
-            onclick={() => (onOpenAudioFx ? onOpenAudioFx() : onOpenConnectedDevices?.())}
+            onclick={() => onOpenAudioFx?.()}
             class="relative p-2.5 rounded-xl hover:text-white active:text-white active:scale-90 transition-all cursor-pointer {isDspActive ? 'text-white' : ''}"
             title="Audio & EQ"
             aria-label="Audio and Equalizer"

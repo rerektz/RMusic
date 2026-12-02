@@ -2694,8 +2694,19 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
                 .or_else(|| audio_streams.iter().find(|f| f["itag"].as_i64() == Some(140)))
                 .or_else(|| audio_streams.iter().find(|f| f["mimeType"].as_str().unwrap_or("").contains("mp4")))
                 .or_else(|| audio_streams.iter().min_by_key(|f| f["bitrate"].as_i64().unwrap_or(0)))
+        } else if quality == "high" {
+            // High quality (Spotify Very High equivalent): prefer 256kbps AAC (itag 141) -> 128kbps AAC (itag 140)
+            audio_streams.iter().find(|f| f["itag"].as_i64() == Some(141))
+                .or_else(|| audio_streams.iter().find(|f| f["itag"].as_i64() == Some(140)))
+                .or_else(|| {
+                    audio_streams.iter()
+                        .filter(|f| f["mimeType"].as_str().unwrap_or("").contains("mp4"))
+                        .max_by_key(|f| f["bitrate"].as_i64().unwrap_or(0))
+                })
+                .or_else(|| audio_streams.iter().find(|f| f["itag"].as_i64() == Some(139)))
+                .or_else(|| audio_streams.iter().max_by_key(|f| f["bitrate"].as_i64().unwrap_or(0)))
         } else {
-            // Prefer itag 140 (128kbps AAC m4a, ~3MB per song) for instant <200ms start and low RAM/CPU decoding
+            // Normal/Medium: prefer 128kbps AAC m4a (itag 140) for fast startup and balanced bandwidth
             audio_streams.iter().find(|f| f["itag"].as_i64() == Some(140))
                 .or_else(|| audio_streams.iter().find(|f| f["itag"].as_i64() == Some(141)))
                 .or_else(|| audio_streams.iter().find(|f| f["itag"].as_i64() == Some(139)))

@@ -18,6 +18,7 @@
     onOpenListenTogether?: () => void;
     onOpenLocalScanner?: () => void;
     onOpenAudioFx?: () => void;
+    onOpenConnectedDevices?: () => void;
     isYtLoggedIn?: boolean;
     ytAccountInfo?: { name?: string | null; email?: string | null; avatar?: string | null };
     userDisplayName?: string;
@@ -35,6 +36,7 @@
     onOpenListenTogether,
     onOpenLocalScanner,
     onOpenAudioFx,
+    onOpenConnectedDevices,
     isYtLoggedIn = false,
     ytAccountInfo,
     userDisplayName = '',
@@ -60,7 +62,7 @@
     sources: 'sources sumber audio youtube local scanner',
     wifi: 'on wi-fi wifi streaming quality kualitas high standard data saver',
     mobile: 'on mobile data seluler kuota streaming quality kualitas',
-    eq: 'equalizer dsp audio fx eq 10-band preamp preset bass mid treble',
+    eq: 'equalizer dsp audio fx eq 10-band preamp preset bass mid treble output speaker perangkat speaker device output audio',
     downloads: 'downloads unduhan offline folder penyimpanan kualitas',
     playback: 'playback crossfade gapless normalisasi audio',
     content: 'region konten musik wilayah negara id jp kr us gb',
@@ -556,9 +558,9 @@
                     {/if}
                   </div>
                   <div class="min-w-0 flex-1">
-                    <h4 class="text-sm font-semibold text-white truncate">Account &amp; integrations</h4>
+                    <h4 class="text-sm font-semibold text-white truncate">Akun RMusic Cloud</h4>
                     <p class="text-xs text-zinc-400 truncate mt-0.5">
-                      {isYtLoggedIn ? (ytAccountInfo?.name || ytAccountInfo?.email || 'YouTube Account Connected') : 'Not signed in'}
+                      {isYtLoggedIn ? (ytAccountInfo?.name ? `@${ytAccountInfo.name} • Cloud Sync Aktif` : 'Cloud Sync Aktif') : 'Belum masuk • Sinkronkan PC & HP'}
                     </p>
                   </div>
                 </div>
@@ -663,6 +665,23 @@
                     <span class="w-1.5 h-1.5 rounded-full bg-white/75"></span>
                   </div>
                   <p class="text-xs text-zinc-400 mt-0.5">10-Band Graphic EQ, Preamp &amp; Presets (Preset: {eqPreset})</p>
+                </div>
+                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+              </button>
+              {/if}
+
+              {#if matches(KW.eq) && onOpenConnectedDevices}
+              <button
+                type="button"
+                onclick={() => { onClose(); onOpenConnectedDevices?.(); }}
+                class="w-full p-4 flex items-center justify-between text-left hover:bg-white/[0.04] active:bg-white/[0.06] transition-colors"
+              >
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2">
+                    <h4 class="text-sm font-semibold text-white">Speaker &amp; Output</h4>
+                    <Icon name="devices" size={14} class="text-white/70" />
+                  </div>
+                  <p class="text-xs text-zinc-400 mt-0.5">Pilih output speaker &amp; kontrol antar perangkat</p>
                 </div>
                 <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
               </button>

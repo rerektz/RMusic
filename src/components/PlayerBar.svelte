@@ -39,7 +39,7 @@
     onToggleNowPlayingDrawer?: () => void;
     onToggleLyricsDrawer: () => void;
     onToggleQueueDrawer: () => void;
-    onOpenAudioFx: () => void;
+    onOpenAudioFx?: () => void;
     onOpenSleepTimer?: () => void;
     isDspActive?: boolean;
   }
@@ -59,7 +59,6 @@
     repeatMode,
     showLyricsPanel,
     rightDrawerTab,
-    sleepTimerMinutes,
     onOpenZenPlayer,
     onNavigateToArtist,
     onToggleLike,
@@ -76,7 +75,8 @@
     onToggleQueueDrawer,
     onOpenAudioFx,
     onOpenSleepTimer,
-    isDspActive = false
+    isDspActive = false,
+    sleepTimerMinutes = null,
   }: Props = $props();
 
   let scrubPos = $state(0);
@@ -283,13 +283,13 @@
         {/if}
         <div class="w-full h-1 group-hover:h-1.5 rounded-full bg-white/20 relative transition-all duration-150 overflow-hidden">
           <div
-            class="absolute left-0 top-0 bottom-0 bg-white rounded-full will-change-[width]"
-            style="width: {seekPct}%;"
+            class="absolute left-0 top-0 bottom-0 rounded-full will-change-[width]"
+            style="width: {seekPct}%; background-color: var(--accent-primary, #ffffff);"
           ></div>
         </div>
         <div
-          class="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-white shadow opacity-0 group-hover:opacity-100 transition-opacity duration-150"
-          style="left: {seekPct}%;"
+          class="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full shadow opacity-0 group-hover:opacity-100 transition-opacity duration-150"
+          style="left: {seekPct}%; background-color: var(--accent-primary, #ffffff);"
         ></div>
         <input
           type="range"
@@ -342,18 +342,7 @@
       <Icon name="queue" size={15} />
     </button>
 
-    <!-- 1-Click Audio FX & Equalizer Toggle -->
-    <button
-      type="button"
-      onclick={onOpenAudioFx}
-      class="relative p-1.5 rounded-lg transition-all active:scale-90 {isDspActive ? 'text-white' : 'text-zinc-400 hover:text-white'} hover:bg-white/[0.06]"
-      title={isDspActive ? 'Audio FX & Equalizer (Active)' : 'Audio FX & Equalizer'}
-    >
-      <Icon name="sliders" size={15} />
-      {#if isDspActive}
-        <span class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-primary, #ffffff);"></span>
-      {/if}
-    </button>
+    <!-- Connect/Output perangkat dipindah ke Settings ("Speaker & Output") -->
 
     <!-- More Options Menu (Audio FX, Sleep Timer, Download, Full Screen) -->
     <div class="relative">
@@ -378,6 +367,22 @@
         ></button>
 
         <div class="absolute right-0 bottom-full mb-3 w-56 rounded-2xl bg-[#1c1c20]/95 backdrop-blur-2xl ring-1 ring-white/[0.1] p-1.5 shadow-2xl z-50 animate-menu-open">
+          {#if onOpenAudioFx}
+            <button
+              type="button"
+              onclick={() => { showMoreMenu = false; onOpenAudioFx?.(); }}
+              class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.08] transition-colors"
+            >
+              <div class="flex items-center gap-2.5">
+                <Icon name="sliders" size={14} class={isDspActive ? 'text-white' : 'text-zinc-400'} />
+                <span>Equalizer &amp; DSP</span>
+              </div>
+              {#if isDspActive}
+                <span class="h-1.5 w-1.5 rounded-full" style="background-color: var(--accent-primary, #ffffff);"></span>
+              {/if}
+            </button>
+          {/if}
+
           {#if onOpenSleepTimer}
             <button
               type="button"
@@ -452,8 +457,8 @@
       <div class="relative w-20 h-2 flex items-center group cursor-pointer">
         <div class="absolute inset-x-0 h-1 group-hover:h-1.5 rounded-full bg-white/20 transition-all duration-150 overflow-hidden pointer-events-none">
           <div
-            class="h-full bg-white rounded-full"
-            style="width: {Math.round(volume * 100)}%;"
+            class="h-full rounded-full relative"
+            style="width: {Math.round(volume * 100)}%; background-color: var(--accent-primary, #ffffff);"
           ></div>
         </div>
         <input
