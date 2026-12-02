@@ -349,7 +349,7 @@
   function isPureMusicTrack(t: TrackInfo | null | undefined): boolean {
     if (!t || !t.id) return false;
     const d = Number(t.duration_secs || 0);
-    if (d > 0 && (d < 40 || d > 600)) return false;
+    if (d > 0 && (d < 40 || d > 900)) return false;
     const lower = (t.title || '').toLowerCase();
     if (/hours?\s+of|1\s*hour|2\s*hour|3\s*hour|10\s*hour|full\s+album|compilation|deep\s+work|background\s+music|sleep\s+music|white\s+noise|rain\s+sounds|increase\s+brain|kumpulan\s+lagu|lagu\s+terbaru\s+viral/i.test(lower)) {
       return false;
@@ -2292,7 +2292,7 @@
       let rawResults = await invoke<TrackInfo[]>('search_tracks', { query });
       if (rawResults && rawResults.length > 0) {
         const musicOnly = sanitizeTrackList(rawResults);
-        const results = musicOnly.length >= 3 ? musicOnly : rawResults.filter(t => !t.duration_secs || t.duration_secs <= 600);
+        const results = musicOnly.length >= 3 ? musicOnly : rawResults.filter(t => !t.duration_secs || t.duration_secs <= 900);
         activeMood = moodKey;
 
         // Open collection view showing all songs in this mood station!
