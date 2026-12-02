@@ -649,25 +649,17 @@
       return;
     }
     showToast(`Continuing "${p.title}" here...`);
-    try {
-      await invoke('play_track', { videoId: p.video_id });
-      currentTrack = {
-        id: p.video_id,
-        title: p.title || 'Handoff',
-        artist: '',
-        artist_id: null,
-        album: null,
-        album_id: null,
-        duration_secs: 0,
-        thumbnail_url: ''
-      } as TrackInfo;
-      if (p.position_secs > 2) {
-        await new Promise((r) => setTimeout(r, 800));
-        await invoke('seek_to', { seconds: p.position_secs });
-      }
-    } catch {
-      showToast('Failed to continue playback from other device');
-    }
+    const t: TrackInfo = {
+      id: p.video_id,
+      title: p.title || 'Handoff',
+      artist: '',
+      artist_id: null,
+      album: null,
+      album_id: null,
+      duration_secs: 0,
+      thumbnail_url: ''
+    };
+    await playTrackFresh(t, p.position_secs || 0);
   }
 
   function refreshLibrary() {
@@ -1045,18 +1037,11 @@
 
   async function handleSyncPartyTrack(t: TrackInfo, playing: boolean, pos: number) {
     if (!currentTrack || currentTrack.id !== t.id) {
-      tracks = [t];
-      queueIndex = 0;
-      currentTrack = t;
-      try {
-        const stream = await invoke<ResolvedStream>('play_track', { videoId: t.id });
-        currentStream = stream;
+      // Route through the standard play pipeline so buffering/currentStream stay consistent.
+      await playTrackFresh(t, pos);
+      if (playing !== isPlaying) {
+        invoke('toggle_play_pause').catch(() => {});
         isPlaying = playing;
-        if (pos > 0) {
-          invoke('seek_to', { seconds: pos }).catch(() => {});
-        }
-      } catch (err) {
-        console.warn('Sync party track failed:', err);
       }
     } else {
       if (Math.abs(positionSecs - pos) > 2) {
@@ -2160,6 +2145,28 @@
 
   let isCrossfading = false;
   let fadeInTimer: any = null;
+
+  // Play a track through the standard selectTrack pipeline (buffer/currentStream/lyrics/
+  // queue all stay consistent) and optionally seek into it. Party-sync and device-handoff
+  // used to call play_track directly, which could leave isBuffering stuck or currentStream
+  // out of sync with the tick-track guard.
+  async function playTrackFresh(trackInput: TrackInfo, seekPos = 0): Promise<boolean> {
+    let played = false;
+    try {
+      await selectTrack(0, [trackInput], true);
+      played = currentTrack?.id === trackInput.id;
+    } catch {
+      // selectTrack handles its own errors/toasts; fall through.
+    }
+    if (played && seekPos > 2) {
+      // selectTrack awaits stream resolve; a short delay lets the seek land cleanly.
+      await new Promise((r) => setTimeout(r, 600));
+      if (currentTrack?.id !== trackInput.id) return false;
+      await invoke('seek_to', { seconds: seekPos }).catch(() => {});
+      positionSecs = seekPos;
+    }
+    return played;
+  }
 
   function getNormalizedVolume(raw: number): number {
     if (isMuted) return 0;
