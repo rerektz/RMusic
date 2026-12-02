@@ -2456,16 +2456,19 @@
       return;
     }
     if (repeatMode === 'one') {
-      // Replay keeps the same track id; reset the guard so the next end also triggers.
-      lastEndedTrackId = null;
       if (currentTrack) {
         tasteProfile.recordTrackEvent(currentTrack, 'loop', positionSecs, durationSecs);
         tasteVersion++;
       }
+      // Reset the end-guard only after the replay actually starts: while the audio thread
+      // re-appends the source it still reports this same ended track, and an immediate
+      // reset would let those ticks fire handleTrackEnded again (double replay).
       invoke('replay_current_track').then(() => {
+        lastEndedTrackId = null;
         positionSecs = 0;
         isPlaying = true;
       }).catch(() => {
+        lastEndedTrackId = null;
         selectTrack(queueIndex, undefined, true);
       });
       return;
@@ -3052,8 +3055,15 @@
       }
       const isNearEnd = durationSecs > 5 && (positionSecs >= durationSecs - 1.5 || (!u.is_playing && positionSecs >= Math.max(durationSecs - 4.0, durationSecs * 0.95)));
       const isTrackDone = u.is_ended || isNearEnd;
-      // Crossfade already advanced to the next track; skip the end-handler for this tick.
-      if (isTrackDone && !isCrossfading && currentTrack && lastEndedTrackId !== currentTrack.id) {
+      // Only react to end-of-track ticks that belong to the current track: the audio thread
+      // keeps reporting the previous (ended/errored) track while the next one resolves, and
+      // those stale ticks would advance/replay the new track immediately.
+      if (
+        currentTrack &&
+        isTrackDone &&
+        (u.track_id === currentTrack.id || u.track_id === currentStream?.video_id) &&
+        !isCrossfading && !isBuffering && lastEndedTrackId !== currentTrack.id
+      ) {
         lastEndedTrackId = currentTrack.id;
         handleTrackEnded();
       }

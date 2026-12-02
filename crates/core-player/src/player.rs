@@ -2035,6 +2035,7 @@ impl StreamPlayer {
             .send(AudioCommand::QueryStatus { reply: tx })
             .ok()?;
         let (position_secs, is_playing, is_empty, active_track_id, active_duration_secs) = rx.await.ok()?;
+        let had_active_track = active_track_id.is_some();
 
         let current = self.current_stream.read().await.clone();
         let (track_id, duration_secs, stream_itag) = match current {
@@ -2050,7 +2051,11 @@ impl StreamPlayer {
         };
 
         let remaining = duration_secs - position_secs;
-        let is_ended = (is_empty && position_secs > 1.0)
+        // Empty player with an active track = source finished OR died mid-stream (decode
+        // error / chunk timeout). Either way the frontend must advance, else playback
+        // stalls forever: QueryStatus reports pos 0.0 when empty, so a position-based
+        // check can never fire here.
+        let is_ended = (is_empty && had_active_track)
             || (!is_playing && duration_secs > 5.0 && position_secs >= (duration_secs - 3.0).max(duration_secs * 0.95))
             || (duration_secs > 5.0 && position_secs >= duration_secs - 0.75);
 
