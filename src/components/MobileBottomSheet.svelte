@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { TrackInfo, CustomPlaylist } from '../types';
   import Icon from './Icon.svelte';
+  import { deviceSync as deviceSyncMgr } from '../lib/deviceSync';
 
   interface Props {
     track: TrackInfo;
@@ -21,6 +22,8 @@
     onGoToAlbum: (album: string, albumId?: string | null) => void;
     onCopyLink: (t: TrackInfo) => void;
     onSetSleepTimer?: (minutes: number) => void;
+    positionSecs?: number;
+    showToast?: (msg: string) => void;
     onClose: () => void;
   }
 
@@ -43,8 +46,21 @@
     onGoToAlbum,
     onCopyLink,
     onSetSleepTimer,
+    positionSecs = 0,
+    showToast,
     onClose
   }: Props = $props();
+
+  // Handoff: send current track + position to another device (same as ContextMenu).
+  async function sendHandoff() {
+    onClose();
+    try {
+      await deviceSyncMgr.sendHandoff({ video_id: track.id, position_secs: positionSecs, title: track.title, sent_at: Date.now() });
+      showToast?.('Handoff sent to other devices');
+    } catch {
+      showToast?.('Failed to send handoff');
+    }
+  }
 
   let showPlaylistsPicker = $state(false);
   let showSleepTimerPicker = $state(false);
@@ -230,6 +246,18 @@
     >
       <Icon name="radio" size={20} class="text-zinc-300 shrink-0" />
       <span>Start Track Radio (Infinite Mix)</span>
+    </button>
+
+    <!-- Handoff: Continue on Another Device -->
+    <button
+      type="button"
+      onclick={sendHandoff}
+      class="flex w-full items-center gap-3.5 rounded-2xl px-3.5 py-3 text-sm text-white/90 hover:bg-white/10 active:bg-white/15 transition-colors text-left"
+    >
+      <svg class="h-5 w-5 text-zinc-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+      </svg>
+      <span>Continue on Another Device</span>
     </button>
 
     <!-- View Artist -->

@@ -3862,6 +3862,8 @@
         showToast('Link copied to clipboard!');
       }}
       onSetSleepTimer={(minutes) => setSleepTimer(minutes)}
+      positionSecs={positionSecs}
+      showToast={showToast}
       onClose={() => (mobileActionTrack = null)}
     />
   {/if}
