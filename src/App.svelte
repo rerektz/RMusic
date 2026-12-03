@@ -3,10 +3,7 @@
   import { invoke } from '@tauri-apps/api/core';
   import { listen } from '@tauri-apps/api/event';
   import AmbientBackground from './components/AmbientBackground.svelte';
-  import LyricsView from './components/LyricsView.svelte';
   import ContextMenu from './components/ContextMenu.svelte';
-  import MobileBottomSheet from './components/MobileBottomSheet.svelte';
-  import MobileNowPlayingSheet from './components/MobileNowPlayingSheet.svelte';
   import { applyNetworkQuality } from './lib/networkQuality';
   import TrackRow from './components/TrackRow.svelte';
   import ArtistDetailView from './views/ArtistDetailView.svelte';
@@ -24,12 +21,10 @@
   import LibraryView from './views/LibraryView.svelte';
   import PlayerBar from './components/PlayerBar.svelte';
   import AppSidebar from './components/AppSidebar.svelte';
-  import RightDrawer from './components/RightDrawer.svelte';
   import MobileMiniPlayer from './components/MobileMiniPlayer.svelte';
   import MobileNav from './components/MobileNav.svelte';
   import AppHeader from './components/AppHeader.svelte';
   import CommandPalette from './components/CommandPalette.svelte';
-  import MiniPipWidget from './components/MiniPipWidget.svelte';
   import Icon from './components/Icon.svelte';
   import ErrorBoundary from './components/ErrorBoundary.svelte';
   import { loadJSON, saveJSON, loadString, saveString, removeKey } from './lib/storage';
@@ -64,7 +59,8 @@
   import { shuffleFisherYates } from './utils/shuffle';
   import { requestAndroidAudioPermission, openAndroidPermissionSettings, pickFolderUniversal } from './utils/audioInfo';
 
-  // Heavy modals & full-screen overlays are code-split: memoized & preloaded for instant 1-tap open.
+  // Heavy modals, full-screen overlays & one-shot overlays are code-split:
+  // memoized & preloaded for instant 1-tap open.
   const memoizeLoader = <T>(fn: () => Promise<T>) => {
     let cached: Promise<T> | null = null;
     return () => (cached ??= fn());
@@ -78,6 +74,9 @@
   const loadCloudAccountModal = memoizeLoader(() => import('./components/CloudAccountModal.svelte'));
   const loadZenPlayerView = memoizeLoader(() => import('./components/ZenPlayerView.svelte'));
   const loadOnboardingModal = memoizeLoader(() => import('./components/OnboardingModal.svelte'));
+  const loadRightDrawer = memoizeLoader(() => import('./components/RightDrawer.svelte'));
+  const loadMobileNowPlayingSheet = memoizeLoader(() => import('./components/MobileNowPlayingSheet.svelte'));
+  const loadMobileBottomSheet = memoizeLoader(() => import('./components/MobileBottomSheet.svelte'));
   import { library, type LocalPlaylist, type AppSettings as LegacySettings } from './library';
   import {
     tasteProfile,
@@ -2699,6 +2698,17 @@
       }
     } catch {}
 
+    // Idle-preload code-split overlays so first open is instant (not on tap).
+    if ('requestIdleCallback' in window) {
+      (window as any).requestIdleCallback(() => {
+        void loadRightDrawer(); void loadMobileNowPlayingSheet(); void loadMobileBottomSheet(); void loadZenPlayerView();
+      });
+    } else {
+      setTimeout(() => {
+        void loadRightDrawer(); void loadMobileNowPlayingSheet(); void loadMobileBottomSheet(); void loadZenPlayerView();
+      }, 1200);
+    }
+
     // Purge legacy v3/v4 caches that may contain multi-hour video tracks
     if (typeof localStorage !== 'undefined') {
       try {
@@ -3733,7 +3743,8 @@
 
       <!-- RIGHT DRAWER: Live Synced Lyrics & Interactive Queue -->
       {#if showLyricsPanel}
-        <RightDrawer
+        {#await loadRightDrawer() then { default: RightDrawerComp }}
+        <RightDrawerComp
           {showLyricsPanel}
           {rightDrawerTab}
           {lyricsLines}
@@ -3761,6 +3772,7 @@
           onMoveQueueTrack={(from, to) => moveQueueTrack(from, to)}
           onRemoveQueueTrack={(idx) => removeQueueTrack(idx)}
         />
+        {/await}
         {/if}
       </div>
     </div>
@@ -4043,7 +4055,8 @@
 
   <!-- MOBILE NOW PLAYING SHEET (RMusic Immersion Sheet) -->
   {#if showMobileNowPlaying && currentTrack}
-    <MobileNowPlayingSheet
+    {#await loadMobileNowPlayingSheet() then { default: MobileNowPlayingSheetComp }}
+    <MobileNowPlayingSheetComp
       {currentTrack}
       {currentStream}
       {isPlaying}
@@ -4082,11 +4095,13 @@
       {isDspActive}
       onClose={() => (showMobileNowPlaying = false)}
     />
+    {/await}
   {/if}
 
   <!-- MOBILE TRACK ACTION SHEET (3-DOTS MENU) -->
   {#if mobileActionTrack}
-    <MobileBottomSheet
+    {#await loadMobileBottomSheet() then { default: MobileBottomSheetComp }}
+    <MobileBottomSheetComp
       track={mobileActionTrack}
       isLiked={favoriteTracks.some(f => f.id === mobileActionTrack!.id)}
       isDownloaded={downloadedTracks.some(d => d.video_id === mobileActionTrack!.id)}
@@ -4110,6 +4125,7 @@
       showToast={showToast}
       onClose={() => (mobileActionTrack = null)}
     />
+    {/await}
   {/if}
 
   <!-- GLOBAL CONTEXT MENU -->

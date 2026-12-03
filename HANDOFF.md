@@ -79,13 +79,25 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 - **Verifikasi**: svelte-check 0 error, vitest 16/16, `npm run build` ok, `cargo build` + `testing\RMusic.exe` jalan (PID 25468). Tidak ada hex ramp tersisa (0 match regex bracket-hex di seluruh `src/**/*.svelte`).
 - **Batas:** popup pakai `absolute` ter-anchor di floating dock; `text-zinc-400` (slate, bukan ramp) sengaja dibiarkan karena sudah konsisten di player core & = abu-abu slate default. Eksplorasi Playlist/mood masih `bg-gradient ... to-[#101012]` berubah jadi `to-modal`.
 
+### G. Optimasi Startup & Runtime JS — Code-Split Overlay + Buang Dead Import (Oleh Ade, `12/3/2026`)
+- **Dead import dibuang** dari `src/App.svelte`: `MiniPipWidget.svelte` (4.9KB) dan `LyricsView.svelte` (6.3KB) diimpor tapi **tidak pernah dirender** di App (LyricsView hanya dipakai `RightDrawer` sendiri). Hemat ~11KB dari bundle awal (parse).
+- **3 overlay berat kini code-split** via `memoizeLoader` (pola sama seperti ZenPlayer/Settings/Onboarding):
+  - `RightDrawer.svelte` (23.2KB → chunk 18.3KB/gzip 5.8)
+  - `MobileNowPlayingSheet.svelte` (43.5KB → chunk 30.2KB/gzip 8.9)
+  - `MobileBottomSheet.svelte` (13.1KB → chunk 11.0KB/gzip 3.5)
+  - Render memakai `{#await loadX() then { default: XComp }}` — komponen hanya di-load saat pertama dibuka.
+- **Idle preload**: di `onMount`, `requestIdleCallback` (fallback `setTimeout` 1200ms) memicu keempat loader (RightDrawer/MobileSheets/ZenPlayer) agar first-open tetap instant walau lazy. `index.js` tetap 990KB/gzip 272KB — komponen tsb kini tidak lagi di dalamnya.
+- **Views tetap eager** (Home/Explore/Search/Library/Downloads/Artist/Collection): ganti tab harus instan, `{#await}` di router menciptakan flicker — keputusan sengaja.
+- **Verifikasi**: svelte-check 0 error/0 warning, vitest 16/16, `cargo test` core-player 37/37, `vite build` sukses (2.37s), binary `target\debug\src-tauri.exe` 29.7MB + `testing\RMusic.exe` jalan (PID 44296).
+
 ---
 
 ## 3. Checklist Verifikasi Terakhir
 - `npm run test` (Vitest): **3 files, 16 tests passed** (`logic.test.ts`, `cloudSync.test.ts`, `rmusicConnect.test.ts`).
 - `npm run check` (`svelte-check`): **0 errors, 0 warnings**.
-- `npm run build` (`vite build`): **✓ built** (menghasilkan `dist/`).
+- `npm run build` (`vite build`): **✓ built** (menghasilkan `dist/`); overlay berat kini chunk terpisah (RightDrawer, MobileNowPlayingSheet, MobileBottomSheet) + `index.js` 990KB/gzip 272KB.
 - Design token ramp: 0 sisa hex bracket di `src/**/*.svelte` (`bg-[#...]`/`text-[#...]` dll → token).
+- Perf startup: 2 dead import dibuang, 3 overlay lazy `memoizeLoader` + idle preload (`src/App.svelte`).
 - `cargo test --manifest-path crates\core-player\Cargo.toml`: **37 passed, 0 failed**.
 - Windows SMTC: `testing\RMusic.exe` (build dev 3:35 PM) → stderr `[aumid] registered com.rmusic.stream`. Dibutuhkan cek visual: putar lagu, buka volume flyout (Win + Ctrl + V) → tile RMusic harus muncul.
 - Android `versionCode` saat ini: `6014` (`versionName = "0.6.0"`) di `src-tauri/gen/android/app/build.gradle.kts`.
