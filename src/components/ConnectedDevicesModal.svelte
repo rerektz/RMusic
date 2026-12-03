@@ -17,7 +17,6 @@
     onSelectLocalDevice?: () => void;
     onRefreshConnect?: () => void;
     onOpenCloudLogin?: () => void;
-    showAudioOutput?: boolean;
   }
 
   let {
@@ -32,7 +31,6 @@
     onSelectLocalDevice,
     onRefreshConnect,
     onOpenCloudLogin,
-    showAudioOutput = true,
   }: Props = $props();
 
   let devices = $state<AudioDeviceInfo[]>([]);
@@ -222,7 +220,6 @@
       </div>
 
       <!-- SECTION 2: Local Audio Output -->
-      {#if showAudioOutput}
       <div class="space-y-2 pt-2 border-t border-white/[0.06]">
         <div class="px-1">
           <span class="text-[10px] font-bold uppercase tracking-wider text-[#86868B]">Speaker / Output Lokal</span>
@@ -274,7 +271,6 @@
           {/each}
         {/if}
       </div>
-      {/if}
     </div>
 
     <!-- Footer -->

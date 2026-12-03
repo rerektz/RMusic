@@ -57,11 +57,11 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 
 ### E. Kembalikan Tombol Perangkat (Cast) di PlayerBar + Fix SMTC Taskbar (Oleh Ade, `12/3/2026`)
 - **Tombol perangkat online (cast) dikembalikan ke PlayerBar** — user minta tombol connect ke perangkat online, tapi **speaker/output audio tetap hanya di Settings**.
-- Perubahan:
-  - `src/components/PlayerBar.svelte`: tambah prop `onOpenDevices?: () => void` + tombol ikon `devices` di kolom kanan (sebelum menu `More Options`). Tombol ini **cast-only**.
-  - `src/components/ConnectedDevicesModal.svelte`: tambah prop `showAudioOutput?: boolean` (default `true`). Section **Speaker / Output Lokal** dibungkus `{#if showAudioOutput}` sehingga dari PlayerBar bisa disembunyikan.
-  - `src/App.svelte`: state baru `connectedDevicesCastOnly`; tombol PlayerBar set `showConnectedDevicesModal = true` + `connectedDevicesCastOnly = true`. Modal menerima `showAudioOutput={!connectedDevicesCastOnly}`.
-  - Semua cara buka modal yang lain (pill "Memutar di X" mobile & desktop, `SettingsModal` → `onOpenConnectedDevices`, `AudioFxModal` → `onOpenDevices`) reset `connectedDevicesCastOnly = false` supaya **speaker selalu muncul** dari sana.
+- **Iterasi v2 (popup kompak ala Spotify)**: user minta tombol tidak lagi buka modal besar yang menutup layar — diganti **popup dropdown kecil ter-anchor di tombol perangkat** (pola sama seperti menu `More Options`).
+  - `src/components/PlayerBar.svelte`: tombol `devices` kini membuka popup kecil (lebar `w-72`) berisi: header status Realtime, galur "Perangkat Ini" (tarik putar kembali ke lokal), daftar perangkat online lain dengan status lagu, dan gerbang login RMusic Cloud jika belum masuk. Popup **cast-only** — tidak ada daftar speaker.
+  - Prop baru di `PlayerBar`: `isCloudLoggedIn`, `connectStatus`, `myDevice`, `connectDevices`, `remoteTargetDeviceId`, `onSelectRemoteDevice`, `onSelectLocalDevice`, `onOpenCloudLogin`.
+  - `src/App.svelte`: pemanggilan `PlayerBar` kini meneruskan data & handler RMusic Connect langsung; `showConnectedDevicesModal` TIDAK lagi dipicu dari PlayerBar.
+  - `src/components/ConnectedDevicesModal.svelte`: prop `showAudioOutput` (dan semua conditional-nya) **dihapus** — modal tidak pernah lagi dipakai "cast-only" karena PlayerBar punya popup sendiri. Modal kini hanya muncul dari Settings/AudioFX/pill dan selalu full (perangkat online + speaker/output lokal). State `connectedDevicesCastOnly` di `src/App.svelte` dihapus.
 - **Fix SMTC (media controls taskbar/lock-screen Windows)**:
   - Akar masalah: log lama membuktikan session aktif (`set_metadata OK`, `set_playback is_playing=true`), tapi flyout volume tetap kosong karena `RMusic.exe` dijalankan dari folder tanpa installer → **proses tidak punya AppUserModelID**, dan Windows menolak menampilkan session SMTC dari app "tidak dikenal".
   - Fix: `SetCurrentProcessExplicitAppUserModelID("com.rmusic.stream")` dipanggil di awal `rmusic_lib::run()` (`src-tauri/src/lib.rs`). Ini tanpa installer/shortcut.

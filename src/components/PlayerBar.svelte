@@ -1,6 +1,7 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import type { TrackInfo, DownloadedTrackInfo } from '../types';
+  import type { ConnectDevice, ConnectStatus } from '../lib/rmusicConnect';
 
   interface ActiveDownload {
     video_id: string;
@@ -39,10 +40,17 @@
     onToggleNowPlayingDrawer?: () => void;
     onToggleLyricsDrawer: () => void;
     onToggleQueueDrawer: () => void;
-    onOpenDevices?: () => void;
     onOpenAudioFx?: () => void;
     onOpenSleepTimer?: () => void;
     isDspActive?: boolean;
+    isCloudLoggedIn?: boolean;
+    connectStatus?: ConnectStatus;
+    myDevice?: { deviceId: string; deviceName: string; deviceType: 'desktop' | 'mobile' };
+    connectDevices?: ConnectDevice[];
+    remoteTargetDeviceId?: string | null;
+    onSelectRemoteDevice?: (device: ConnectDevice) => void;
+    onSelectLocalDevice?: () => void;
+    onOpenCloudLogin?: () => void;
   }
 
   let {
@@ -74,17 +82,25 @@
     onToggleNowPlayingDrawer,
     onToggleLyricsDrawer,
     onToggleQueueDrawer,
-    onOpenDevices,
     onOpenAudioFx,
     onOpenSleepTimer,
     isDspActive = false,
     sleepTimerMinutes = null,
+    isCloudLoggedIn = false,
+    connectStatus = 'disconnected',
+    myDevice,
+    connectDevices = [],
+    remoteTargetDeviceId = null,
+    onSelectRemoteDevice,
+    onSelectLocalDevice,
+    onOpenCloudLogin,
   }: Props = $props();
 
   let scrubPos = $state(0);
   let isHoveringSeek = $state(false);
   let seekHoverPct = $state(0);
   let showMoreMenu = $state(false);
+  let showDevicesMenu = $state(false);
 
   let seekPct = $derived(
     durationSecs > 0
@@ -344,17 +360,89 @@
       <Icon name="queue" size={15} />
     </button>
 
-    <!-- Device/Cast toggle → perangkat online (RMusic Connect) -->
-    {#if onOpenDevices}
+    <!-- Device/Cast popup → perangkat online (RMusic Connect), kompak ala Spotify -->
+    <div class="relative">
       <button
         type="button"
-        onclick={onOpenDevices}
-        class="p-1.5 rounded-lg transition-all active:scale-90 text-zinc-400 hover:text-white hover:bg-white/[0.06]"
+        onclick={(e) => { e.stopPropagation(); showDevicesMenu = !showDevicesMenu; showMoreMenu = false; }}
+        class="p-1.5 rounded-lg transition-all active:scale-90 {showDevicesMenu ? 'text-white bg-white/[0.14]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'}"
         title="Perangkat"
       >
         <Icon name="devices" size={15} />
       </button>
-    {/if}
+
+      {#if showDevicesMenu}
+        <button
+          type="button"
+          class="fixed inset-0 z-40 bg-transparent border-none outline-none cursor-default"
+          onclick={() => (showDevicesMenu = false)}
+          aria-label="Close devices popup"
+        ></button>
+
+        <div
+          class="absolute right-0 bottom-full mb-3 w-72 rounded-2xl bg-[#1c1c20]/95 backdrop-blur-2xl ring-1 ring-white/[0.1] p-1.5 shadow-2xl z-50 animate-menu-open"
+        >
+          <div class="flex items-center justify-between px-3 pb-1.5 pt-1">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#86868B]">Perangkat</span>
+            {#if isCloudLoggedIn && connectStatus === 'connected'}
+              <span class="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                Realtime Aktif
+              </span>
+            {/if}
+          </div>
+
+          <button
+            type="button"
+            onclick={() => { showDevicesMenu = false; onSelectLocalDevice?.(); }}
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors {!remoteTargetDeviceId ? 'bg-emerald-500/10 text-emerald-300' : 'text-zinc-200 hover:text-white hover:bg-white/[0.08]'}"
+          >
+            <Icon name={myDevice?.deviceType === 'mobile' ? 'smartphone' : 'devices'} size={14} class={!remoteTargetDeviceId ? 'text-emerald-300' : 'text-zinc-400'} />
+            <span class="flex-1 truncate">{myDevice?.deviceName || 'Perangkat Ini'} (Perangkat Ini)</span>
+            {#if !remoteTargetDeviceId}
+              <Icon name="check" size={13} class="text-emerald-400 shrink-0" />
+            {/if}
+          </button>
+
+          {#if !isCloudLoggedIn}
+            <div class="px-3 py-2 text-[11px] text-zinc-400">{onOpenCloudLogin ? "Masuk RMusic Cloud untuk cast ke perangkat lain." : 'Belum masuk RMusic Cloud.'}</div>
+            {#if onOpenCloudLogin}
+              <button
+                type="button"
+                onclick={() => { showDevicesMenu = false; onOpenCloudLogin?.(); }}
+                class="w-full py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-semibold transition-colors"
+              >
+                Masuk RMusic Cloud
+              </button>
+            {/if}
+          {:else if connectDevices.filter((d) => !myDevice || d.deviceId !== myDevice.deviceId).length === 0}
+            <div class="px-3 py-2 text-[11px] text-zinc-400">Belum ada perangkat lain yang online di akun ini.</div>
+          {:else}
+            {#each connectDevices.filter((d) => !myDevice || d.deviceId !== myDevice.deviceId) as dev}
+              {@const isTarget = remoteTargetDeviceId === dev.deviceId}
+              <button
+                type="button"
+                onclick={() => { showDevicesMenu = false; onSelectRemoteDevice?.(dev); }}
+                class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors {isTarget ? 'bg-emerald-500/10 text-emerald-300' : 'text-zinc-200 hover:text-white hover:bg-white/[0.08]'}"
+              >
+                <Icon name={dev.deviceType === 'mobile' ? 'smartphone' : 'devices'} size={14} class={isTarget ? 'text-emerald-300' : 'text-zinc-400'} />
+                <span class="flex-1 truncate">
+                  {dev.deviceName}
+                  {#if dev.trackTitle}
+                    <span class="block text-[10px] text-zinc-500 truncate">{dev.isPlaying ? 'Memutar' : 'Dijeda'}: {dev.trackTitle}</span>
+                  {:else}
+                    <span class="block text-[10px] text-zinc-500">Online • Siap diputar</span>
+                  {/if}
+                </span>
+                {#if isTarget}
+                  <Icon name="check" size={13} class="text-emerald-400 shrink-0" />
+                {/if}
+              </button>
+            {/each}
+          {/if}
+        </div>
+      {/if}
+    </div>
 
     <!-- More Options Menu (Audio FX, Sleep Timer, Download, Full Screen) -->
     <div class="relative">

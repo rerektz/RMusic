@@ -249,7 +249,6 @@
   let showAudioFxModal = $state(false);
   let isDspActive = $state(false);
   let showConnectedDevicesModal = $state(false);
-  let connectedDevicesCastOnly = $state(false);
   let offlineModeOnly = $state(false);
   let isOnline = $state(typeof navigator === 'undefined' ? true : navigator.onLine);
   let activePlaylistContext = $state<string | null>(null);
@@ -3780,7 +3779,6 @@
         <button
           type="button"
           onclick={() => {
-            connectedDevicesCastOnly = false;
             showConnectedDevicesModal = true;
           }}
           class="md:hidden fixed right-3 z-30 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0C0C10]/95 backdrop-blur-xl border border-emerald-400/35 text-emerald-300 text-[11px] font-semibold shadow-lg cursor-pointer"
@@ -3833,7 +3831,6 @@
         <button
           type="button"
           onclick={() => {
-            connectedDevicesCastOnly = false;
             showConnectedDevicesModal = true;
           }}
           class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0C0C10]/95 backdrop-blur-xl border border-emerald-400/35 text-emerald-300 text-[11px] font-semibold hover:bg-emerald-500/20 transition shadow-xl cursor-pointer"
@@ -3875,10 +3872,51 @@
         onToggleNowPlayingDrawer={toggleNowPlayingDrawer}
         onToggleLyricsDrawer={toggleLyricsDrawer}
         onToggleQueueDrawer={toggleQueueDrawer}
-        onOpenDevices={() => {
-          showConnectedDevicesModal = true;
-          connectedDevicesCastOnly = true;
+        isCloudLoggedIn={isYtLoggedIn}
+        {connectStatus}
+        myDevice={myConnectDevice}
+        {connectDevices}
+        {remoteTargetDeviceId}
+        onSelectRemoteDevice={async (dev) => {
+          remoteTargetDeviceId = dev.deviceId;
+          if (currentTrack) {
+            const wasLocalPlaying = isPlaying;
+            if (isPlaying) {
+              await invoke('toggle_play_pause').catch(() => {});
+            }
+            await sendConnectCommand({
+              type: 'transfer',
+              targetDeviceId: dev.deviceId,
+              track: currentTrack,
+              queue: tracks.slice(0, 50),
+              queueIndex,
+              positionSecs: Math.floor(positionSecs || 0),
+              isPlaying: wasLocalPlaying
+            });
+            showToast(`Memindahkan pemutaran ke ${dev.deviceName}`);
+          } else {
+            showToast(`Mengontrol ${dev.deviceName}`);
+          }
         }}
+        onSelectLocalDevice={async () => {
+          if (remoteTargetDeviceId) {
+            const targetId = remoteTargetDeviceId;
+            const resumeTrack = currentTrack;
+            const resumePos = Math.floor(positionSecs || 0);
+            void sendConnectCommand({ type: 'pause', targetDeviceId: targetId });
+            remoteTargetDeviceId = null;
+            showToast('Pemutaran kembali ke perangkat ini');
+            if (resumeTrack) {
+              const idx = tracks.findIndex(t => t.id === resumeTrack.id);
+              const nextList = idx >= 0 ? tracks : [resumeTrack, ...tracks];
+              await selectTrack(idx >= 0 ? idx : 0, nextList, true);
+              if (resumePos > 2) {
+                setTimeout(() => { void seek(resumePos); }, 500);
+              }
+            }
+          }
+        }}
+        onOpenCloudLogin={() => (showYtAccountModal = true)}
         onOpenAudioFx={() => (showAudioFxModal = true)}
         onOpenSleepTimer={() => (showSleepTimerModal = true)}
       />
@@ -4134,7 +4172,6 @@
           onOpenConnectedDevices={() => {
             showSettingsModal = false;
             settingsSubPage = null;
-            connectedDevicesCastOnly = false;
             showConnectedDevicesModal = true;
           }}
           onOpenLocalScanner={() => {
@@ -4265,7 +4302,6 @@
         onShowToast={showToast}
         onOpenDevices={() => {
           showAudioFxModal = false;
-          connectedDevicesCastOnly = false;
           showConnectedDevicesModal = true;
         }}
         onOpenSleepTimer={() => {
@@ -4295,7 +4331,6 @@
         myDevice={myConnectDevice}
         {connectDevices}
         {remoteTargetDeviceId}
-        showAudioOutput={!connectedDevicesCastOnly}
         onRefreshConnect={() => (connectStatus === 'connected' ? requestDeviceDiscovery() : reconnectRealtime())}
         onSelectRemoteDevice={async (dev) => {
           remoteTargetDeviceId = dev.deviceId;
