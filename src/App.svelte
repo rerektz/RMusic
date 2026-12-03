@@ -2893,8 +2893,8 @@
     });
 
     // Listen to System Tray commands (Windows desktop)
-    listen('tray://next', () => handleNext()).catch(() => {});
-    listen('tray://prev', () => handlePrev()).catch(() => {});
+    const unlistenTrayNext = listen('tray://next', () => handleNext());
+    const unlistenTrayPrev = listen('tray://prev', () => handlePrev());
 
     // Re-apply the quality ceiling when the network type changes mid-session.
     const netConn: any = (navigator as any).connection;
@@ -3107,21 +3107,18 @@
       }
     } catch {}
 
-    setTimeout(() => {
-      loadSettingsModal();
-      loadAudioFxModal();
-      loadListeningStatsModal();
-      invoke('sync_player_settings', { audioQuality: settings.audioQuality }).catch(() => {});
-      if (isYtLoggedIn) {
-        syncCloudLibrary((cloudState: CloudUserStatePayload) => {
-          if (cloudState.settings && typeof cloudState.settings === 'object') {
-            appSettings = { ...appSettings, ...(cloudState.settings as Partial<AppSettings>) };
-          }
-        }).then(() => {
-          refreshLibrary();
-        }).catch(() => {});
-      }
-    }, 1200);
+    // Lazy-murni: modal code-split dimuat saat dibuka, bukan di-preload saat startup.
+    // (preload 1200ms Settings/AudioFx/Stats pernah bikin play pertama molor — lihat HANDOFF G.)
+    invoke('sync_player_settings', { audioQuality: settings.audioQuality }).catch(() => {});
+    if (isYtLoggedIn) {
+      syncCloudLibrary((cloudState: CloudUserStatePayload) => {
+        if (cloudState.settings && typeof cloudState.settings === 'object') {
+          appSettings = { ...appSettings, ...(cloudState.settings as Partial<AppSettings>) };
+        }
+      }).then(() => {
+        refreshLibrary();
+      }).catch(() => {});
+    }
 
     const handleResize = () => {
       if (isMiniPiP) {
@@ -3290,6 +3287,8 @@
       stopHandoffListen();
       unsubCloudAuth();
       disconnectRealtime();
+      unlistenTrayNext.then(f => f());
+      unlistenTrayPrev.then(f => f());
       if (handoffTimeout) clearTimeout(handoffTimeout);
       window.removeEventListener('click', closeTrackMenu);
       window.removeEventListener('pagehide', saveCheckpointOnHide);
@@ -3299,7 +3298,7 @@
       window.removeEventListener('keydown', unlockSilentAudio);
       if (sleepTimerInterval) clearInterval(sleepTimerInterval);
       if (sleepFadeTimer) clearInterval(sleepFadeTimer);
-      if (fadeInTimer) clearTimeout(fadeInTimer);
+      if (fadeInTimer) clearInterval(fadeInTimer);
     };
   });
 </script>

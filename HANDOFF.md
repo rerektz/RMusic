@@ -88,7 +88,15 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
   - Render memakai `{#await loadX() then { default: XComp }}` — komponen hanya di-load saat pertama dibuka.
 - **JANGAN tambah idle-preload atas komponen lazy di `onMount`.** Pernah dicoba (`requestIdleCallback`/`setTimeout` 1200ms memuat keempat chunk saat startup) dan **membuat play lagu pertama molor** — parse ±80KB JS di main thread WebView menggigit saat user mulai interaksi. Di-rollback di `65e7c52`. Lazy murni (load saat dibuka) cukup; first-open hanya sekali dan ringan. `index.js` tetap 990KB/gzip 272KB (komponen tsb tidak lagi di dalamnya).
 - **Views tetap eager** (Home/Explore/Search/Library/Downloads/Artist/Collection): ganti tab harus instan, `{#await}` di router menciptakan flicker — keputusan sengaja.
-- **Verifikasi**: svelte-check 0 error/0 warning, vitest 16/16, `cargo test` core-player 37/37, `vite build` sukses (2.37s), binary `target\debug\src-tauri.exe` 29.7MB + `testing\RMusic.exe` jalan (PID 44296).
+- **Verifikasi**: svelte-check 0 error/0 warning, vitest 16/16, `cargo test` core-player 37/37, `vite build` sukses (2.37s), binary release `target\release\src-tauri.exe` 25.3MB + `testing\RMusic.exe` jalan (PID 45736).
+
+### H. Audit Cacat — Leak Timer/Listener + Preload Tersembunyi + Dead Dep (Oleh Ade, `12/4/2026`)
+- **Fix `fadeInTimer` (App.svelte)**: di-clear pakai `clearTimeout` padahal di-assign `setInterval` → interval volume-fade tidak pernah berhenti saat unmount. Kini `clearInterval`.
+- **Fix tray listener leak (App.svelte)**: `listen('tray://next'/'prev')` janjinya dibuang → handler duplikat tiap hot-reload. Kini disimpan & di-unsubscribe di cleanup (`unlistenTrayNext/Prev.then(f => f())`).
+- **Buang preload 1200ms "tersembunyi" (App.svelte)**: `setTimeout` di onMount yang memuat SettingsModal 46KB + AudioFxModal 22KB + ListeningStats 8.8KB ≈77KB — sumber sisa "loading" saat interaksi pertama, sejenis dengan idle-preload yang di-rollback `65e7c52`. Kini lazy-murni; `sync_player_settings` & cloud sync tetap berjalan tanpa preload modal.
+- **Hapus dead dependency `symphonia 0.6.1`** (core-player/Cargo.toml): cuma disebut di komentar; rodio memuat `0.5.5` sendiri. `Cargo.lock` ikut bersih (3 crate turunan: num-complex, primal-check — lepas). Warning compiler hilang.
+- **Diperiksa & aman (tidak diubah)**: `generation` guard player.rs, Tauri commands/CSP/tray, `AmbientBackground` (CSS-only), observer/objectURL (semua di-clean), tidak ada `unwrap/expect` berbahaya di jalur runtime.
+- **Verifikasi**: svelte-check 0/0, vitest 16/16, cargo test 37/37, release build `target\release\src-tauri.exe` 25.3MB (12/4 01:43) + `testing\RMusic.exe` jalan tanpa CMD (PID 45736).
 
 ---
 
