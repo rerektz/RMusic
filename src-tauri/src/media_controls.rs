@@ -35,7 +35,7 @@ impl OsMediaControls {
             let Ok(mut controls) = MediaControls::new(config) else {
                 return;
             };
-            let _ = controls.attach(move |event: MediaControlEvent| {
+            let res = controls.attach(move |event: MediaControlEvent| {
                 let p = Arc::clone(&player);
                 let ah = app_handle.clone();
                 match event {
@@ -73,6 +73,9 @@ impl OsMediaControls {
                     _ => {}
                 }
             });
+            if let Err(e) = res {
+                eprintln!("[media_controls] attach failed: {e}");
+            }
             if let Ok(mut guard) = self.inner.lock() {
                 *guard = Some(controls);
             }
@@ -90,13 +93,17 @@ impl OsMediaControls {
         #[cfg(desktop)]
         if let Ok(mut guard) = self.inner.lock() {
             if let Some(controls) = guard.as_mut() {
-                let _ = controls.set_metadata(MediaMetadata {
+                if let Err(e) = controls.set_metadata(MediaMetadata {
                     title: Some(title),
                     artist: Some(artist),
                     album,
                     cover_url,
                     duration: duration_secs.filter(|&d| d > 0.0).map(Duration::from_secs_f64),
-                });
+                }) {
+                    eprintln!("[media_controls] set_metadata failed: {e}");
+                } else {
+                    eprintln!("[media_controls] set_metadata OK title=\"{title}\"");
+                }
             }
         }
     }
@@ -115,7 +122,11 @@ impl OsMediaControls {
                 } else {
                     MediaPlayback::Paused { progress: pos }
                 };
-                let _ = controls.set_playback(playback);
+                if let Err(e) = controls.set_playback(playback) {
+                    eprintln!("[media_controls] set_playback failed: {e}");
+                } else {
+                    eprintln!("[media_controls] set_playback is_playing={is_playing} pos={position_secs:.1}");
+                }
             }
         }
     }

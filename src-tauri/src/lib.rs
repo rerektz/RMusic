@@ -1682,6 +1682,18 @@ async fn yt_confirm_login_window(app: tauri::AppHandle) -> Result<bool, String> 
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Register AppUserModelID so Windows taskbar/lock-screen SMTC shows this app
+    // even when launched from a raw exe (no MSI/shortcut). Without it Windows
+    // refuses to surface the media session in the volume flyout.
+    #[cfg(target_os = "windows")]
+    unsafe {
+        use windows::Win32::UI::Shell::SetCurrentProcessExplicitAppUserModelID;
+        match SetCurrentProcessExplicitAppUserModelID(windows::w!("com.rmusic.stream")) {
+            Ok(()) => eprintln!("[aumid] registered com.rmusic.stream"),
+            Err(e) => eprintln!("[aumid] FAILED: {e}"),
+        }
+    }
+
     // Lightweight crash log: panic hook writes to app_data/logs, rotated to 10 files.
     // No dependency, privacy-safe; user exports via "Your Data" settings.
     std::panic::set_hook(Box::new(|info| {

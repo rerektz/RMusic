@@ -249,6 +249,7 @@
   let showAudioFxModal = $state(false);
   let isDspActive = $state(false);
   let showConnectedDevicesModal = $state(false);
+  let connectedDevicesCastOnly = $state(false);
   let offlineModeOnly = $state(false);
   let isOnline = $state(typeof navigator === 'undefined' ? true : navigator.onLine);
   let activePlaylistContext = $state<string | null>(null);
@@ -3778,7 +3779,10 @@
       {#if activeRemoteDevice && !isKeyboardOpen && !showMobileNowPlaying}
         <button
           type="button"
-          onclick={() => (showConnectedDevicesModal = true)}
+          onclick={() => {
+            connectedDevicesCastOnly = false;
+            showConnectedDevicesModal = true;
+          }}
           class="md:hidden fixed right-3 z-30 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0C0C10]/95 backdrop-blur-xl border border-emerald-400/35 text-emerald-300 text-[11px] font-semibold shadow-lg cursor-pointer"
           style="bottom: calc({currentTrack ? '128px' : '70px'} + max(8px, var(--safe-bottom, env(safe-area-inset-bottom, 0px))));"
         >
@@ -3828,7 +3832,10 @@
       <div class="hidden md:flex fixed bottom-[94px] right-6 z-[45]">
         <button
           type="button"
-          onclick={() => (showConnectedDevicesModal = true)}
+          onclick={() => {
+            connectedDevicesCastOnly = false;
+            showConnectedDevicesModal = true;
+          }}
           class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0C0C10]/95 backdrop-blur-xl border border-emerald-400/35 text-emerald-300 text-[11px] font-semibold hover:bg-emerald-500/20 transition shadow-xl cursor-pointer"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -3868,6 +3875,10 @@
         onToggleNowPlayingDrawer={toggleNowPlayingDrawer}
         onToggleLyricsDrawer={toggleLyricsDrawer}
         onToggleQueueDrawer={toggleQueueDrawer}
+        onOpenDevices={() => {
+          showConnectedDevicesModal = true;
+          connectedDevicesCastOnly = true;
+        }}
         onOpenAudioFx={() => (showAudioFxModal = true)}
         onOpenSleepTimer={() => (showSleepTimerModal = true)}
       />
@@ -4123,6 +4134,7 @@
           onOpenConnectedDevices={() => {
             showSettingsModal = false;
             settingsSubPage = null;
+            connectedDevicesCastOnly = false;
             showConnectedDevicesModal = true;
           }}
           onOpenLocalScanner={() => {
@@ -4253,6 +4265,7 @@
         onShowToast={showToast}
         onOpenDevices={() => {
           showAudioFxModal = false;
+          connectedDevicesCastOnly = false;
           showConnectedDevicesModal = true;
         }}
         onOpenSleepTimer={() => {
@@ -4282,6 +4295,7 @@
         myDevice={myConnectDevice}
         {connectDevices}
         {remoteTargetDeviceId}
+        showAudioOutput={!connectedDevicesCastOnly}
         onRefreshConnect={() => (connectStatus === 'connected' ? requestDeviceDiscovery() : reconnectRealtime())}
         onSelectRemoteDevice={async (dev) => {
           remoteTargetDeviceId = dev.deviceId;

@@ -1,0 +1,89 @@
+# RMusic — Engineering & Handoff Notes
+
+Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusic** (`v0.6.0`).
+
+---
+
+## 1. Ringkasan Arsitektur
+- **Frontend**: Svelte 5 + TypeScript + Tailwind CSS v4 + Vite (`src/`)
+- **Backend / Bridge**: Tauri v2 + Rust (`src-tauri/src/lib.rs`, `src-tauri/src/media_controls.rs`)
+- **Core Audio Engine**: Rust workspace crate (`crates/core-player/src/`) — `extractor.rs`, `player.rs`, `dsp.rs`, `downloader.rs`, `storage.rs`
+- **Cloud Auth, Sync & Realtime**: Supabase (`@supabase/supabase-js`)
+  - Project: `Rmusic` (`emflmyepccgjvbwcgdyj`, region `ap-southeast-1`)
+  - CSP WebSocket & HTTPS diizinkan di `src-tauri/tauri.conf.json` (`connect-src` mencakup `https:` dan `wss://emflmyepccgjvbwcgdyj.supabase.co`).
+
+---
+
+## 2. Pekerjaan yang Sudah Selesai
+
+### A. Supabase Account & Cloud Sync (Menggantikan YouTube Account Sync)
+- **Autentikasi Tanpa Email (Username + Password)**:
+  - `src/lib/supabaseClient.ts`: memetakan `username` (`[a-z0-9._-]`, 3–30 karakter) ↔ `<username>@rmusic.app`. Di Supabase Auth Dashboard, **Confirm email = OFF** agar daftar/masuk langsung aktif tanpa verifikasi email.
+  - `src/components/CloudAccountModal.svelte`: UI Masuk/Daftar bergaya Spotify + ringkasan sync akun.
+  - `src/components/OnboardingModal.svelte`: onboarding diarahkan ke RMusic Cloud (bukan Google/YouTube login).
+  - `src/lib/freshReset.ts` (diimpor pertama di `src/main.ts`): membersihkan `localStorage` lama satu kali (`rmusic_supabase_fresh_v1`) saat build baru pertama kali dibuka agar data lama/nyangkut tidak terbawa.
+- **Database Schema & RLS (`create_rmusic_cloud_sync`)**:
+  - `public.liked_tracks`, `public.playlists`, `public.play_history`, `public.user_state` (menyimpan `settings`, `saved_albums`, `saved_artists`, `taste_profile`, `last_session`).
+  - Semua tabel menggunakan RLS (`(select auth.uid()) = user_id` untuk role `authenticated`; akses `anon` dicabut).
+- **Bidirectional Offline-First Sync**:
+  - `src/lib/cloudSync.ts` + `library.mergeCloudSync()` di `src/library.ts`: sinkronisasi dua arah untuk Liked Songs, Custom Playlists, Play History, Saved Albums/Artists, Settings, dan sesi putar terakhir (`last_session` di-throttle minimal tiap 30 detik atau saat aksi `force`).
+- **Yang Sudah Dibuang di Frontend**:
+  - `YouTubeAccountModal.svelte` dan `src/lib/youtubeSync.ts` sudah dihapus. *(Catatan: command `yt_*` di `src-tauri/src/lib.rs` masih ada di Rust jika suatu saat ingin dibersihkan).*
+
+### B. RMusic Connect (Kontrol & Pindah Putar Antar Perangkat)
+- **Realtime Engine (`src/lib/rmusicConnect.ts`)**:
+  - Menggunakan channel privat `rmusic-connect:<user_id>` (Presence + Broadcast).
+  - **Rate-limit guard**: `channel.track()` dibatasi cooldown 5 detik dan **hanya** dipanggil ketika `trackId` atau `isPlaying` berubah (tidak pernah dipanggil untuk `positionSecs` tick agar tidak memicu `ClientPresenceRateLimitReached`).
+  - **Discovery `ping`/`pong`**: `requestDeviceDiscovery()` + `reconnectRealtime()` otomatis dipanggil saat modal dibuka, jaringan kembali (`online`), atau layar HP kembali aktif (`visibilitychange -> visible`).
+  - **Remote Progress Sync**: perangkat pemutar mem-broadcast event `state` tiap 4 detik (dan langsung saat Play/Pause/Seek/Volume/Ganti Lagu), sementara perangkat pengontrol melakukan interpolasi lokal `positionSecs` tiap 500ms dan mengabaikan event `player://state-update` lokal selama `remoteTargetDeviceId` aktif.
+- **Modal Perangkat (`src/components/ConnectedDevicesModal.svelte`)**:
+  - Menampilkan bagian **Perangkat Akun Ini** (RMusic Connect: pilih perangkat remote atau tarik putar kembali ke "Perangkat Ini") dan **Speaker / Output Lokal**.
+
+### C. Core Audio Engine & Bug Fixes (`crates/core-player/src/`)
+- **Anti Double-Click Loop & Frozen Progress Bar (`player.rs`, `src-tauri/src/lib.rs`, `src/App.svelte`)**:
+  - Token `generation` dibawa sampai ke `AudioCommand::{Play, PlayProgressive, PlayLocal}` dan dicek sebelum & sesudah decode di audio thread; `if play_res.is_err()` di `play_track` dilewati jika request sudah digantikan (`!self.is_stale(generation)`).
+  - `QueryStatus` mengembalikan `(pos, is_playing, is_empty, active_track_id, active_duration_secs)` sehingga `poll_state()` tetap memajukan progress bar meski `current_stream` sempat kosong; command Tauri `stop` ditambahkan; idle ticker dipercepat dari `1000ms` → `250ms`.
+  - `App.svelte` memakai `playAbortController`, `isTogglingPlay`, guard double-click pada `selectTrack()`, dan filter event `player://state-update` lagu lama saat buffering.
+- **Audio Normalization & Kualitas Stream (`dsp.rs`, `extractor.rs`)**:
+  - Normalisasi diganti menjadi **stereo-linked RMS loudness leveler** (`TARGET_RMS = 0.28`, rentang gain `0.50x`–`2.4x`, attack `120ms` / release `800ms`, peak limiter di `0.92`, reset di `try_seek()`) agar suara tidak mendem/pumping.
+  - Kualitas `high` di `extractor.rs` memprioritaskan `itag 141` (256 kbps AAC) → `itag 140` (128 kbps AAC).
+
+### D. Pembaruan UI/UX Terbaru (Oleh Agent Lain, `12/3/2026 06:24–07:21`)
+- File yang diperbarui: `src/App.svelte`, `src/views/LibraryView.svelte`, `src/components/PlayerBar.svelte`, `src/components/MobileNowPlayingSheet.svelte`, `src/components/SettingsModal.svelte`.
+- Perubahan utama yang terlihat di kode:
+  - Tombol **Equalizer & DSP** dipindahkan ke dalam menu `More Options (...)` di `PlayerBar.svelte`.
+  - Tombol **Speaker & Output / Connect** dihapus dari bar utama `PlayerBar.svelte` & dock bawah `MobileNowPlayingSheet.svelte`, dan dipusatkan di `SettingsModal.svelte` (**Speaker & Output** → `onOpenConnectedDevices`) serta dari dalam `AudioFxModal`.
+  - Banner pill mengambang `"Memutar di <deviceName>"` di `App.svelte` tetap aktif di desktop & mobile saat mengontrol perangkat lain.
+
+### E. Kembalikan Tombol Perangkat (Cast) di PlayerBar + Fix SMTC Taskbar (Oleh Ade, `12/3/2026`)
+- **Tombol perangkat online (cast) dikembalikan ke PlayerBar** — user minta tombol connect ke perangkat online, tapi **speaker/output audio tetap hanya di Settings**.
+- Perubahan:
+  - `src/components/PlayerBar.svelte`: tambah prop `onOpenDevices?: () => void` + tombol ikon `devices` di kolom kanan (sebelum menu `More Options`). Tombol ini **cast-only**.
+  - `src/components/ConnectedDevicesModal.svelte`: tambah prop `showAudioOutput?: boolean` (default `true`). Section **Speaker / Output Lokal** dibungkus `{#if showAudioOutput}` sehingga dari PlayerBar bisa disembunyikan.
+  - `src/App.svelte`: state baru `connectedDevicesCastOnly`; tombol PlayerBar set `showConnectedDevicesModal = true` + `connectedDevicesCastOnly = true`. Modal menerima `showAudioOutput={!connectedDevicesCastOnly}`.
+  - Semua cara buka modal yang lain (pill "Memutar di X" mobile & desktop, `SettingsModal` → `onOpenConnectedDevices`, `AudioFxModal` → `onOpenDevices`) reset `connectedDevicesCastOnly = false` supaya **speaker selalu muncul** dari sana.
+- **Fix SMTC (media controls taskbar/lock-screen Windows)**:
+  - Akar masalah: log lama membuktikan session aktif (`set_metadata OK`, `set_playback is_playing=true`), tapi flyout volume tetap kosong karena `RMusic.exe` dijalankan dari folder tanpa installer → **proses tidak punya AppUserModelID**, dan Windows menolak menampilkan session SMTC dari app "tidak dikenal".
+  - Fix: `SetCurrentProcessExplicitAppUserModelID("com.rmusic.stream")` dipanggil di awal `rmusic_lib::run()` (`src-tauri/src/lib.rs`). Ini tanpa installer/shortcut.
+  - `src-tauri/Cargo.toml`: tambah `[target.'cfg(windows)'.dependencies] windows = { version = "0.44", features = ["Win32_UI_Shell"] }` (versi sama dengan souvlaki supaya reuse binary windows-0.44).
+  - Logging `[aumid] registered ...` / `[aumid] FAILED ...` di stderr — diverifikasi `registered com.rmusic.stream` saat proses jalan.
+  - Implementasi `media_controls.rs` sendiri sudah benar (souvlaki 0.8.3, `GetForWindow(hwnd)` top-level window). Logging debug di `media_controls.rs` (`set_metadata OK`, `set_playback ...`) dibiarkan sebagai diagnosa; bila bersih boleh dihapus.
+
+---
+
+## 3. Checklist Verifikasi Terakhir
+- `npm run test` (Vitest): **3 files, 16 tests passed** (`logic.test.ts`, `cloudSync.test.ts`, `rmusicConnect.test.ts`).
+- `npm run check` (`svelte-check`): **0 errors, 0 warnings**.
+- `npm run build` (`vite build`): **✓ built** (menghasilkan `dist/`).
+- `cargo test --manifest-path crates\core-player\Cargo.toml`: **37 passed, 0 failed**.
+- Windows SMTC: `testing\RMusic.exe` (build dev 3:35 PM) → stderr `[aumid] registered com.rmusic.stream`. Dibutuhkan cek visual: putar lagu, buka volume flyout (Win + Ctrl + V) → tile RMusic harus muncul.
+- Android `versionCode` saat ini: `6014` (`versionName = "0.6.0"`) di `src-tauri/gen/android/app/build.gradle.kts`.
+
+---
+
+## 4. Catatan Penting Untuk Agent Berikutnya
+1. **Jangan hapus CSP `wss://emflmyepccgjvbwcgdyj.supabase.co`** di `src-tauri/tauri.conf.json` — diperlukan oleh Supabase Realtime di Tauri WebView.
+2. **Jangan kirim `positionSecs` ke `updateConnectPresence()`** (Presence `channel.track()`); gunakan `broadcastPlaybackState()` yang ter-throttle minimal 4 detik untuk sinkronisasi detik pemutaran.
+3. **Jika mengembalikan tombol cepat RMusic Connect ke PlayerBar / MobileNowPlayingSheet**, gunakan `<Icon name="devices" />` (bukan `"laptop"`, karena `Icon.svelte` hanya mendukung `'devices'` dan `'smartphone'`).
+4. **Build Rilis**: Setiap mengubah UI/Rust sebelum rilis baru, naikkan `versionCode` di `src-tauri/gen/android/app/build.gradle.kts`, dan jalankan build Windows (`cargo build --release`) secara berurutan (tidak paralel) dengan Android (`npx tauri android build --apk --target aarch64`) karena Android menjalankan `npm run build` yang menimpa `dist/`.
+5. **Jika SMTC tetap kosong** setelah AUMID terpasang (sudah terverifikasi callback OK), langkah berikutnya: (a) pastikan window bukan minimize saat dicek, (b) uji dengan `cargo build --release` (package-ready), (c) pakai `ISystemMediaTransportControlsInterop` manual + `hwnd` window utama, bukan `GetForWindow` webview — setidaknya probe satu jalur itu sebelum menyalahkan souvlaki.

@@ -39,6 +39,7 @@
     onToggleNowPlayingDrawer?: () => void;
     onToggleLyricsDrawer: () => void;
     onToggleQueueDrawer: () => void;
+    onOpenDevices?: () => void;
     onOpenAudioFx?: () => void;
     onOpenSleepTimer?: () => void;
     isDspActive?: boolean;
@@ -73,6 +74,7 @@
     onToggleNowPlayingDrawer,
     onToggleLyricsDrawer,
     onToggleQueueDrawer,
+    onOpenDevices,
     onOpenAudioFx,
     onOpenSleepTimer,
     isDspActive = false,
@@ -342,7 +344,17 @@
       <Icon name="queue" size={15} />
     </button>
 
-    <!-- Connect/Output perangkat dipindah ke Settings ("Speaker & Output") -->
+    <!-- Device/Cast toggle → perangkat online (RMusic Connect) -->
+    {#if onOpenDevices}
+      <button
+        type="button"
+        onclick={onOpenDevices}
+        class="p-1.5 rounded-lg transition-all active:scale-90 text-zinc-400 hover:text-white hover:bg-white/[0.06]"
+        title="Perangkat"
+      >
+        <Icon name="devices" size={15} />
+      </button>
+    {/if}
 
     <!-- More Options Menu (Audio FX, Sleep Timer, Download, Full Screen) -->
     <div class="relative">

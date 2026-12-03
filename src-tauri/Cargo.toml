@@ -22,5 +22,8 @@ tokio = { version = "1.54.1", features = ["full"] }
 rfd = { version = "0.18.0", default-features = false, features = ["common-controls-v6"] }
 souvlaki = "0.8"
 
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.44", features = ["Win32_UI_Shell"] }
+
 [build-dependencies]
 tauri-build = { version = "2.7.4", features = [] }
