@@ -86,7 +86,7 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
   - `MobileNowPlayingSheet.svelte` (43.5KB → chunk 30.2KB/gzip 8.9)
   - `MobileBottomSheet.svelte` (13.1KB → chunk 11.0KB/gzip 3.5)
   - Render memakai `{#await loadX() then { default: XComp }}` — komponen hanya di-load saat pertama dibuka.
-- **Idle preload**: di `onMount`, `requestIdleCallback` (fallback `setTimeout` 1200ms) memicu keempat loader (RightDrawer/MobileSheets/ZenPlayer) agar first-open tetap instant walau lazy. `index.js` tetap 990KB/gzip 272KB — komponen tsb kini tidak lagi di dalamnya.
+- **JANGAN tambah idle-preload atas komponen lazy di `onMount`.** Pernah dicoba (`requestIdleCallback`/`setTimeout` 1200ms memuat keempat chunk saat startup) dan **membuat play lagu pertama molor** — parse ±80KB JS di main thread WebView menggigit saat user mulai interaksi. Di-rollback di `65e7c52`. Lazy murni (load saat dibuka) cukup; first-open hanya sekali dan ringan. `index.js` tetap 990KB/gzip 272KB (komponen tsb tidak lagi di dalamnya).
 - **Views tetap eager** (Home/Explore/Search/Library/Downloads/Artist/Collection): ganti tab harus instan, `{#await}` di router menciptakan flicker — keputusan sengaja.
 - **Verifikasi**: svelte-check 0 error/0 warning, vitest 16/16, `cargo test` core-player 37/37, `vite build` sukses (2.37s), binary `target\debug\src-tauri.exe` 29.7MB + `testing\RMusic.exe` jalan (PID 44296).
 
@@ -97,7 +97,7 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 - `npm run check` (`svelte-check`): **0 errors, 0 warnings**.
 - `npm run build` (`vite build`): **✓ built** (menghasilkan `dist/`); overlay berat kini chunk terpisah (RightDrawer, MobileNowPlayingSheet, MobileBottomSheet) + `index.js` 990KB/gzip 272KB.
 - Design token ramp: 0 sisa hex bracket di `src/**/*.svelte` (`bg-[#...]`/`text-[#...]` dll → token).
-- Perf startup: 2 dead import dibuang, 3 overlay lazy `memoizeLoader` + idle preload (`src/App.svelte`).
+- Perf startup: 2 dead import dibuang, 3 overlay lazy `memoizeLoader` (tanpa preload — lihat section G).
 - `cargo test --manifest-path crates\core-player\Cargo.toml`: **37 passed, 0 failed**.
 - Windows SMTC: `testing\RMusic.exe` (build dev 3:35 PM) → stderr `[aumid] registered com.rmusic.stream`. Dibutuhkan cek visual: putar lagu, buka volume flyout (Win + Ctrl + V) → tile RMusic harus muncul.
 - Android `versionCode` saat ini: `6014` (`versionName = "0.6.0"`) di `src-tauri/gen/android/app/build.gradle.kts`.
