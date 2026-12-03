@@ -389,7 +389,7 @@
           {:else}
             <div class="flex-1 overflow-y-auto no-scrollbar space-y-4 pr-1">
               {#if currentTrack}
-                <div class="p-3 rounded-xl bg-[#141416] ring-1 ring-inset ring-white/[0.08] space-y-2.5">
+                <div class="p-3 rounded-xl bg-panel ring-1 ring-inset ring-white/[0.08] space-y-2.5">
                   <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block">Now Playing</span>
                   <div class="flex items-center gap-3">
                     <div class="relative h-11 w-11 rounded-lg overflow-hidden bg-neutral-900 shrink-0 shadow-inner">

@@ -148,7 +148,7 @@
 {#if isOpen}
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fadeIn select-none">
     <div
-      class="w-full max-w-md bg-[#101012] border border-white/[0.08] rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+      class="w-full max-w-md bg-modal border border-white/[0.08] rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
     >
       <!-- Header -->
       <div class="p-4 sm:p-5 border-b border-white/[0.08] flex items-center justify-between">
@@ -175,7 +175,7 @@
       <div class="p-5 overflow-y-auto space-y-4 flex-1">
         {#if liveRoomCode}
           <!-- In-Room Active View -->
-          <div class="bg-[#141416] border border-white/[0.08] rounded-2xl p-5 text-center space-y-3">
+          <div class="bg-panel border border-white/[0.08] rounded-2xl p-5 text-center space-y-3">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.08] border border-white/[0.1] text-white text-xs font-medium">
               <span class="w-2 h-2 rounded-full bg-[#30d158] animate-pulse"></span>
               Active Room {isHost ? '(Host)' : '(Synced)'}
@@ -199,7 +199,7 @@
           </div>
 
           <!-- Room Status Card -->
-          <div class="bg-[#141416] border border-white/[0.06] rounded-2xl p-4 space-y-3">
+          <div class="bg-panel border border-white/[0.06] rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between text-xs text-zinc-400">
               <span>Playback Status</span>
               <span class="text-white font-medium flex items-center gap-1.5">
@@ -243,7 +243,7 @@
           </button>
         {:else}
           <!-- Tabs: Host or Join -->
-          <div class="flex rounded-full bg-[#141416] p-1 border border-white/[0.06]">
+          <div class="flex rounded-full bg-panel p-1 border border-white/[0.06]">
             <button
               type="button"
               onclick={() => (activeTab = 'host')}
@@ -268,12 +268,12 @@
               type="text"
               bind:value={userName}
               placeholder="e.g. Alex"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-[#141416] border border-white/[0.08] text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-white/30 transition-colors"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-panel border border-white/[0.08] text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-white/30 transition-colors"
             />
           </div>
 
           {#if activeTab === 'host'}
-            <div class="bg-[#141416] border border-white/[0.06] rounded-2xl p-4 text-xs text-zinc-400 space-y-2">
+            <div class="bg-panel border border-white/[0.06] rounded-2xl p-4 text-xs text-zinc-400 space-y-2">
               <div class="font-semibold text-white flex items-center gap-1.5">
                 <Icon name="sparkles" size={16} class="text-white" />
                 How Host Mode Works
@@ -305,7 +305,7 @@
                 type="text"
                 bind:value={inputRoomCode}
                 placeholder="e.g. RM-K7Q2M9"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-[#141416] border border-white/[0.08] text-white text-sm font-mono tracking-wider uppercase placeholder-zinc-500 focus:outline-none focus:border-white/30 transition-colors"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-panel border border-white/[0.08] text-white text-sm font-mono tracking-wider uppercase placeholder-zinc-500 focus:outline-none focus:border-white/30 transition-colors"
                 onkeydown={(e) => e.key === 'Enter' && handleJoinParty()}
               />
             </div>

@@ -248,7 +248,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
           onclick={onOpenCreatePlaylist}
           class="flex flex-col text-left group active:scale-[0.98] transition-transform"
         >
-          <div class="aspect-square w-full rounded-2xl bg-[#1a1a1c] hover:bg-[#232326] flex items-center justify-center text-white ring-1 ring-inset ring-white/[0.06] transition-colors">
+          <div class="aspect-square w-full rounded-2xl bg-panel2 hover:bg-panel2 flex items-center justify-center text-white ring-1 ring-inset ring-white/[0.06] transition-colors">
             <Icon name="plus" size={32} />
           </div>
           <span class="mt-2 text-[13px] font-semibold text-white truncate max-w-full">New playlist</span>
@@ -261,7 +261,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
           onclick={() => onOpenImport?.()}
           class="flex flex-col text-left group active:scale-[0.98] transition-transform"
         >
-          <div class="aspect-square w-full rounded-2xl bg-[#1a1a1c] hover:bg-[#232326] flex items-center justify-center text-white ring-1 ring-inset ring-white/[0.06] transition-colors">
+          <div class="aspect-square w-full rounded-2xl bg-panel2 hover:bg-panel2 flex items-center justify-center text-white ring-1 ring-inset ring-white/[0.06] transition-colors">
             <Icon name="spotify" size={32} class="text-white" />
           </div>
           <span class="mt-2 text-[13px] font-semibold text-white truncate max-w-full">Import Spotify</span>
@@ -277,7 +277,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelectLocalPlaylist(pl)}
             class="group flex flex-col cursor-pointer active:scale-[0.98] transition-transform select-none"
           >
-            <div class="aspect-square w-full rounded-2xl overflow-hidden bg-[#1a1a1c] shadow-[0_8px_24px_rgba(0,0,0,0.45)] ring-1 ring-inset ring-white/[0.08] relative">
+            <div class="aspect-square w-full rounded-2xl overflow-hidden bg-panel2 shadow-[0_8px_24px_rgba(0,0,0,0.45)] ring-1 ring-inset ring-white/[0.08] relative">
               {#if pl.tracks && pl.tracks.length >= 4}
                 <div class="grid grid-cols-2 grid-rows-2 w-full h-full">
                   {#each pl.tracks.slice(0, 4) as pt}
@@ -301,7 +301,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
 
     <!-- CLOUD ACCOUNT SIGN-IN SECTION (Compact Single-Row Card) -->
     {#if !isYtLoggedIn}
-      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#141416] ring-1 ring-inset ring-white/[0.07] px-4 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-panel ring-1 ring-inset ring-white/[0.07] px-4 py-3">
         <p class="text-xs text-zinc-400 leading-relaxed min-w-0">
           Masuk akun RMusic Cloud untuk menyinkronkan favorit, playlist, dan riwayat antara PC &amp; HP.
         </p>
@@ -357,7 +357,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
 
       {#if downloadedTracks.length === 0}
         <div class="flex flex-col items-center justify-center py-16 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-[#141416] border border-white/[0.08] flex items-center justify-center text-zinc-400">
+          <div class="w-12 h-12 rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-zinc-400">
             <Icon name="download" size={22} />
           </div>
           <div class="space-y-1">
@@ -453,7 +453,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
       </div>
 
       {#if selectedScanFolder}
-        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#141416] border border-white/[0.1] text-xs">
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-panel border border-white/[0.1] text-xs">
           <div class="flex items-center gap-2 min-w-0 text-zinc-200">
             <Icon name="folder" size={16} class="text-zinc-300 shrink-0" />
             <span class="truncate font-mono">{selectedScanFolder}</span>
@@ -502,7 +502,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
 
       {#if scannedLocalTracks.length === 0}
         <div class="flex flex-col items-center justify-center py-14 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-[#141416] border border-white/[0.08] flex items-center justify-center text-zinc-400">
+          <div class="w-12 h-12 rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-zinc-400">
             <Icon name="music" size={22} />
           </div>
           <div class="space-y-1">
@@ -575,7 +575,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
 
       {#if favoriteTracks.length === 0}
         <div class="flex flex-col items-center justify-center py-16 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-[#141416] border border-white/[0.08] flex items-center justify-center text-zinc-400">
+          <div class="w-12 h-12 rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-zinc-400">
             <Icon name="heart" size={22} />
           </div>
           <div class="space-y-1">
@@ -653,7 +653,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
         </div>
 
         <div class="flex-1 min-w-0 space-y-2">
-          <span class="text-[11px] uppercase font-semibold text-[#86868B] tracking-[0.14em]">Playlist</span>
+          <span class="text-[11px] uppercase font-semibold text-muted-fg tracking-[0.14em]">Playlist</span>
           {#if isEditingPlaylistName}
             <div class="flex items-center justify-center sm:justify-start gap-2 max-w-sm">
               <input
@@ -708,7 +708,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
               {/if}
             </div>
           {/if}
-          <div class="flex items-center justify-center sm:justify-start gap-2 text-xs text-[#86868B] font-medium tabular-nums">
+          <div class="flex items-center justify-center sm:justify-start gap-2 text-xs text-muted-fg font-medium tabular-nums">
             <span class="text-[#F5F5F7] font-semibold">Custom Playlist</span>
             <span>•</span>
             <span>{viewingLocalPlaylist.tracks.length} tracks</span>
@@ -830,7 +830,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
       <!-- Tracks List -->
       {#if viewingLocalPlaylist.tracks.length === 0}
         <div class="flex flex-col items-center justify-center py-14 text-center space-y-3 rounded-2xl bg-white/[0.02] ring-1 ring-inset ring-white/[0.05]">
-          <div class="w-11 h-11 rounded-2xl bg-[#141416] border border-white/[0.08] flex items-center justify-center text-zinc-400">
+          <div class="w-11 h-11 rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-zinc-400">
             <Icon name="music" size={20} />
           </div>
           <div class="space-y-1">

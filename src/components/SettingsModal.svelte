@@ -335,7 +335,7 @@
     }
   }}
 >
-  <div class="flex flex-col w-full sm:max-w-2xl md:max-w-4xl h-full sm:h-[88vh] md:h-[82vh] rounded-none sm:rounded-3xl bg-black sm:bg-[#101012]/96 sm:backdrop-blur-3xl border-none sm:ring-1 sm:ring-white/[0.1] shadow-2xl overflow-hidden text-white">
+  <div class="flex flex-col w-full sm:max-w-2xl md:max-w-4xl h-full sm:h-[88vh] md:h-[82vh] rounded-none sm:rounded-3xl bg-black sm:bg-modal/96 sm:backdrop-blur-3xl border-none sm:ring-1 sm:ring-white/[0.1] shadow-2xl overflow-hidden text-white">
     <!-- BITCHORD HEADER -->
     <div class="flex flex-col px-4 sm:px-6 pt-[calc(var(--safe-top,0px)+0.75rem)] pb-3 border-b border-white/[0.06] shrink-0 bg-black sm:bg-transparent gap-2">
       {#if mobileSubPage}
@@ -481,7 +481,7 @@
 
             <!-- GROUPED CARD 1 (Profile, Account & Listen Together) -->
             {#if matches(KW.account) || matches(KW.listen)}
-            <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
+            <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
               {#if matches(KW.account)}
               <div class="p-4 space-y-2.5">
                 <div class="flex items-center justify-between gap-3">
@@ -596,7 +596,7 @@
             </div>
 
             <!-- GROUPED CARD 2 (Audio Quality) -->
-            <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
+            <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
               {#if matches(KW.sources)}
               <button
                 type="button"
@@ -696,7 +696,7 @@
             </div>
 
             <!-- GROUPED CARD 3 -->
-            <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
+            <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
               {#if matches(KW.downloads)}
               <button
                 type="button"
@@ -852,7 +852,7 @@
             {/if}
 
             {#if searchQuery.trim() && !Object.values(KW).some((k) => matches(k))}
-              <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] p-6 text-center text-xs text-zinc-400">
+              <div class="rounded-2xl bg-panel sm:bg-white/[0.045] p-6 text-center text-xs text-zinc-400">
                 No settings match "{searchQuery.trim()}"
               </div>
             {/if}
@@ -984,7 +984,7 @@
             <!-- SUB-PAGE DETAILS (Deep Menus)                   -->
             <!-- ============================================== -->
             {#if mobileSubPage === 'sources'}
-              <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
+              <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
                 <div class="p-4 flex items-center justify-between">
                   <div>
                     <h4 class="font-semibold text-white text-sm">YouTube Music Master</h4>
@@ -1009,7 +1009,7 @@
               </div>
 
             {:else if mobileSubPage === 'wifi_quality' || mobileSubPage === 'mobile_quality'}
-              <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
+              <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
                 {#each [
                   { id: 'high', label: 'High Quality (256 kbps AAC/Opus)', desc: 'Highest YouTube Music streaming fidelity' },
                   { id: 'medium', label: 'Standard (128 kbps)', desc: 'Balanced bandwidth and clarity' },
@@ -1040,7 +1040,7 @@
               </div>
 
             {:else if mobileSubPage === 'downloads'}
-              <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
+              <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
                 <div class="p-4 space-y-2">
                   <div class="text-[11px] font-semibold text-zinc-400">Download Quality</div>
                   <div class="grid grid-cols-3 gap-2">
@@ -1082,7 +1082,7 @@
               </div>
 
             {:else if mobileSubPage === 'playback'}
-              <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
+              <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
                 <div class="p-4 space-y-2.5">
                   <div class="flex items-center justify-between">
                     <h4 class="text-sm font-semibold text-white">Crossfade</h4>
@@ -1128,7 +1128,7 @@
               </div>
 
             {:else if mobileSubPage === 'content'}
-              <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
+              <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
                 <div class="px-4 py-3 bg-white/[0.02]">
                   <p class="text-xs text-zinc-400">Choose your music region for home recommendations:</p>
                 </div>
@@ -1163,7 +1163,7 @@
               </div>
 
             {:else if mobileSubPage === 'appearance'}
-              <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
+              <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
                 <div class="p-4 flex items-center justify-between gap-3">
                   <div>
                     <h4 class="text-sm font-semibold text-white">Adaptive Artwork Tint</h4>
@@ -1225,7 +1225,7 @@
               </div>
 
             {:else if mobileSubPage === 'storage'}
-              <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
+              <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
                 {@render storageLocationSection()}
 
                 <div class="p-4 flex items-center justify-between">
@@ -1257,7 +1257,7 @@
               </div>
 
             {:else if mobileSubPage === 'backup'}
-              <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
+              <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
                 <div class="p-4 flex items-center justify-between">
                   <div>
                     <h4 class="text-sm font-semibold text-white">Export Library Backup</h4>
@@ -1287,7 +1287,7 @@
               </div>
 
             {:else if mobileSubPage === 'performance'}
-              <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
+              <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
                 <div class="p-4 space-y-2.5">
                   <div class="flex items-center justify-between">
                     <h4 class="text-sm font-semibold text-white">Max Disk Cache Limit (LRU)</h4>
@@ -1320,7 +1320,7 @@
 
             {:else}
               <!-- DEFAULT ABOUT / MISC -->
-              <div class="rounded-2xl bg-[#141416] sm:bg-white/[0.045] p-6 space-y-3 text-center">
+              <div class="rounded-2xl bg-panel sm:bg-white/[0.045] p-6 space-y-3 text-center">
                 <div class="h-14 w-14 rounded-2xl bg-black/60 ring-1 ring-inset ring-white/[0.1] flex items-center justify-center p-2 mx-auto shadow-md">
                   <img src="/logo.png" alt="RMusic" class="h-full w-full object-contain" />
                 </div>

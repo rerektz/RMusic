@@ -84,7 +84,7 @@
   onclick={onClose}
 >
   <div
-    class="flex flex-col w-full max-w-sm max-h-[85dvh] rounded-t-3xl sm:rounded-3xl bg-[#0C0C10] border border-white/10 shadow-2xl overflow-hidden text-white pb-[env(safe-area-inset-bottom,0px)] sm:pb-0 animate-sheet-up sm:animate-menu-open"
+    class="flex flex-col w-full max-w-sm max-h-[85dvh] rounded-t-3xl sm:rounded-3xl bg-obsidian border border-white/10 shadow-2xl overflow-hidden text-white pb-[env(safe-area-inset-bottom,0px)] sm:pb-0 animate-sheet-up sm:animate-menu-open"
     onclick={(e) => e.stopPropagation()}
   >
     <!-- Header -->
@@ -97,7 +97,7 @@
         </div>
         <div>
           <h2 class="font-bold text-sm text-[#F5F5F7]">RMusic Connect</h2>
-          <p class="text-[10px] text-[#86868B]">Pindah &amp; kontrol putar antar perangkat</p>
+          <p class="text-[10px] text-muted-fg">Pindah &amp; kontrol putar antar perangkat</p>
         </div>
       </div>
       <button
@@ -116,7 +116,7 @@
       <!-- SECTION 1: RMusic Connect (Supabase Realtime) -->
       <div class="space-y-2">
         <div class="px-1 flex items-center justify-between">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-[#86868B]">Perangkat Akun Ini</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-muted-fg">Perangkat Akun Ini</span>
           {#if isCloudLoggedIn}
             {#if connectStatus === 'connected'}
               <span class="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
@@ -141,7 +141,7 @@
         <button
           type="button"
           onclick={() => { onSelectLocalDevice?.(); onClose(); }}
-          class="w-full p-3 rounded-2xl flex items-center justify-between text-left transition-all border cursor-pointer {!remoteTargetDeviceId ? 'bg-emerald-500/10 border-emerald-400/35 text-white' : 'bg-[#141416] border-white/[0.06] text-zinc-300 hover:bg-white/[0.08]'}"
+          class="w-full p-3 rounded-2xl flex items-center justify-between text-left transition-all border cursor-pointer {!remoteTargetDeviceId ? 'bg-emerald-500/10 border-emerald-400/35 text-white' : 'bg-panel border-white/[0.06] text-zinc-300 hover:bg-white/[0.08]'}"
         >
           <div class="flex items-center gap-3 min-w-0 pr-2">
             <div class="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 {!remoteTargetDeviceId ? 'bg-emerald-500 text-black' : 'bg-white/10 text-zinc-300'}">
@@ -155,7 +155,7 @@
               <div class="font-bold text-xs truncate text-[#F5F5F7]">
                 {myDevice?.deviceName || 'Perangkat Ini'} (Perangkat Ini)
               </div>
-              <div class="text-[10px] mt-0.5 {!remoteTargetDeviceId ? 'text-emerald-300 font-medium' : 'text-[#86868B]'}">
+              <div class="text-[10px] mt-0.5 {!remoteTargetDeviceId ? 'text-emerald-300 font-medium' : 'text-muted-fg'}">
                 {!remoteTargetDeviceId ? 'Aktif memutar di sini' : 'Klik untuk pindah putar ke sini'}
               </div>
             </div>
@@ -181,7 +181,7 @@
             {/if}
           </div>
         {:else if otherDevices.length === 0}
-          <div class="p-3 rounded-2xl bg-white/[0.02] border border-white/[0.05] text-[11px] text-[#86868B] text-center">
+          <div class="p-3 rounded-2xl bg-white/[0.02] border border-white/[0.05] text-[11px] text-muted-fg text-center">
             Belum ada perangkat lain yang online di akun ini. Buka RMusic di HP atau PC lain dengan akun yang sama.
           </div>
         {:else}
@@ -190,7 +190,7 @@
             <button
               type="button"
               onclick={() => { onSelectRemoteDevice?.(dev); onClose(); }}
-              class="w-full p-3 rounded-2xl flex items-center justify-between text-left transition-all border cursor-pointer {isTarget ? 'bg-emerald-500/10 border-emerald-400/35 text-white' : 'bg-[#141416] border-white/[0.06] text-zinc-300 hover:bg-white/[0.08] hover:text-white'}"
+              class="w-full p-3 rounded-2xl flex items-center justify-between text-left transition-all border cursor-pointer {isTarget ? 'bg-emerald-500/10 border-emerald-400/35 text-white' : 'bg-panel border-white/[0.06] text-zinc-300 hover:bg-white/[0.08] hover:text-white'}"
             >
               <div class="flex items-center gap-3 min-w-0 pr-2">
                 <div class="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 {isTarget ? 'bg-emerald-500 text-black' : 'bg-white/10 text-zinc-300'}">
@@ -202,7 +202,7 @@
                 </div>
                 <div class="min-w-0 flex-1">
                   <div class="font-bold text-xs truncate text-[#F5F5F7]">{dev.deviceName}</div>
-                  <div class="text-[10px] truncate mt-0.5 {isTarget ? 'text-emerald-300 font-medium' : 'text-[#86868B]'}">
+                  <div class="text-[10px] truncate mt-0.5 {isTarget ? 'text-emerald-300 font-medium' : 'text-muted-fg'}">
                     {#if dev.trackTitle}
                       {dev.isPlaying ? 'Memutar' : 'Dijeda'}: {dev.trackTitle}
                     {:else}
@@ -222,7 +222,7 @@
       <!-- SECTION 2: Local Audio Output -->
       <div class="space-y-2 pt-2 border-t border-white/[0.06]">
         <div class="px-1">
-          <span class="text-[10px] font-bold uppercase tracking-wider text-[#86868B]">Speaker / Output Lokal</span>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-muted-fg">Speaker / Output Lokal</span>
         </div>
 
         {#if isLoading}
@@ -240,7 +240,7 @@
             <button
               type="button"
               onclick={() => selectDevice(dev)}
-              class="w-full p-3 rounded-2xl flex items-center justify-between text-left transition-all border cursor-pointer {isActive ? 'bg-white/[0.12] border-white/25 text-white' : 'bg-[#141416] border-white/[0.06] text-zinc-300 hover:bg-white/[0.08] hover:text-white'}"
+              class="w-full p-3 rounded-2xl flex items-center justify-between text-left transition-all border cursor-pointer {isActive ? 'bg-white/[0.12] border-white/25 text-white' : 'bg-panel border-white/[0.06] text-zinc-300 hover:bg-white/[0.08] hover:text-white'}"
             >
               <div class="flex items-center gap-3 min-w-0 pr-2">
                 <div class="h-8 w-8 rounded-xl flex items-center justify-center shrink-0 {isActive ? 'bg-white text-black shadow-lg' : 'bg-white/10 text-zinc-300'}">

@@ -85,7 +85,7 @@
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
-  class="fixed z-[70] min-w-[224px] rounded-2xl bg-[#101012]/96 backdrop-blur-2xl ring-1 ring-white/[0.12] p-1.5 shadow-2xl text-xs text-white/90 select-none animate-menu-open"
+  class="fixed z-[70] min-w-[224px] rounded-2xl popup-shell p-1.5 text-xs text-white/90 select-none animate-menu-open"
   style="left: {clampedX}px; top: {clampedY}px;"
   onclick={(e) => e.stopPropagation()}
 >
@@ -165,7 +165,7 @@
 
     {#if showPlaylistsSubmenu}
       <div
-        class="absolute {submenuOnLeft ? 'right-full mr-1.5' : 'left-full ml-1.5'} top-0 min-w-[200px] max-h-56 overflow-y-auto no-scrollbar rounded-2xl bg-[#101012]/96 backdrop-blur-2xl border border-white/10 p-1.5 shadow-2xl z-50 animate-in fade-in"
+        class="absolute {submenuOnLeft ? 'right-full mr-1.5' : 'left-full ml-1.5'} top-0 min-w-[200px] max-h-56 overflow-y-auto no-scrollbar rounded-2xl bg-modal/96 backdrop-blur-2xl border border-white/10 p-1.5 shadow-2xl z-50 animate-in fade-in"
       >
         <button
           type="button"

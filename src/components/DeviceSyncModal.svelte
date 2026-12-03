@@ -135,7 +135,7 @@
 
 {#if isOpen}
   <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-fade-in select-none">
-    <div class="w-full max-w-md rounded-3xl bg-[#101012] border border-white/[0.08] shadow-2xl overflow-hidden flex flex-col">
+    <div class="w-full max-w-md rounded-3xl bg-modal border border-white/[0.08] shadow-2xl overflow-hidden flex flex-col">
       <!-- Header -->
       <div class="p-5 pb-3 flex items-center justify-between border-b border-white/[0.08]">
         <div class="flex items-center gap-2.5">
@@ -206,7 +206,7 @@
                 {/if}
               </button>
             {:else}
-              <div class="p-6 rounded-2xl bg-[#141416] border border-white/[0.1] space-y-2">
+              <div class="p-6 rounded-2xl bg-panel border border-white/[0.1] space-y-2">
                 <span class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Enter This Code on Receiver:</span>
                 <div class="text-4xl font-mono font-black text-white tracking-widest">{broadcastCode}</div>
                 <p class="text-[11px] text-zinc-400 mt-2">{broadcastStatus}</p>
@@ -234,7 +234,7 @@
                 bind:value={inputCode}
                 maxlength="6"
                 placeholder="e.g. R7K2M9"
-                class="w-full text-center text-2xl font-mono font-bold tracking-widest py-3 px-4 rounded-2xl bg-[#141416] border border-white/[0.1] text-white placeholder-zinc-600 focus:outline-none focus:border-white/30"
+                class="w-full text-center text-2xl font-mono font-bold tracking-widest py-3 px-4 rounded-2xl bg-panel border border-white/[0.1] text-white placeholder-zinc-600 focus:outline-none focus:border-white/30"
               />
               {#if receiveStatus}
                 <p class="text-xs text-rose-400 font-medium">{receiveStatus}</p>
@@ -266,13 +266,13 @@
             <button
               type="button"
               onclick={exportToJsonFile}
-              class="w-full py-3 rounded-2xl bg-[#141416] hover:bg-white/[0.08] border border-white/[0.08] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+              class="w-full py-3 rounded-2xl bg-panel hover:bg-white/[0.08] border border-white/[0.08] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
             >
               <Icon name="download" size={16} />
               <span>Export Backup (.json)</span>
             </button>
 
-            <label class="w-full py-3 rounded-2xl bg-[#141416] hover:bg-white/[0.08] border border-dashed border-white/20 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer">
+            <label class="w-full py-3 rounded-2xl bg-panel hover:bg-white/[0.08] border border-dashed border-white/20 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer">
               <Icon name="folder" size={16} class="text-zinc-300" />
               <span>Import Backup File</span>
               <input type="file" accept=".json" onchange={handleFileImport} class="hidden" />

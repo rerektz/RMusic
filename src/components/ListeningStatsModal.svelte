@@ -72,7 +72,7 @@
   onclick={onClose}
 >
   <div
-    class="flex flex-col w-full max-w-lg max-h-[85vh] rounded-3xl bg-[#101012] border border-white/10 shadow-2xl overflow-hidden text-white animate-menu-open"
+    class="flex flex-col w-full max-w-lg max-h-[85vh] rounded-3xl bg-modal border border-white/10 shadow-2xl overflow-hidden text-white animate-menu-open"
     onclick={(e) => e.stopPropagation()}
   >
     <!-- Header -->
@@ -101,22 +101,22 @@
     <div class="flex-1 overflow-y-auto p-5 space-y-5 no-scrollbar">
       <!-- 4 Quick Stats Cards -->
       <div class="grid grid-cols-2 gap-3">
-        <div class="p-4 rounded-2xl bg-[#141416] border border-white/[0.06] space-y-1">
+        <div class="p-4 rounded-2xl bg-panel border border-white/[0.06] space-y-1">
           <div class="text-xs text-zinc-400">Total Plays</div>
           <div class="text-2xl font-black text-white tabular-nums">{totalLifetimePlays.toLocaleString()} <span class="text-xs text-zinc-400 font-normal">• {totalMinutes}m</span></div>
         </div>
 
-        <div class="p-4 rounded-2xl bg-[#141416] border border-white/[0.06] space-y-1">
+        <div class="p-4 rounded-2xl bg-panel border border-white/[0.06] space-y-1">
           <div class="text-xs text-zinc-400">Liked Songs</div>
           <div class="text-2xl font-black text-white">{likedTracks.length}</div>
         </div>
 
-        <div class="p-4 rounded-2xl bg-[#141416] border border-white/[0.06] space-y-1">
+        <div class="p-4 rounded-2xl bg-panel border border-white/[0.06] space-y-1">
           <div class="text-xs text-zinc-400">Playlists</div>
           <div class="text-2xl font-black text-white">{playlists.length}</div>
         </div>
 
-        <div class="p-4 rounded-2xl bg-[#141416] border border-white/[0.06] space-y-1">
+        <div class="p-4 rounded-2xl bg-panel border border-white/[0.06] space-y-1">
           <div class="text-xs text-zinc-400">Offline Downloads</div>
           <div class="text-2xl font-bold tabular-nums text-white">{downloadedCount}</div>
         </div>
@@ -127,24 +127,24 @@
         <div class="space-y-3">
           <h3 class="text-sm font-bold text-white">Stream Stats</h3>
           <div class="grid grid-cols-2 gap-3">
-            <div class="p-3 rounded-2xl bg-[#141416] border border-white/[0.06] space-y-0.5">
+            <div class="p-3 rounded-2xl bg-panel border border-white/[0.06] space-y-0.5">
               <div class="text-[10px] uppercase tracking-wide text-zinc-500">Codec</div>
               <div class="text-xs font-mono font-bold text-white break-all">{codecLabel}</div>
             </div>
-            <div class="p-3 rounded-2xl bg-[#141416] border border-white/[0.06] space-y-0.5">
+            <div class="p-3 rounded-2xl bg-panel border border-white/[0.06] space-y-0.5">
               <div class="text-[10px] uppercase tracking-wide text-zinc-500">Bitrate</div>
               <div class="text-xs font-mono font-bold text-white">{streamBitrateKbps} kbps</div>
             </div>
-            <div class="p-3 rounded-2xl bg-[#141416] border border-white/[0.06] space-y-0.5">
+            <div class="p-3 rounded-2xl bg-panel border border-white/[0.06] space-y-0.5">
               <div class="text-[10px] uppercase tracking-wide text-zinc-500">Container</div>
               <div class="text-xs font-mono font-bold text-white">{containerLabel}</div>
             </div>
-            <div class="p-3 rounded-2xl bg-[#141416] border border-white/[0.06] space-y-0.5">
+            <div class="p-3 rounded-2xl bg-panel border border-white/[0.06] space-y-0.5">
               <div class="text-[10px] uppercase tracking-wide text-zinc-500">Itag</div>
               <div class="text-xs font-mono font-bold text-white">{stream.itag}</div>
             </div>
             {#if streamSizeMb}
-            <div class="p-3 rounded-2xl bg-[#141416] border border-white/[0.06] space-y-0.5">
+            <div class="p-3 rounded-2xl bg-panel border border-white/[0.06] space-y-0.5">
               <div class="text-[10px] uppercase tracking-wide text-zinc-500">Size</div>
               <div class="text-xs font-mono font-bold text-white">{streamSizeMb} MB</div>
             </div>
@@ -165,7 +165,7 @@
               <button
                 type="button"
                 onclick={() => { onPlayTrack(t); onClose(); }}
-                class="flex w-full items-center gap-3 p-2 rounded-xl bg-[#141416] border border-white/[0.05] hover:bg-white/[0.08] transition-colors text-left"
+                class="flex w-full items-center gap-3 p-2 rounded-xl bg-panel border border-white/[0.05] hover:bg-white/[0.08] transition-colors text-left"
               >
                 <span class="w-5 text-center font-mono font-bold text-xs text-zinc-500 shrink-0 tabular-nums">#{i + 1}</span>
                 <img src={t.thumbnail_url || ''} alt="" class="h-9 w-9 rounded-lg object-cover bg-neutral-900 shrink-0" />
@@ -188,7 +188,7 @@
           </h3>
           <div class="space-y-2">
             {#each topArtists as a, i}
-              <div class="flex items-center justify-between p-3 rounded-xl bg-[#141416] border border-white/[0.06]">
+              <div class="flex items-center justify-between p-3 rounded-xl bg-panel border border-white/[0.06]">
                 <div class="flex items-center gap-3">
                   <span class="w-5 text-center font-mono font-bold text-xs text-zinc-500">#{i + 1}</span>
                   <span class="text-sm font-semibold text-white">{a.name}</span>
@@ -209,7 +209,7 @@
               <button
                 type="button"
                 onclick={() => { onPlayTrack(t); onClose(); }}
-                class="flex w-full items-center gap-3 p-2 rounded-xl bg-[#141416] hover:bg-white/[0.08] transition-colors text-left"
+                class="flex w-full items-center gap-3 p-2 rounded-xl bg-panel hover:bg-white/[0.08] transition-colors text-left"
               >
                 <img src={t.thumbnail_url || ''} alt="" class="h-10 w-10 rounded-lg object-cover bg-neutral-900 shrink-0" />
                 <div class="min-w-0 flex-1">

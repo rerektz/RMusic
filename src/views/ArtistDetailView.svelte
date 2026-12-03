@@ -33,7 +33,7 @@
 
 {#if !artistDetail}
   <div class="space-y-6" role="status" aria-live="polite" aria-label="Loading artist">
-    <div class="-mx-5 sm:-mx-7 lg:-mx-10 -mt-4 sm:-mt-6 h-[220px] sm:h-[280px] md:h-[320px] bg-[#141416] animate-pulse flex items-end p-6 sm:px-10">
+    <div class="-mx-5 sm:-mx-7 lg:-mx-10 -mt-4 sm:-mt-6 h-[220px] sm:h-[280px] md:h-[320px] bg-panel animate-pulse flex items-end p-6 sm:px-10">
       <div class="space-y-3 w-full max-w-md">
         <div class="h-3 w-20 rounded bg-white/[0.08]"></div>
         <div class="h-8 w-56 rounded bg-white/[0.1]"></div>
@@ -46,12 +46,12 @@
     <div class="space-y-2.5">
       {#each [0, 1, 2, 3, 4, 5] as _i}
         <div class="flex items-center gap-3 px-2 py-2 animate-pulse">
-          <div class="h-11 w-11 rounded-lg bg-[#141416] shrink-0"></div>
+          <div class="h-11 w-11 rounded-lg bg-panel shrink-0"></div>
           <div class="flex-1 space-y-2">
-            <div class="h-3.5 w-3/5 max-w-[240px] rounded bg-[#141416]"></div>
-            <div class="h-3 w-2/5 max-w-[140px] rounded bg-[#141416]"></div>
+            <div class="h-3.5 w-3/5 max-w-[240px] rounded bg-panel"></div>
+            <div class="h-3 w-2/5 max-w-[140px] rounded bg-panel"></div>
           </div>
-          <div class="h-3 w-9 rounded bg-[#141416] shrink-0"></div>
+          <div class="h-3 w-9 rounded bg-panel shrink-0"></div>
         </div>
       {/each}
     </div>

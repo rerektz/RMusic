@@ -10,6 +10,30 @@
 
 @theme {
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", Roboto, sans-serif;
+
+  /* Dark surface ramp — satu kosakata warna, ganti hex acak di komponen */
+  --color-abyss: #08080a;      /* app background */
+  --color-obsidian: #0c0c10;   /* bottom sheets / float pills */
+  --color-modal: #101012;      /* modal solid surface */
+  --color-panel: #141416;      /* card / skeleton / chip */
+  --color-panel2: #1a1a1d;     /* card hover */
+  --color-raise: #1c1c20;      /* popup / dropdown elevated */
+  --color-dock: #18181d;       /* sidebar tile / zen glass */
+  --color-muted-fg: #94a3b8;   /* secondary text (≥4.5:1 on surfaces) */
+  --color-cast: #22c55e;       /* device/cast active green */
+}
+
+/* Popup menu shell — dipakai popup PlayerBar, AppHeader, ContextMenu, dll.
+   Satu sumber elevasi: ring tipis + soft drop shadow + top highlight halus. */
+.popup-shell {
+  background: var(--color-raise);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.7),
+    0 4px 14px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
 @layer base {

@@ -44,14 +44,14 @@
   }: Props = $props();
 
   const moods = [
-    { key: 'energy', title: 'Energy', subtitle: 'Workout & hype', bg: 'bg-[#141416] bg-gradient-to-br from-emerald-500/[0.16] via-[#141416] to-[#101012]', icon: 'lightning' },
-    { key: 'relax', title: 'Relax', subtitle: 'Chill acoustic & lo-fi', bg: 'bg-[#141416] bg-gradient-to-br from-sky-500/[0.16] via-[#141416] to-[#101012]', icon: 'zen' },
-    { key: 'feel_good', title: 'Feel Good', subtitle: 'Happy upbeat pop', bg: 'bg-[#141416] bg-gradient-to-br from-amber-500/[0.16] via-[#141416] to-[#101012]', icon: 'smile' },
-    { key: 'focus', title: 'Focus', subtitle: 'Study & deep beats', bg: 'bg-[#141416] bg-gradient-to-br from-violet-500/[0.16] via-[#141416] to-[#101012]', icon: 'headphones' },
-    { key: 'romance', title: 'Romance', subtitle: 'Love songs & acoustic', bg: 'bg-[#141416] bg-gradient-to-br from-rose-500/[0.16] via-[#141416] to-[#101012]', icon: 'heart' },
-    { key: 'party', title: 'Party', subtitle: 'Club anthems & dance', bg: 'bg-[#141416] bg-gradient-to-br from-indigo-500/[0.16] via-[#141416] to-[#101012]', icon: 'party' },
-    { key: 'melancholy', title: 'Melancholy', subtitle: 'Moody & slow anthems', bg: 'bg-[#141416] bg-gradient-to-br from-teal-500/[0.16] via-[#141416] to-[#101012]', icon: 'rain' },
-    { key: 'sleep', title: 'Sleep', subtitle: 'Ambient & night lo-fi', bg: 'bg-[#141416] bg-gradient-to-br from-blue-500/[0.16] via-[#141416] to-[#101012]', icon: 'moon' }
+    { key: 'energy', title: 'Energy', subtitle: 'Workout & hype', bg: 'bg-panel bg-gradient-to-br from-emerald-500/[0.16] via-panel to-modal', icon: 'lightning' },
+    { key: 'relax', title: 'Relax', subtitle: 'Chill acoustic & lo-fi', bg: 'bg-panel bg-gradient-to-br from-sky-500/[0.16] via-panel to-modal', icon: 'zen' },
+    { key: 'feel_good', title: 'Feel Good', subtitle: 'Happy upbeat pop', bg: 'bg-panel bg-gradient-to-br from-amber-500/[0.16] via-panel to-modal', icon: 'smile' },
+    { key: 'focus', title: 'Focus', subtitle: 'Study & deep beats', bg: 'bg-panel bg-gradient-to-br from-violet-500/[0.16] via-panel to-modal', icon: 'headphones' },
+    { key: 'romance', title: 'Romance', subtitle: 'Love songs & acoustic', bg: 'bg-panel bg-gradient-to-br from-rose-500/[0.16] via-panel to-modal', icon: 'heart' },
+    { key: 'party', title: 'Party', subtitle: 'Club anthems & dance', bg: 'bg-panel bg-gradient-to-br from-indigo-500/[0.16] via-panel to-modal', icon: 'party' },
+    { key: 'melancholy', title: 'Melancholy', subtitle: 'Moody & slow anthems', bg: 'bg-panel bg-gradient-to-br from-teal-500/[0.16] via-panel to-modal', icon: 'rain' },
+    { key: 'sleep', title: 'Sleep', subtitle: 'Ambient & night lo-fi', bg: 'bg-panel bg-gradient-to-br from-blue-500/[0.16] via-panel to-modal', icon: 'moon' }
   ];
 
   let featuredCharts = $derived([
@@ -192,7 +192,7 @@
         <button
           type="button"
           onclick={() => onSelectBrowseCategory(chart)}
-          class="relative overflow-hidden rounded-2xl bg-[#141416] hover:bg-[#1c1c1f] p-4 text-left ring-1 ring-inset ring-white/[0.08] active:scale-[0.98] transition-all flex flex-col justify-between h-24 sm:h-28 group"
+          class="relative overflow-hidden rounded-2xl bg-panel hover:bg-[#1c1c1f] p-4 text-left ring-1 ring-inset ring-white/[0.08] active:scale-[0.98] transition-all flex flex-col justify-between h-24 sm:h-28 group"
         >
           <div class="flex items-center justify-between">
             <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Chart</span>
@@ -365,7 +365,7 @@
         <button
           type="button"
           onclick={() => onSelectBrowseCategory(g)}
-          class="h-20 rounded-2xl bg-[#141416] hover:bg-[#1c1c1f] p-4 flex items-center justify-between ring-1 ring-inset ring-white/[0.08] active:scale-[0.98] transition-all text-left group"
+          class="h-20 rounded-2xl bg-panel hover:bg-[#1c1c1f] p-4 flex items-center justify-between ring-1 ring-inset ring-white/[0.08] active:scale-[0.98] transition-all text-left group"
         >
           <span class="text-sm sm:text-base font-bold text-white tracking-tight">{g.title}</span>
           <Icon name="compass" size={18} class="text-zinc-500 group-hover:text-white group-hover:rotate-45 transition-all shrink-0" />

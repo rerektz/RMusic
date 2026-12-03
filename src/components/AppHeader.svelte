@@ -126,7 +126,7 @@
       <button
         type="button"
         onclick={onOpenSettings}
-        class="h-9 w-9 rounded-full overflow-hidden bg-[#161618] ring-1 ring-white/[0.12] flex items-center justify-center text-zinc-200 active:scale-95 transition-transform shrink-0"
+        class="h-9 w-9 rounded-full overflow-hidden bg-panel ring-1 ring-white/[0.12] flex items-center justify-center text-zinc-200 active:scale-95 transition-transform shrink-0"
         title={userDisplayName ? `${userDisplayName} • Settings` : 'Settings'}
       >
         {@render avatarContent(16)}
@@ -137,7 +137,7 @@
       <button
         type="button"
         onclick={onOpenSettings}
-        class="h-9 w-9 rounded-full overflow-hidden bg-[#161618] ring-1 ring-white/[0.12] flex items-center justify-center text-zinc-200 active:scale-95 transition-transform shrink-0"
+        class="h-9 w-9 rounded-full overflow-hidden bg-panel ring-1 ring-white/[0.12] flex items-center justify-center text-zinc-200 active:scale-95 transition-transform shrink-0"
         title={userDisplayName ? `${userDisplayName} • Settings` : 'Settings'}
       >
         {@render avatarContent(16)}
@@ -170,14 +170,14 @@
         <button
           type="button"
           onclick={onOpenSettings}
-          class="h-9 w-9 shrink-0 rounded-full overflow-hidden bg-[#161618] ring-1 ring-white/[0.12] flex items-center justify-center text-zinc-200 active:scale-95 transition-transform"
+          class="h-9 w-9 shrink-0 rounded-full overflow-hidden bg-panel ring-1 ring-white/[0.12] flex items-center justify-center text-zinc-200 active:scale-95 transition-transform"
           title={userDisplayName ? `${userDisplayName} • Settings` : 'Settings'}
         >
           {@render avatarContent(16)}
         </button>
 
         {#if suggestions.length > 0}
-          <div class="absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl border border-white/10 bg-[#141416] p-1.5 shadow-2xl max-h-64 overflow-y-auto">
+          <div class="absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl border border-white/10 bg-panel p-1.5 shadow-2xl max-h-64 overflow-y-auto">
             {#each suggestions as s}
               <button
                 type="button"
@@ -195,7 +195,7 @@
     {:else if activeNav === 'library'}
       <h1 class="{isScrolled ? 'text-[17px]' : 'text-[24px]'} leading-none font-bold text-white tracking-tight transition-all duration-200">Library</h1>
       <!-- BitChord Unified History + Avatar Capsule -->
-      <div class="rounded-full bg-[#161618] ring-1 ring-white/[0.12] p-1 flex items-center gap-1 shrink-0">
+      <div class="rounded-full bg-panel ring-1 ring-white/[0.12] p-1 flex items-center gap-1 shrink-0">
         <button
           type="button"
           onclick={onOpenStats}
@@ -219,7 +219,7 @@
           <button
             type="button"
             onclick={onGoBack}
-            class="h-9 w-9 rounded-full bg-[#161618] ring-1 ring-white/[0.1] flex items-center justify-center text-white active:scale-95 transition-transform"
+            class="h-9 w-9 rounded-full bg-panel ring-1 ring-white/[0.1] flex items-center justify-center text-white active:scale-95 transition-transform"
             title="Back"
           >
             <Icon name="chevron-left" size={18} />
@@ -235,7 +235,7 @@
         <button
           type="button"
           onclick={onGoBack}
-          class="h-9 w-9 rounded-full bg-[#161618] ring-1 ring-white/[0.1] flex items-center justify-center text-white active:scale-95 transition-transform"
+          class="h-9 w-9 rounded-full bg-panel ring-1 ring-white/[0.1] flex items-center justify-center text-white active:scale-95 transition-transform"
           title="Back"
         >
           <Icon name="chevron-left" size={18} />
@@ -246,7 +246,7 @@
         <button
           type="button"
           onclick={onOpenSettings}
-          class="h-9 w-9 rounded-full overflow-hidden bg-[#161618] ring-1 ring-white/[0.12] flex items-center justify-center text-zinc-200 active:scale-95 transition-transform shrink-0"
+          class="h-9 w-9 rounded-full overflow-hidden bg-panel ring-1 ring-white/[0.12] flex items-center justify-center text-zinc-200 active:scale-95 transition-transform shrink-0"
           title={userDisplayName ? `${userDisplayName} • Settings` : 'Settings'}
         >
           {@render avatarContent(16)}
@@ -257,7 +257,7 @@
 
   <!-- DESKTOP CENTER: Sleek Pill Search Bar -->
   <div class="hidden md:flex items-center justify-center flex-1 max-w-xl mx-auto min-w-0" data-tauri-drag-region="false">
-    <div class="relative w-full max-w-[480px] h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.09] focus-within:bg-[#16161a]/95 focus-within:ring-1 focus-within:ring-white/25 border border-white/[0.08] px-3.5 flex items-center gap-2 text-sm backdrop-blur-xl transition-all">
+    <div class="relative w-full max-w-[480px] h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.09] focus-within:bg-panel/95 focus-within:ring-1 focus-within:ring-white/25 border border-white/[0.08] px-3.5 flex items-center gap-2 text-sm backdrop-blur-xl transition-all">
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); onExecuteSearch(); }}
@@ -292,7 +292,7 @@
 
       <!-- Suggestions Popup -->
       {#if suggestions.length > 0}
-        <div class="absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl border border-white/10 bg-[#1c1c20]/95 p-1.5 shadow-2xl backdrop-blur-2xl">
+        <div class="absolute left-0 right-0 top-full mt-2 z-50 rounded-2xl popup-shell p-1.5">
           {#each suggestions as s}
             <button
               type="button"
@@ -330,7 +330,7 @@
           aria-label="Close profile menu"
         ></button>
 
-        <div class="absolute right-0 top-full mt-2 w-64 rounded-2xl border border-white/10 bg-[#1c1c20]/95 backdrop-blur-2xl p-2.5 shadow-2xl z-50 animate-fade-in select-none">
+        <div class="absolute right-0 top-full mt-2 w-64 rounded-2xl popup-shell p-2.5 z-50 animate-fade-in select-none">
           <!-- User / Cloud Status Card -->
           <div class="p-3 rounded-xl bg-white/[0.04] mb-2">
             <div class="flex items-center gap-3">

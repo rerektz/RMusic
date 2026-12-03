@@ -31,7 +31,7 @@
       aria-modal="true"
       aria-label={title}
       tabindex="-1"
-      class="w-full max-w-sm rounded-3xl border border-white/10 bg-[#101012] p-5 shadow-2xl"
+      class="w-full max-w-sm rounded-3xl border border-white/10 bg-modal p-5 shadow-2xl"
       onclick={(e) => e.stopPropagation()}
     >
       <h3 class="text-sm font-bold text-white">{title}</h3>

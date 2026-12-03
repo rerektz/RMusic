@@ -131,7 +131,7 @@
   {#if isLoading}
     <div class="flex flex-col items-center justify-center py-12 gap-3">
       <div class="w-7 h-7 border-2 border-[#FA2D48] border-t-transparent rounded-full animate-spin"></div>
-      <p class="text-xs text-[#86868B]">Memeriksa sesi RMusic Cloud...</p>
+      <p class="text-xs text-muted-fg">Memeriksa sesi RMusic Cloud...</p>
     </div>
   {:else if account.loggedIn}
     <div class="space-y-5">
@@ -153,15 +153,15 @@
       <div class="grid grid-cols-3 gap-2.5">
         <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.06] text-center">
           <p class="text-lg font-bold text-[#F5F5F7] tabular-nums">{likedCount}</p>
-          <p class="text-[11px] text-[#86868B] mt-0.5">Disukai</p>
+          <p class="text-[11px] text-muted-fg mt-0.5">Disukai</p>
         </div>
         <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.06] text-center">
           <p class="text-lg font-bold text-[#F5F5F7] tabular-nums">{playlistCount}</p>
-          <p class="text-[11px] text-[#86868B] mt-0.5">Playlist</p>
+          <p class="text-[11px] text-muted-fg mt-0.5">Playlist</p>
         </div>
         <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.06] text-center">
           <p class="text-lg font-bold text-[#F5F5F7] tabular-nums">{historyCount}</p>
-          <p class="text-[11px] text-[#86868B] mt-0.5">Riwayat</p>
+          <p class="text-[11px] text-muted-fg mt-0.5">Riwayat</p>
         </div>
       </div>
 
@@ -185,7 +185,7 @@
         </button>
       </div>
 
-      <p class="text-[11px] text-[#86868B] text-center leading-relaxed">
+      <p class="text-[11px] text-muted-fg text-center leading-relaxed">
         Lagu disukai, playlist, riwayat putar, preset EQ, dan sesi terakhir otomatis tersinkron ke semua perangkat dengan akun ini.
       </p>
     </div>
@@ -199,7 +199,7 @@
         <h2 class="text-2xl font-bold tracking-tight text-[#F5F5F7]">
           {authMode === 'login' ? 'Masuk ke RMusic' : 'Daftar ke RMusic'}
         </h2>
-        <p class="text-xs text-[#86868B] max-w-xs leading-relaxed">
+        <p class="text-xs text-muted-fg max-w-xs leading-relaxed">
           {authMode === 'login'
             ? 'Sinkronkan favorit, playlist, dan riwayat di semua perangkat.'
             : 'Buat akun cepat tanpa email untuk simpan musikmu di cloud.'}
@@ -221,7 +221,7 @@
               spellcheck={false}
               bind:value={username}
               placeholder="mis. budi atau keluarga"
-              class="w-full h-12 px-4 rounded-xl bg-[#121216] border border-white/[0.14] text-sm text-[#F5F5F7] placeholder-[#86868B]/60 focus:outline-none focus:border-white focus:ring-2 focus:ring-white/15 transition"
+              class="w-full h-12 px-4 rounded-xl bg-[#121216] border border-white/[0.14] text-sm text-[#F5F5F7] placeholder:text-muted-fg/60 focus:outline-none focus:border-white focus:ring-2 focus:ring-white/15 transition"
             />
           </div>
 
@@ -236,12 +236,12 @@
                 autocomplete={authMode === 'login' ? 'current-password' : 'new-password'}
                 bind:value={password}
                 placeholder="Minimal 6 karakter"
-                class="w-full h-12 px-4 pr-14 rounded-xl bg-[#121216] border border-white/[0.14] text-sm text-[#F5F5F7] placeholder-[#86868B]/60 focus:outline-none focus:border-white focus:ring-2 focus:ring-white/15 transition"
+                class="w-full h-12 px-4 pr-14 rounded-xl bg-[#121216] border border-white/[0.14] text-sm text-[#F5F5F7] placeholder:text-muted-fg/60 focus:outline-none focus:border-white focus:ring-2 focus:ring-white/15 transition"
               />
               <button
                 type="button"
                 onclick={() => (showPassword = !showPassword)}
-                class="absolute right-2 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[44px] flex items-center justify-center text-xs font-medium text-[#86868B] hover:text-[#F5F5F7] px-2 py-1 cursor-pointer transition"
+                class="absolute right-2 top-1/2 -translate-y-1/2 min-h-[36px] min-w-[44px] flex items-center justify-center text-xs font-medium text-muted-fg hover:text-[#F5F5F7] px-2 py-1 cursor-pointer transition"
                 aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
                 aria-pressed={showPassword}
               >
@@ -273,7 +273,7 @@
 
       <div class="border-t border-white/[0.08] pt-4 text-center">
         {#if authMode === 'login'}
-          <p class="text-xs text-[#86868B]">
+          <p class="text-xs text-muted-fg">
             Belum punya akun?
             <button
               type="button"
@@ -284,7 +284,7 @@
             </button>
           </p>
         {:else}
-          <p class="text-xs text-[#86868B]">
+          <p class="text-xs text-muted-fg">
             Sudah punya akun?
             <button
               type="button"
@@ -301,7 +301,7 @@
 {/snippet}
 
 {#if inline}
-  <div class="rounded-3xl bg-[#0C0C10]/90 border border-white/[0.08] p-5 sm:p-6">
+  <div class="rounded-3xl bg-obsidian border border-white/[0.08] p-5 sm:p-6">
     {@render modalBody()}
   </div>
 {:else}
@@ -318,7 +318,7 @@
       <button
         type="button"
         onclick={onClose}
-        class="absolute right-4 top-4 w-10 h-10 rounded-full flex items-center justify-center text-[#86868B] hover:text-white hover:bg-white/[0.08] transition cursor-pointer"
+        class="absolute right-4 top-4 w-10 h-10 rounded-full flex items-center justify-center text-muted-fg hover:text-white hover:bg-white/[0.08] transition cursor-pointer"
         aria-label="Tutup"
       >
         <Icon name="x" size={16} />

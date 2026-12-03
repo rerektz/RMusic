@@ -293,7 +293,7 @@
         <!-- Floating Timestamp Tooltip Pill -->
         {#if isHoveringSeek && durationSecs > 0}
           <div
-            class="absolute -top-7 -translate-x-1/2 px-2 py-0.5 rounded-md bg-[#18181e] border border-white/20 text-[10px] font-mono text-white shadow-xl pointer-events-none z-30"
+            class="absolute -top-7 -translate-x-1/2 px-2 py-0.5 rounded-md bg-dock border border-white/20 text-[10px] font-mono text-white shadow-xl pointer-events-none z-30"
             style="left: {seekHoverPct * 100}%;"
           >
             {formatTime(seekHoverPct * durationSecs)}
@@ -380,25 +380,26 @@
         ></button>
 
         <div
-          class="absolute right-0 bottom-full mb-3 w-72 rounded-2xl bg-[#1c1c20]/95 backdrop-blur-2xl ring-1 ring-white/[0.1] p-1.5 shadow-2xl z-50 animate-menu-open"
+          class="absolute right-0 bottom-full mb-3 w-72 max-h-[min(420px,70vh)] overflow-y-auto no-scrollbar rounded-2xl popup-shell p-1.5 z-50 animate-menu-open"
         >
-          <div class="flex items-center justify-between px-3 pb-1.5 pt-1">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#86868B]">Perangkat</span>
+          <div class="flex items-center justify-between px-3 pb-2 pt-1.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">Perangkat</span>
             {#if isCloudLoggedIn && connectStatus === 'connected'}
-              <span class="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="text-[10px] text-cast font-medium flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-cast animate-pulse"></span>
                 Realtime Aktif
               </span>
             {/if}
           </div>
+          <div class="h-px bg-white/[0.06] mx-1 mb-1"></div>
 
           <button
             type="button"
             onclick={() => { showDevicesMenu = false; onSelectLocalDevice?.(); }}
-            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors {!remoteTargetDeviceId ? 'bg-emerald-500/10 text-emerald-300' : 'text-zinc-200 hover:text-white hover:bg-white/[0.08]'}"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer {!remoteTargetDeviceId ? 'bg-emerald-500/10 text-emerald-300' : 'text-zinc-200 hover:text-white hover:bg-white/[0.08]'}"
           >
             <Icon name={myDevice?.deviceType === 'mobile' ? 'smartphone' : 'devices'} size={14} class={!remoteTargetDeviceId ? 'text-emerald-300' : 'text-zinc-400'} />
-            <span class="flex-1 truncate">{myDevice?.deviceName || 'Perangkat Ini'} (Perangkat Ini)</span>
+            <span class="flex-1 truncate">{myDevice?.deviceName || 'Perangkat Ini'}</span>
             {#if !remoteTargetDeviceId}
               <Icon name="check" size={13} class="text-emerald-400 shrink-0" />
             {/if}
@@ -466,7 +467,7 @@
           aria-label="Close options menu"
         ></button>
 
-        <div class="absolute right-0 bottom-full mb-3 w-56 rounded-2xl bg-[#1c1c20]/95 backdrop-blur-2xl ring-1 ring-white/[0.1] p-1.5 shadow-2xl z-50 animate-menu-open">
+        <div class="absolute right-0 bottom-full mb-3 w-56 rounded-2xl popup-shell p-1.5 z-50 animate-menu-open">
           {#if onOpenAudioFx}
             <button
               type="button"

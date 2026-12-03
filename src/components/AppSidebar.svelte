@@ -264,7 +264,7 @@
           title="{pl.name} • {pl.tracks?.length || 0} songs"
         >
           <div class="flex items-center {isCollapsed ? 'justify-center' : 'gap-3 min-w-0 flex-1'}">
-            <div class="w-11 h-11 rounded-lg overflow-hidden shrink-0 ring-1 ring-inset ring-white/[0.08] flex items-center justify-center bg-[#18181d] transition-transform group-hover:scale-[1.03]">
+            <div class="w-11 h-11 rounded-lg overflow-hidden shrink-0 ring-1 ring-inset ring-white/[0.08] flex items-center justify-center bg-dock transition-transform group-hover:scale-[1.03]">
               {#if pl.tracks && pl.tracks.length >= 4}
                 <div class="grid grid-cols-2 grid-rows-2 w-full h-full">
                   {#each pl.tracks.slice(0, 4) as pt}

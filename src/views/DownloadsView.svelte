@@ -44,7 +44,7 @@
 
 <div class="space-y-5 max-w-4xl mx-auto pb-4">
   <!-- Top Header & Master Control Card -->
-  <div class="p-4 sm:p-5 rounded-2xl bg-[#141416] sm:bg-white/[0.045] ring-1 ring-inset ring-white/[0.07] space-y-3.5">
+  <div class="p-4 sm:p-5 rounded-2xl bg-panel sm:bg-white/[0.045] ring-1 ring-inset ring-white/[0.07] space-y-3.5">
     <div class="flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
         <div class="w-10 h-10 rounded-xl bg-white/[0.08] text-white flex items-center justify-center shrink-0">
@@ -95,7 +95,7 @@
 
   <!-- Active Download Queue -->
   {#if activeDownloads.length > 0}
-    <div class="p-4 rounded-2xl bg-[#141416] border border-white/[0.12] space-y-3">
+    <div class="p-4 rounded-2xl bg-panel border border-white/[0.12] space-y-3">
       <div class="flex items-center justify-between">
         <span class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
           <span class="h-2 w-2 rounded-full bg-white animate-pulse"></span>
@@ -153,7 +153,7 @@
           { id: 'active', label: `Downloading (${activeDownloads.length})` },
           { id: 'saved', label: `Saved (${downloadedTracks.length})` }
         ] as filter}
-          <button type="button" role="tab" aria-selected={downloadFilter === filter.id} onclick={() => (downloadFilter = filter.id as typeof downloadFilter)} class="shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold {downloadFilter === filter.id ? 'bg-white text-black' : 'bg-[#161618] ring-1 ring-white/[0.07] text-zinc-300 hover:text-white'}">{filter.label}</button>
+          <button type="button" role="tab" aria-selected={downloadFilter === filter.id} onclick={() => (downloadFilter = filter.id as typeof downloadFilter)} class="shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold {downloadFilter === filter.id ? 'bg-white text-black' : 'bg-panel ring-1 ring-white/[0.07] text-zinc-300 hover:text-white'}">{filter.label}</button>
         {/each}
       </div>
 
@@ -171,7 +171,7 @@
           <button
             type="button"
             onclick={() => onPlayOffline(true)}
-            class="flex items-center justify-center gap-1.5 rounded-full bg-[#1a1a1c] hover:bg-[#232326] ring-1 ring-white/[0.08] px-3 py-1.5 text-xs font-semibold text-white transition-all active:scale-95"
+            class="flex items-center justify-center gap-1.5 rounded-full bg-panel2 hover:bg-panel2 ring-1 ring-white/[0.08] px-3 py-1.5 text-xs font-semibold text-white transition-all active:scale-95"
           >
             <Icon name="shuffle" size={14} />
             <span>Shuffle</span>
@@ -187,7 +187,7 @@
       {/if}
     {:else if downloadedTracks.length === 0}
       <div class="py-16 text-center space-y-3">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-[#141416] border border-white/[0.08] flex items-center justify-center text-zinc-400">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-zinc-400">
           <Icon name="download" size={22} />
         </div>
         <div class="space-y-1">

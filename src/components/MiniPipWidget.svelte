@@ -42,7 +42,7 @@
     {#if currentTrack?.thumbnail_url}
       <img src={currentTrack.thumbnail_url} alt="" class="absolute inset-0 w-full h-full object-cover" />
     {:else}
-      <div class="absolute inset-0 bg-[#141416] flex items-center justify-center text-white/20">
+      <div class="absolute inset-0 bg-panel flex items-center justify-center text-white/20">
         <Icon name="music" size={32} />
       </div>
     {/if}

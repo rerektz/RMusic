@@ -205,7 +205,7 @@
   <div class="overflow-y-auto no-scrollbar py-2 space-y-1 flex-1 min-h-0">
     <!-- Nested Playlist Picker -->
     {#if showPlaylistsPicker}
-      <div class="p-3 bg-[#141416] border border-white/10 rounded-2xl mb-2 space-y-1.5 animate-in fade-in duration-150">
+      <div class="p-3 bg-panel border border-white/10 rounded-2xl mb-2 space-y-1.5 animate-in fade-in duration-150">
         <div class="text-xs font-bold text-white/70 px-2 py-1">Choose Playlist:</div>
         <button
           type="button"
@@ -301,7 +301,7 @@
     </button>
 
     {#if showSleepTimerPicker && onSetSleepTimer}
-      <div class="grid grid-cols-4 gap-2 px-3 py-2 bg-[#141416] border border-white/10 rounded-2xl mb-1">
+      <div class="grid grid-cols-4 gap-2 px-3 py-2 bg-panel border border-white/10 rounded-2xl mb-1">
         {#each [15, 30, 45, 60] as min}
           <button
             type="button"

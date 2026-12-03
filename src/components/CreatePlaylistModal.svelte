@@ -43,7 +43,7 @@
     tabindex="-1"
   >
     <div
-      class="w-full max-w-sm rounded-3xl border border-white/10 bg-[#101012] p-6 shadow-2xl space-y-4 animate-menu-open"
+      class="w-full max-w-sm rounded-3xl border border-white/10 bg-modal p-6 shadow-2xl space-y-4 animate-menu-open"
       onclick={(e) => e.stopPropagation()}
     >
       <div class="flex items-center justify-between">
@@ -67,7 +67,7 @@
       />
 
       {#if isYtLoggedIn}
-        <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#141416] border border-white/[0.08] text-xs text-zinc-300">
+        <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-panel border border-white/[0.08] text-xs text-zinc-300">
           <Icon name="user" size={14} class="text-[#FA2D48] shrink-0" />
           <span>Otomatis tersinkron ke RMusic Cloud</span>
         </div>

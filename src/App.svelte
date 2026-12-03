@@ -3781,7 +3781,7 @@
           onclick={() => {
             showConnectedDevicesModal = true;
           }}
-          class="md:hidden fixed right-3 z-30 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0C0C10]/95 backdrop-blur-xl border border-emerald-400/35 text-emerald-300 text-[11px] font-semibold shadow-lg cursor-pointer"
+          class="md:hidden fixed right-3 z-30 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-obsidian/95 backdrop-blur-xl border border-emerald-400/35 text-emerald-300 text-[11px] font-semibold shadow-lg cursor-pointer"
           style="bottom: calc({currentTrack ? '128px' : '70px'} + max(8px, var(--safe-bottom, env(safe-area-inset-bottom, 0px))));"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -3833,7 +3833,7 @@
           onclick={() => {
             showConnectedDevicesModal = true;
           }}
-          class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0C0C10]/95 backdrop-blur-xl border border-emerald-400/35 text-emerald-300 text-[11px] font-semibold hover:bg-emerald-500/20 transition shadow-xl cursor-pointer"
+          class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-obsidian/95 backdrop-blur-xl border border-emerald-400/35 text-emerald-300 text-[11px] font-semibold hover:bg-emerald-500/20 transition shadow-xl cursor-pointer"
         >
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
           <span>Memutar di {activeRemoteDevice.deviceName}</span>
@@ -3956,7 +3956,7 @@
   <!-- CREATE PLAYLIST DIALOG (Reliable & Intuitive) -->
   {#if showCreatePlaylistModal}
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in">
-      <div class="w-full max-w-sm rounded-3xl border border-white/[0.08] bg-[#101012] p-6 shadow-2xl space-y-4">
+      <div class="w-full max-w-sm rounded-3xl border border-white/[0.08] bg-modal p-6 shadow-2xl space-y-4">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold text-white flex items-center gap-2">
             <svg class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -4000,7 +4000,7 @@
   <!-- ADD TO PLAYLIST PICKER MODAL -->
   {#if showAddToPlaylistModal && selectedTrackForModal}
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in">
-      <div class="w-full max-w-sm rounded-3xl border border-white/[0.08] bg-[#101012] p-6 shadow-2xl space-y-4">
+      <div class="w-full max-w-sm rounded-3xl border border-white/[0.08] bg-modal p-6 shadow-2xl space-y-4">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold text-white">Add to Playlist</h3>
           <button type="button" onclick={() => (showAddToPlaylistModal = false)} class="text-white/40 hover:text-white text-xs">✕</button>
@@ -4413,7 +4413,7 @@
       onclick={(e) => { if (e.target === e.currentTarget) showShortcutsModal = false; }}
       onkeydown={(e) => { if (e.key === 'Escape') showShortcutsModal = false; }}
     >
-      <div class="w-full max-w-sm rounded-2xl bg-[#18181d]/92 backdrop-blur-3xl ring-1 ring-white/[0.12] p-5 shadow-2xl space-y-4 animate-menu-open">
+      <div class="w-full max-w-sm rounded-2xl bg-dock/92 backdrop-blur-3xl ring-1 ring-white/[0.12] p-5 shadow-2xl space-y-4 animate-menu-open">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-bold text-white tracking-tight">Keyboard Shortcuts</h3>
           <button

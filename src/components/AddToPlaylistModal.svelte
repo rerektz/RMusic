@@ -47,7 +47,7 @@
     tabindex="-1"
   >
     <div
-      class="w-full max-w-sm rounded-3xl border border-white/10 bg-[#101012] p-6 shadow-2xl space-y-4 animate-menu-open"
+      class="w-full max-w-sm rounded-3xl border border-white/10 bg-modal p-6 shadow-2xl space-y-4 animate-menu-open"
       onclick={(e) => e.stopPropagation()}
     >
       <div class="flex items-center justify-between">

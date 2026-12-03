@@ -138,7 +138,7 @@
     onkeydown={handleKey}
     tabindex="-1"
   >
-    <div class="w-full max-w-lg rounded-2xl bg-[#101012]/96 backdrop-blur-3xl ring-1 ring-white/[0.12] shadow-[0_24px_70px_rgba(0,0,0,0.75)] overflow-hidden animate-menu-open">
+    <div class="w-full max-w-lg rounded-2xl bg-modal/96 backdrop-blur-3xl ring-1 ring-white/[0.12] shadow-[0_24px_70px_rgba(0,0,0,0.75)] overflow-hidden animate-menu-open">
       <div class="flex items-center gap-3 px-4 py-3 border-b border-white/[0.06]">
         <Icon name="search" size={16} class="text-zinc-400 shrink-0" />
         <input

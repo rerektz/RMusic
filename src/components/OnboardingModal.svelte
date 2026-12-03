@@ -44,7 +44,7 @@
 
   <div class="relative z-10 w-full max-w-sm space-y-7">
     <div class="flex flex-col items-center text-center space-y-4">
-      <div class="w-12 h-12 rounded-2xl bg-[#141416] border border-white/[0.1] p-2.5 flex items-center justify-center shadow-2xl">
+      <div class="w-12 h-12 rounded-2xl bg-panel border border-white/[0.1] p-2.5 flex items-center justify-center shadow-2xl">
         <img src="/logo.png" alt="RMusic" class="w-full h-full object-contain" />
       </div>
 
@@ -75,7 +75,7 @@
     </div>
 
     {#if step === 1}
-      <div class="rounded-3xl bg-[#101012] border border-white/[0.08] p-5 space-y-4 shadow-2xl">
+      <div class="rounded-3xl bg-modal border border-white/[0.08] p-5 space-y-4 shadow-2xl">
         <div class="space-y-2">
           <label for="onboarding-name" class="block text-xs font-medium text-zinc-400">
             What should we call you?
@@ -87,7 +87,7 @@
             maxlength={32}
             placeholder="Your name (optional)"
             onkeydown={(e) => e.key === 'Enter' && goNext()}
-            class="w-full h-11 px-4 rounded-2xl bg-[#141416] border border-white/[0.08] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/30 transition-colors"
+            class="w-full h-11 px-4 rounded-2xl bg-panel border border-white/[0.08] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/30 transition-colors"
           />
         </div>
 
@@ -100,7 +100,7 @@
         </button>
       </div>
     {:else}
-      <div class="rounded-3xl bg-[#101012] border border-white/[0.08] p-5 space-y-3 shadow-2xl">
+      <div class="rounded-3xl bg-modal border border-white/[0.08] p-5 space-y-3 shadow-2xl">
         <button
           type="button"
           onclick={() => finish(true)}
@@ -112,7 +112,7 @@
         <button
           type="button"
           onclick={() => finish(false)}
-          class="w-full py-3 px-4 rounded-full bg-[#141416] hover:bg-white/[0.08] border border-white/[0.08] text-zinc-300 hover:text-white font-semibold text-xs transition-all cursor-pointer"
+          class="w-full py-3 px-4 rounded-full bg-panel hover:bg-white/[0.08] border border-white/[0.08] text-zinc-300 hover:text-white font-semibold text-xs transition-all cursor-pointer"
         >
           Lewati dulu
         </button>

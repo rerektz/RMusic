@@ -77,26 +77,26 @@ import { shuffleFisherYates } from '../utils/shuffle';
 {#if !collectionDetail}
   <div class="space-y-6 pt-2" role="status" aria-live="polite" aria-label="Loading album">
     <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5 pb-2 animate-pulse">
-      <div class="w-40 h-40 sm:w-48 sm:h-48 rounded-2xl bg-[#141416] shrink-0"></div>
+      <div class="w-40 h-40 sm:w-48 sm:h-48 rounded-2xl bg-panel shrink-0"></div>
       <div class="flex-1 flex flex-col items-center sm:items-start space-y-3 w-full">
-        <div class="h-6 w-52 rounded bg-[#141416]"></div>
-        <div class="h-4 w-36 rounded bg-[#141416]"></div>
+        <div class="h-6 w-52 rounded bg-panel"></div>
+        <div class="h-4 w-36 rounded bg-panel"></div>
         <div class="flex gap-2.5 pt-2">
-          <div class="h-10 w-28 rounded-full bg-[#141416]"></div>
-          <div class="h-10 w-10 rounded-full bg-[#141416]"></div>
+          <div class="h-10 w-28 rounded-full bg-panel"></div>
+          <div class="h-10 w-10 rounded-full bg-panel"></div>
         </div>
       </div>
     </div>
     <div class="space-y-2.5">
       {#each [0, 1, 2, 3, 4, 5] as _i}
         <div class="flex items-center gap-3 px-2 py-2 animate-pulse">
-          <div class="h-4 w-5 rounded bg-[#141416] shrink-0"></div>
-          <div class="h-11 w-11 rounded-lg bg-[#141416] shrink-0"></div>
+          <div class="h-4 w-5 rounded bg-panel shrink-0"></div>
+          <div class="h-11 w-11 rounded-lg bg-panel shrink-0"></div>
           <div class="flex-1 space-y-2">
-            <div class="h-3.5 w-3/5 max-w-[230px] rounded bg-[#141416]"></div>
-            <div class="h-3 w-2/5 max-w-[140px] rounded bg-[#141416]"></div>
+            <div class="h-3.5 w-3/5 max-w-[230px] rounded bg-panel"></div>
+            <div class="h-3 w-2/5 max-w-[140px] rounded bg-panel"></div>
           </div>
-          <div class="h-3 w-9 rounded bg-[#141416] shrink-0"></div>
+          <div class="h-3 w-9 rounded bg-panel shrink-0"></div>
         </div>
       {/each}
     </div>

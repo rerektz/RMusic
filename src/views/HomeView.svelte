@@ -94,56 +94,56 @@
       key: 'energy',
       title: 'Energy',
       subtitle: 'Workout & hype',
-      bg: 'bg-[#141416] bg-gradient-to-br from-emerald-500/[0.16] via-[#141416] to-[#101012]',
+      bg: 'bg-panel bg-gradient-to-br from-emerald-500/[0.16] via-panel to-modal',
       icon: 'lightning'
     },
     {
       key: 'relax',
       title: 'Relax',
       subtitle: 'Chill acoustic & lo-fi',
-      bg: 'bg-[#141416] bg-gradient-to-br from-sky-500/[0.16] via-[#141416] to-[#101012]',
+      bg: 'bg-panel bg-gradient-to-br from-sky-500/[0.16] via-panel to-modal',
       icon: 'zen'
     },
     {
       key: 'feel_good',
       title: 'Feel Good',
       subtitle: 'Happy upbeat pop',
-      bg: 'bg-[#141416] bg-gradient-to-br from-amber-500/[0.16] via-[#141416] to-[#101012]',
+      bg: 'bg-panel bg-gradient-to-br from-amber-500/[0.16] via-panel to-modal',
       icon: 'smile'
     },
     {
       key: 'focus',
       title: 'Focus',
       subtitle: 'Study & deep beats',
-      bg: 'bg-[#141416] bg-gradient-to-br from-violet-500/[0.16] via-[#141416] to-[#101012]',
+      bg: 'bg-panel bg-gradient-to-br from-violet-500/[0.16] via-panel to-modal',
       icon: 'headphones'
     },
     {
       key: 'romance',
       title: 'Romance',
       subtitle: 'Love songs & acoustic',
-      bg: 'bg-[#141416] bg-gradient-to-br from-rose-500/[0.16] via-[#141416] to-[#101012]',
+      bg: 'bg-panel bg-gradient-to-br from-rose-500/[0.16] via-panel to-modal',
       icon: 'heart'
     },
     {
       key: 'party',
       title: 'Party',
       subtitle: 'Club anthems & dance',
-      bg: 'bg-[#141416] bg-gradient-to-br from-indigo-500/[0.16] via-[#141416] to-[#101012]',
+      bg: 'bg-panel bg-gradient-to-br from-indigo-500/[0.16] via-panel to-modal',
       icon: 'party'
     },
     {
       key: 'melancholy',
       title: 'Melancholy',
       subtitle: 'Moody & slow anthems',
-      bg: 'bg-[#141416] bg-gradient-to-br from-teal-500/[0.16] via-[#141416] to-[#101012]',
+      bg: 'bg-panel bg-gradient-to-br from-teal-500/[0.16] via-panel to-modal',
       icon: 'rain'
     },
     {
       key: 'sleep',
       title: 'Sleep',
       subtitle: 'Ambient & night lo-fi',
-      bg: 'bg-[#141416] bg-gradient-to-br from-blue-500/[0.16] via-[#141416] to-[#101012]',
+      bg: 'bg-panel bg-gradient-to-br from-blue-500/[0.16] via-panel to-modal',
       icon: 'moon'
     }
   ];
@@ -229,7 +229,7 @@
             tabindex="0"
             onclick={() => onPlaySingle(track, topPickTracks)}
             onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onPlaySingle(track, topPickTracks)}
-            class="group h-[60px] rounded-xl {isThisPlaying ? 'bg-white/[0.13]' : 'bg-[#141416] hover:bg-[#1c1c1f]'} flex items-center justify-between p-1.5 pr-3 transition-[background-color,transform] duration-150 cursor-pointer active:scale-[0.98] overflow-hidden"
+            class="group h-[60px] rounded-xl {isThisPlaying ? 'bg-white/[0.13]' : 'bg-panel hover:bg-[#1c1c1f]'} flex items-center justify-between p-1.5 pr-3 transition-[background-color,transform] duration-150 cursor-pointer active:scale-[0.98] overflow-hidden"
             title="{track.title} • {track.artist}"
           >
             <div class="flex items-center gap-2.5 min-w-0 flex-1">

@@ -29,7 +29,7 @@
     tabindex="-1"
   >
     <div
-      class="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-[#101012] border border-white/10 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 shadow-2xl text-white space-y-4 animate-sheet-up sm:animate-menu-open"
+      class="w-full max-w-sm rounded-t-3xl sm:rounded-3xl bg-modal border border-white/10 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:pb-5 shadow-2xl text-white space-y-4 animate-sheet-up sm:animate-menu-open"
       onclick={(e) => e.stopPropagation()}
     >
       <div class="flex items-center justify-between pb-3 border-b border-white/[0.08]">
@@ -59,7 +59,7 @@
           <button
             type="button"
             onclick={() => { onSetTimer(m); onClose(); }}
-            class="py-3 px-4 rounded-2xl text-xs font-bold transition-all border {sleepTimerMinutes === m ? 'bg-white text-black border-transparent shadow' : 'bg-[#141416] border-white/[0.06] text-zinc-300 hover:bg-white/10'}"
+            class="py-3 px-4 rounded-2xl text-xs font-bold transition-all border {sleepTimerMinutes === m ? 'bg-white text-black border-transparent shadow' : 'bg-panel border-white/[0.06] text-zinc-300 hover:bg-white/10'}"
           >
             {m} Min
           </button>
@@ -67,7 +67,7 @@
         <button
           type="button"
           onclick={() => { onSetTimer(-1); onClose(); }}
-          class="col-span-2 py-3 px-4 rounded-2xl text-xs font-bold transition-all border {sleepTimerMinutes === -1 ? 'bg-white text-black border-transparent shadow' : 'bg-[#141416] border-white/[0.06] text-zinc-300 hover:bg-white/10'}"
+          class="col-span-2 py-3 px-4 rounded-2xl text-xs font-bold transition-all border {sleepTimerMinutes === -1 ? 'bg-white text-black border-transparent shadow' : 'bg-panel border-white/[0.06] text-zinc-300 hover:bg-white/10'}"
         >
           End of Track
         </button>

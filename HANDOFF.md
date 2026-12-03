@@ -69,12 +69,23 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
   - Logging `[aumid] registered ...` / `[aumid] FAILED ...` di stderr — diverifikasi `registered com.rmusic.stream` saat proses jalan.
   - Implementasi `media_controls.rs` sendiri sudah benar (souvlaki 0.8.3, `GetForWindow(hwnd)` top-level window). Logging debug di `media_controls.rs` (`set_metadata OK`, `set_playback ...`) dibiarkan sebagai diagnosa; bila bersih boleh dihapus.
 
+### F. Polish Visual "Kelihatan Murahan" — Design Token Ramp + Elevasi Konsisten (Oleh Ade, `12/3/2026`)
+- Satu kosakata warna gelap di `src/app.css` (`@theme`), ganti **16 hex acak** di 30 file `.svelte` dengan token:
+  - `--color-abyss #08080a` (app bg), `--color-obsidian #0c0c10` (sheet/pill), `--color-modal #101012` (modal solid), `--color-panel #141416` (card/skeleton/chip), `--color-panel2 #1a1a1d` (card hover), `--color-raise #1c1c20` (popup/dropdown), `--color-dock #18181d` (sidebar tile/zen), `--color-muted-fg #94a3b8` (teks sekunder, kontras ≥4.5:1 di semua surface), `--color-cast #22c55e` (active cast/device).
+- **Kelas `.popup-shell`** (baru, `app.css`): satu sumber elevasi untuk SEMUA popup — `background: var(--color-raise)` + backdrop-blur + `border 1px white/0.09` + soft drop shadow 2 lapis + top highlight. Dipakai di popup PlayerBar (cast & More), AppHeader (search suggestion & profile dropdown), ContextMenu.
+- **Popup cast PlayerBar**: header + divider hairline, `max-h-[min(420px,70vh)] overflow-y-auto no-scrollbar` (daftar perangkat panjang bisa scroll), status "Realtime Aktif" & check ikon pakai token `text-cast`/`bg-cast` (green), hapus teks redundan "(Perangkat Ini)", `cursor-pointer` konsisten.
+- **Perbaikan kontras**: `#86868B` (sekunder, ≤4.2:1) → `#94A3B8` lewat token `muted-fg`; `placeholder-muted-fg` → `placeholder:text-muted-fg` (variant benar di Tailwind v4).
+- `bg-obsidian/90` → `bg-obsidian` (CloudAccountModal) — surface modal solid.
+- **Verifikasi**: svelte-check 0 error, vitest 16/16, `npm run build` ok, `cargo build` + `testing\RMusic.exe` jalan (PID 25468). Tidak ada hex ramp tersisa (0 match regex bracket-hex di seluruh `src/**/*.svelte`).
+- **Batas:** popup pakai `absolute` ter-anchor di floating dock; `text-zinc-400` (slate, bukan ramp) sengaja dibiarkan karena sudah konsisten di player core & = abu-abu slate default. Eksplorasi Playlist/mood masih `bg-gradient ... to-[#101012]` berubah jadi `to-modal`.
+
 ---
 
 ## 3. Checklist Verifikasi Terakhir
 - `npm run test` (Vitest): **3 files, 16 tests passed** (`logic.test.ts`, `cloudSync.test.ts`, `rmusicConnect.test.ts`).
 - `npm run check` (`svelte-check`): **0 errors, 0 warnings**.
 - `npm run build` (`vite build`): **✓ built** (menghasilkan `dist/`).
+- Design token ramp: 0 sisa hex bracket di `src/**/*.svelte` (`bg-[#...]`/`text-[#...]` dll → token).
 - `cargo test --manifest-path crates\core-player\Cargo.toml`: **37 passed, 0 failed**.
 - Windows SMTC: `testing\RMusic.exe` (build dev 3:35 PM) → stderr `[aumid] registered com.rmusic.stream`. Dibutuhkan cek visual: putar lagu, buka volume flyout (Win + Ctrl + V) → tile RMusic harus muncul.
 - Android `versionCode` saat ini: `6014` (`versionName = "0.6.0"`) di `src-tauri/gen/android/app/build.gradle.kts`.
