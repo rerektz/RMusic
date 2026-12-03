@@ -2698,17 +2698,6 @@
       }
     } catch {}
 
-    // Idle-preload code-split overlays so first open is instant (not on tap).
-    if ('requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(() => {
-        void loadRightDrawer(); void loadMobileNowPlayingSheet(); void loadMobileBottomSheet(); void loadZenPlayerView();
-      });
-    } else {
-      setTimeout(() => {
-        void loadRightDrawer(); void loadMobileNowPlayingSheet(); void loadMobileBottomSheet(); void loadZenPlayerView();
-      }, 1200);
-    }
-
     // Purge legacy v3/v4 caches that may contain multi-hour video tracks
     if (typeof localStorage !== 'undefined') {
       try {
