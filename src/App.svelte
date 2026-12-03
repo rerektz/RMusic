@@ -9,7 +9,6 @@
   import MobileNowPlayingSheet from './components/MobileNowPlayingSheet.svelte';
   import { applyNetworkQuality } from './lib/networkQuality';
   import TrackRow from './components/TrackRow.svelte';
-  import QueueView from './views/QueueView.svelte';
   import ArtistDetailView from './views/ArtistDetailView.svelte';
   import CollectionDetailView from './views/CollectionDetailView.svelte';
   import DownloadsView from './views/DownloadsView.svelte';
@@ -113,14 +112,14 @@
     ScannedAudioTrack
   } from './types';
 
-  // Navigation: 'home' | 'explore' | 'search' | 'library' | 'queue' | 'settings' | 'artist' | 'collection' | 'downloads'
+  // Navigation: 'home' | 'explore' | 'search' | 'library' | 'settings' | 'artist' | 'collection' | 'downloads'
   type NavHistoryEntry = {
     nav: string;
     id?: string;
     scrollTop?: number;
     librarySubTab?: typeof librarySubTab;
   };
-  let activeNav = $state<'home' | 'explore' | 'search' | 'library' | 'queue' | 'settings' | 'artist' | 'collection' | 'downloads'>('home');
+  let activeNav = $state<'home' | 'explore' | 'search' | 'library' | 'settings' | 'artist' | 'collection' | 'downloads'>('home');
   let librarySubTab = $state<'all' | 'playlists' | 'songs' | 'albums' | 'artists' | 'downloads' | 'local_music'>('all');
   let navHistory = $state<NavHistoryEntry[]>([]);
   let navForwardHistory = $state<NavHistoryEntry[]>([]);
@@ -3591,7 +3590,6 @@
               onOpenDownloadFolder={handleOpenDownloadFolder}
                onPlayDownloadedTrack={(dt) => playDownloadedTrack(dt)}
                onRetryDownload={retryDownload}
-              onOpenHistory={() => (showStatsModal = true)}
               {scannedLocalTracks}
               {isScanningLocal}
               selectedScanFolder={customScanFolder}
@@ -3647,30 +3645,6 @@
                   showToast(errorMessage(err, 'clearing cache'));
                 }
               }}
-            />
-            </ErrorBoundary>
-
-          <!-- VIEW: QUEUE -->
-          {:else if activeNav === 'queue'}
-            <ErrorBoundary name="Queue">
-            <QueueView
-              {tracks}
-              {queueIndex}
-              {currentTrack}
-              {isPlaying}
-              isInfinity={isInfinity}
-              isShuffled={shuffleMode !== 'off'}
-              {repeatMode}
-              onClearQueue={clearQueue}
-              onSelectTrack={(idx) => selectTrack(idx)}
-               onRemoveQueueTrack={(idx) => removeQueueTrack(idx)}
-               onMoveQueueTrack={(from, to) => moveQueueTrack(from, to)}
-              onTrackMenu={(t, e) => openTrackMenu(t, e)}
-              onToggleInfinity={() => (isInfinity = !isInfinity)}
-              onToggleShuffle={cycleShuffleMode}
-              onCycleRepeat={cycleRepeat}
-              onOpenLyrics={() => toggleLyricsDrawer()}
-              onShowQueue={() => toggleQueueDrawer()}
             />
             </ErrorBoundary>
 

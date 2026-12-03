@@ -51,7 +51,6 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
     onOpenDownloadFolder: () => void;
     onPlayDownloadedTrack: (dt: DownloadedTrackInfo) => void;
     onRetryDownload?: (download: any) => void;
-    onOpenHistory?: () => void;
     onRenamePlaylist?: (id: string, newName: string) => void;
     onReorderPlaylistTrack?: (playlistId: string, fromIdx: number, toIdx: number) => void;
     scannedLocalTracks?: ScannedAudioTrack[];
@@ -100,7 +99,6 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
     onOpenDownloadFolder,
     onPlayDownloadedTrack,
     onRetryDownload,
-    onOpenHistory,
     onRenamePlaylist,
     scannedLocalTracks = [],
     isScanningLocal = false,
@@ -174,26 +172,6 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             title="Sync Devices"
           >
             <Icon name="refresh-cw" size={16} />
-          </button>
-        {/if}
-        {#if onOpenHistory}
-          <button
-            type="button"
-            onclick={onOpenHistory}
-            class="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-white/[0.08] hover:bg-white/[0.14] flex items-center justify-center text-zinc-200 hover:text-white transition-all active:scale-95"
-            title="Play History"
-          >
-            <Icon name="history" size={16} />
-          </button>
-        {/if}
-        {#if onOpenYtSync}
-          <button
-            type="button"
-            onclick={onOpenYtSync}
-            class="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-white/[0.08] hover:bg-white/[0.14] flex items-center justify-center text-zinc-200 hover:text-white transition-all active:scale-95"
-            title="YouTube Music Account"
-          >
-            <Icon name="user" size={16} />
           </button>
         {/if}
       </div>
