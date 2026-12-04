@@ -93,10 +93,12 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 ### H. Audit Cacat — Leak Timer/Listener + Preload Tersembunyi + Dead Dep (Oleh Ade, `12/4/2026`)
 - **Fix `fadeInTimer` (App.svelte)**: di-clear pakai `clearTimeout` padahal di-assign `setInterval` → interval volume-fade tidak pernah berhenti saat unmount. Kini `clearInterval`.
 - **Fix tray listener leak (App.svelte)**: `listen('tray://next'/'prev')` janjinya dibuang → handler duplikat tiap hot-reload. Kini disimpan & di-unsubscribe di cleanup (`unlistenTrayNext/Prev.then(f => f())`).
+- **Fix online/offline/netConn listener leak (App.svelte)**: `window.addEventListener('online'|'offline')` dan `navigator.connection.addEventListener('change')` tidak punya `removeEventListener` → listener menumpuk tiap mount. Kini semua disimpan sebagai named function dan di-cleanup.
 - **Buang preload 1200ms "tersembunyi" (App.svelte)**: `setTimeout` di onMount yang memuat SettingsModal 46KB + AudioFxModal 22KB + ListeningStats 8.8KB ≈77KB — sumber sisa "loading" saat interaksi pertama, sejenis dengan idle-preload yang di-rollback `65e7c52`. Kini lazy-murni; `sync_player_settings` & cloud sync tetap berjalan tanpa preload modal.
 - **Hapus dead dependency `symphonia 0.6.1`** (core-player/Cargo.toml): cuma disebut di komentar; rodio memuat `0.5.5` sendiri. `Cargo.lock` ikut bersih (3 crate turunan: num-complex, primal-check — lepas). Warning compiler hilang.
 - **Diperiksa & aman (tidak diubah)**: `generation` guard player.rs, Tauri commands/CSP/tray, `AmbientBackground` (CSS-only), observer/objectURL (semua di-clean), tidak ada `unwrap/expect` berbahaya di jalur runtime.
-- **Verifikasi**: svelte-check 0/0, vitest 16/16, cargo test 37/37, release build `target\release\src-tauri.exe` 25.3MB (12/4 01:43) + `testing\RMusic.exe` jalan tanpa CMD (PID 45736).
+- **Verifikasi**: svelte-check 0/0, vitest 16/16, cargo test 37/37, release build `target\release\src-tauri.exe` + `testing\RMusic.exe` jalan tanpa CMD (0.6.0).
+
 
 ---
 
@@ -108,7 +110,9 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 - Perf startup: 2 dead import dibuang, 3 overlay lazy `memoizeLoader` (tanpa preload — lihat section G).
 - `cargo test --manifest-path crates\core-player\Cargo.toml`: **37 passed, 0 failed**.
 - Windows SMTC: `testing\RMusic.exe` (build dev 3:35 PM) → stderr `[aumid] registered com.rmusic.stream`. Dibutuhkan cek visual: putar lagu, buka volume flyout (Win + Ctrl + V) → tile RMusic harus muncul.
-- Android `versionCode` saat ini: `6014` (`versionName = "0.6.0"`) di `src-tauri/gen/android/app/build.gradle.kts`.
+- Android `versionCode` saat ini: `6014` (`versionName = "0.6.0"`) di `src-tauri/gen/android/app/build.gradle.kts`. Desktop `tauri.conf.json` juga `"version": "0.6.0"` — sinkron.
+- **Testing desktop tanpa CMD**: selalu gunakan `cargo build --release` (bukan `cargo build`), copy `target\release\src-tauri.exe` → `testing\RMusic.exe`. Release build punya `windows_subsystem = "windows"` (console tidak muncul). Debug build (`cargo build`) selalu buka CMD.
+
 
 ---
 
@@ -118,3 +122,5 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 3. **Jika mengembalikan tombol cepat RMusic Connect ke PlayerBar / MobileNowPlayingSheet**, gunakan `<Icon name="devices" />` (bukan `"laptop"`, karena `Icon.svelte` hanya mendukung `'devices'` dan `'smartphone'`).
 4. **Build Rilis**: Setiap mengubah UI/Rust sebelum rilis baru, naikkan `versionCode` di `src-tauri/gen/android/app/build.gradle.kts`, dan jalankan build Windows (`cargo build --release`) secara berurutan (tidak paralel) dengan Android (`npx tauri android build --apk --target aarch64`) karena Android menjalankan `npm run build` yang menimpa `dist/`.
 5. **Jika SMTC tetap kosong** setelah AUMID terpasang (sudah terverifikasi callback OK), langkah berikutnya: (a) pastikan window bukan minimize saat dicek, (b) uji dengan `cargo build --release` (package-ready), (c) pakai `ISystemMediaTransportControlsInterop` manual + `hwnd` window utama, bukan `GetForWindow` webview — setidaknya probe satu jalur itu sebelum menyalahkan souvlaki.
+6. **Event listener di `onMount` harus di-cleanup** di `return()` fungsi cleanup. Rawan lek: `online`, `offline`, `focusin`, `focusout`, `visualViewport resize`, `navigator.connection change`. Semua harus ada `removeEventListener` terkait. Lihat `src/App.svelte` pola yang sudah diperbaiki (commit `dae8617`).
+

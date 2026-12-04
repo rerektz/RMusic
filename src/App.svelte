@@ -2898,10 +2898,11 @@
 
     // Re-apply the quality ceiling when the network type changes mid-session.
     const netConn: any = (navigator as any).connection;
+    const onNetConnChange = () => {
+      applyNetworkQuality(appSettings.streaming_quality, appSettings.mobile_streaming_quality || 'medium').catch(() => {});
+    };
     if (netConn?.addEventListener) {
-      netConn.addEventListener('change', () => {
-        applyNetworkQuality(appSettings.streaming_quality, appSettings.mobile_streaming_quality || 'medium').catch(() => {});
-      });
+      netConn.addEventListener('change', onNetConnChange);
     }
 
     // Request desktop notification permission for background track change toasts
@@ -3133,17 +3134,17 @@
     window.addEventListener('resize', handleResize);
     window.addEventListener('keydown', handleKeydown);
     window.addEventListener('click', closeTrackMenu);
-    window.addEventListener('online', () => {
+    const onOnline = () => {
       isOnline = true;
       if (isYtLoggedIn) {
         flushCloudSyncIfDirty().catch(() => {});
         if (connectStatus === 'connected') requestDeviceDiscovery();
         else reconnectRealtime();
       }
-    });
-    window.addEventListener('offline', () => {
-      isOnline = false;
-    });
+    };
+    const onOffline = () => { isOnline = false; };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
 
     const unlistenState = listen<PlayerStateUpdate>('player://state-update', (event) => {
       if (remoteTargetDeviceId) return;
@@ -3289,6 +3290,9 @@
       disconnectRealtime();
       unlistenTrayNext.then(f => f());
       unlistenTrayPrev.then(f => f());
+      if (netConn?.removeEventListener) netConn.removeEventListener('change', onNetConnChange);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
       if (handoffTimeout) clearTimeout(handoffTimeout);
       window.removeEventListener('click', closeTrackMenu);
       window.removeEventListener('pagehide', saveCheckpointOnHide);
