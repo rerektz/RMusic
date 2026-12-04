@@ -367,6 +367,8 @@
         onclick={(e) => { e.stopPropagation(); showDevicesMenu = !showDevicesMenu; showMoreMenu = false; }}
         class="p-1.5 rounded-lg transition-all active:scale-90 {showDevicesMenu ? 'text-white bg-white/[0.14]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'}"
         title="Perangkat"
+        aria-label="Perangkat"
+        aria-expanded={showDevicesMenu}
       >
         <Icon name="devices" size={15} />
       </button>
@@ -377,69 +379,77 @@
           class="fixed inset-0 z-40 bg-transparent border-none outline-none cursor-default"
           onclick={() => (showDevicesMenu = false)}
           aria-label="Close devices popup"
+          tabindex="-1"
         ></button>
 
         <div
-          class="absolute right-0 bottom-full mb-3 w-72 max-h-[min(420px,70vh)] overflow-y-auto no-scrollbar rounded-2xl popup-shell p-1.5 z-50 animate-menu-open"
+          class="absolute right-0 bottom-full mb-2 w-64 py-1.5 rounded-xl popup-shell z-50 animate-menu-open"
+          role="menu"
         >
-          <div class="flex items-center justify-between px-3 pb-2 pt-1.5">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">Perangkat</span>
-            {#if isCloudLoggedIn && connectStatus === 'connected'}
-              <span class="text-[10px] text-cast font-medium flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-cast animate-pulse"></span>
-                Realtime Aktif
-              </span>
+          <!-- Muted single-row header: nama + status, tanpa chip -->
+          <div class="flex items-center justify-between px-3.5 pb-1.5">
+            <span class="text-[11px] font-medium text-muted-fg">Perangkat</span>
+            {#if isCloudLoggedIn}
+              <span class="text-[10px] font-normal text-cast/90">Online</span>
+            {:else}
+              <span class="text-[10px] font-normal text-muted-fg/70">Offline</span>
             {/if}
           </div>
-          <div class="h-px bg-white/[0.06] mx-1 mb-1"></div>
+          <div class="h-px bg-white/[0.06] mb-1"></div>
 
+          <!-- Perangkat ini -->
           <button
             type="button"
+            role="menuitemradio"
+            aria-checked={!remoteTargetDeviceId}
             onclick={() => { showDevicesMenu = false; onSelectLocalDevice?.(); }}
-            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors cursor-pointer {!remoteTargetDeviceId ? 'bg-emerald-500/10 text-emerald-300' : 'text-zinc-200 hover:text-white hover:bg-white/[0.08]'}"
+            class="w-full flex items-center gap-2.5 px-3.5 py-[7px] text-xs font-medium transition-colors {!remoteTargetDeviceId ? 'text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.06]'}"
           >
-            <Icon name={myDevice?.deviceType === 'mobile' ? 'smartphone' : 'devices'} size={14} class={!remoteTargetDeviceId ? 'text-emerald-300' : 'text-zinc-400'} />
+            <Icon name={myDevice?.deviceType === 'mobile' ? 'smartphone' : 'devices'} size={14} class={!remoteTargetDeviceId ? 'text-white' : 'text-zinc-500'} />
             <span class="flex-1 truncate">{myDevice?.deviceName || 'Perangkat Ini'}</span>
             {#if !remoteTargetDeviceId}
-              <Icon name="check" size={13} class="text-emerald-400 shrink-0" />
+              <Icon name="check" size={13} class="text-cast shrink-0" />
             {/if}
           </button>
 
           {#if !isCloudLoggedIn}
-            <div class="px-3 py-2 text-[11px] text-zinc-400">{onOpenCloudLogin ? "Masuk RMusic Cloud untuk cast ke perangkat lain." : 'Belum masuk RMusic Cloud.'}</div>
-            {#if onOpenCloudLogin}
-              <button
-                type="button"
-                onclick={() => { showDevicesMenu = false; onOpenCloudLogin?.(); }}
-                class="w-full py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-semibold transition-colors"
-              >
-                Masuk RMusic Cloud
-              </button>
-            {/if}
+            <div class="flex items-center gap-2 px-3.5 pt-1 pb-0.5">
+              <span class="text-[11px] text-muted-fg leading-snug">Masuk RMusic Cloud untuk cast ke perangkat lain.</span>
+              {#if onOpenCloudLogin}
+                <button
+                  type="button"
+                  role="menuitem"
+                  onclick={() => { showDevicesMenu = false; onOpenCloudLogin?.(); }}
+                  class="shrink-0 text-[11px] font-semibold text-white hover:underline underline-offset-2 cursor-pointer"
+                >
+                  Masuk
+                </button>
+              {/if}
+            </div>
           {:else if connectDevices.filter((d) => !myDevice || d.deviceId !== myDevice.deviceId).length === 0}
-            <div class="px-3 py-2 text-[11px] text-zinc-400">Belum ada perangkat lain yang online di akun ini.</div>
+            <div class="px-3.5 pt-1 text-[11px] text-muted-fg">Belum ada perangkat lain yang online.</div>
           {:else}
-            {#each connectDevices.filter((d) => !myDevice || d.deviceId !== myDevice.deviceId) as dev}
-              {@const isTarget = remoteTargetDeviceId === dev.deviceId}
-              <button
-                type="button"
-                onclick={() => { showDevicesMenu = false; onSelectRemoteDevice?.(dev); }}
-                class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors {isTarget ? 'bg-emerald-500/10 text-emerald-300' : 'text-zinc-200 hover:text-white hover:bg-white/[0.08]'}"
-              >
-                <Icon name={dev.deviceType === 'mobile' ? 'smartphone' : 'devices'} size={14} class={isTarget ? 'text-emerald-300' : 'text-zinc-400'} />
-                <span class="flex-1 truncate">
-                  {dev.deviceName}
-                  {#if dev.trackTitle}
-                    <span class="block text-[10px] text-zinc-500 truncate">{dev.isPlaying ? 'Memutar' : 'Dijeda'}: {dev.trackTitle}</span>
-                  {:else}
-                    <span class="block text-[10px] text-zinc-500">Online • Siap diputar</span>
+            <div class="pt-0.5">
+              {#each connectDevices.filter((d) => !myDevice || d.deviceId !== myDevice.deviceId) as dev}
+                {@const isTarget = remoteTargetDeviceId === dev.deviceId}
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={isTarget}
+                  onclick={() => { showDevicesMenu = false; onSelectRemoteDevice?.(dev); }}
+                  class="w-full flex items-center gap-2.5 px-3.5 py-[7px] rounded-lg text-xs transition-colors {isTarget ? 'text-white bg-white/[0.07]' : 'text-zinc-300 hover:text-white hover:bg-white/[0.05]'}"
+                >
+                  <Icon name={dev.deviceType === 'mobile' ? 'smartphone' : 'devices'} size={14} class={isTarget ? 'text-white' : 'text-zinc-500'} />
+                  <span class="flex-1 min-w-0">
+                    <span class="block truncate font-medium">{dev.deviceName}</span>
+                    <span class="block text-[10px] text-zinc-500 truncate">{dev.trackTitle ? `${dev.isPlaying ? 'Memutar' : 'Dijeda'} · ${dev.trackTitle}` : 'Online · Siap diputar'}</span>
+                  </span>
+                  {#if isTarget}
+                    <Icon name="check" size={13} class="text-cast shrink-0" />
                   {/if}
-                </span>
-                {#if isTarget}
-                  <Icon name="check" size={13} class="text-emerald-400 shrink-0" />
-                {/if}
-              </button>
-            {/each}
+                </button>
+              {/each}
+            </div>
           {/if}
         </div>
       {/if}
