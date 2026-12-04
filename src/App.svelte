@@ -1864,7 +1864,7 @@
 
         Promise.all([
           homeCurator.generateBecauseYouLikedShelf(invoke, favoriteTracks, smartQueueManager.getSessionPlayedIds(), currentReg).catch(() => null),
-          homeCurator.generateContextualTimeShelf(invoke, recentArtists).catch(() => null),
+          homeCurator.generateContextualTimeShelf(invoke, recentArtists, currentReg).catch(() => null),
           homeCurator.generateBecauseYouListenedShelves(invoke, smartQueueManager.getSessionPlayedIds(), knownHistory, currentReg).catch(() => []),
           currentReg === 'JP'
             ? homeCurator.generateSeasonalAnimeShelf(invoke, isForce).catch(() => null)

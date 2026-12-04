@@ -99,11 +99,19 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 - **Diperiksa & aman (tidak diubah)**: `generation` guard player.rs, Tauri commands/CSP/tray, `AmbientBackground` (CSS-only), observer/objectURL (semua di-clean), tidak ada `unwrap/expect` berbahaya di jalur runtime.
 - **Verifikasi**: svelte-check 0/0, vitest 16/16, cargo test 37/37, release build `target\release\src-tauri.exe` + `testing\RMusic.exe` jalan tanpa CMD (0.6.0).
 
+### I. Algoritma Home Sadar Tahun & Region Lebih Tajam (Oleh Ade, `12/4/2026`)
+- **Tahun chart dinamis**: semua query REGION_CONFIG kini pakai token `%Y%` yang disubstitusi tahun berjalan via `enrichQuery()`/`getRegionQueries()` — tidak lagi stale "2026" saat tahun berganti. Helper baru diekspor: `enrichQuery`, `getRegionQueries`, `DEFAULT_REGION_CONFIG`.
+- **Query per region diperkaya** (3–5 per negara, macam genre): ID +Indie/Galau, JP +City Pop, KR +K-Drama OST/K-Hip Hop, US +Hip-Hop/New Music Friday/Country, GB +Indie Rock/Grime → Daily Mix cold-start & Top Picks lebih beragam.
+- **Rotasi chart saat refresh**: `generateTopPicks(forceRefresh)` kini memilih query acak (bukan selalu index 1) → tombol refresh benar-benar menghasilkan picks berbeda.
+- **Time-of-Day shelf sadar region**: `generateContextualTimeShelf(invoke, fallbackArtists, region)` memfilter artis non-region (mis. artis Indonesia tak muncul di shelf JP) dengan fallback aman bila pool kosong; hasil radio juga difilter region. Pemanggil App.svelte dikirim `currentReg`.
+- **Tes baru** `src/lib/engine/homeCurator.test.ts` (9 tes): substitusi tahun, token %Y% di semua config, fallback region, min 3 query per region, `matchesRegionFilter` JP/ID/US/GB/KR + null.
+- **Verifikasi**: svelte-check 0/0, vitest **25/25** (4 files), cargo test 37/37. Cache daily-mix/top-picks lama otomatis tak masalah: kunci cache belum berubah, isi lama lolos filter region yang sama.
+
 
 ---
 
 ## 3. Checklist Verifikasi Terakhir
-- `npm run test` (Vitest): **3 files, 16 tests passed** (`logic.test.ts`, `cloudSync.test.ts`, `rmusicConnect.test.ts`).
+- `npm run test` (Vitest): **4 files, 25 tests passed** (`logic.test.ts`, `cloudSync.test.ts`, `rmusicConnect.test.ts`, `homeCurator.test.ts`).
 - `npm run check` (`svelte-check`): **0 errors, 0 warnings**.
 - `npm run build` (`vite build`): **✓ built** (menghasilkan `dist/`); overlay berat kini chunk terpisah (RightDrawer, MobileNowPlayingSheet, MobileBottomSheet) + `index.js` 990KB/gzip 272KB.
 - Design token ramp: 0 sisa hex bracket di `src/**/*.svelte` (`bg-[#...]`/`text-[#...]` dll → token).

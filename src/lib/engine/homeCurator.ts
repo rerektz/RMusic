@@ -24,33 +24,49 @@ export interface RegionCuratorConfig {
   mixDesc: string[];
 }
 
+// Chart years must follow the wall clock; hardcoded years go stale (e.g. "2026" lists in 2027).
+function chartYear(): number {
+  return new Date().getFullYear();
+}
+
+// IMPORTANT: keep every %Y% token so enrichQueries() can substitute the live year.
 export const REGION_CONFIG: Record<string, RegionCuratorConfig> = {
   ID: {
-    queries: ['Top Hits Indonesia 2026', 'Pop Indonesia Terbaru 2026', 'Lagu Indonesia Viral 2026'],
+    queries: ['Top Hits Indonesia %Y%', 'Pop Indonesia Terbaru %Y%', 'Lagu Indonesia Viral %Y%', 'Indie Indonesia %Y%', 'Lagu Galau Populer %Y%'],
     mixDesc: ['Pop Indonesia & Rilisan Terbaru', 'Vibe Santai Nusantara', 'Favorit Pilihan Untukmu', 'Eksplorasi Musik Terbaru']
   },
   JP: {
-    queries: ['Billboard Japan Hot 100 2026', 'Anime Opening 2026', 'J-Pop Hits 2026', 'New Anime OST 2026'],
+    queries: ['Billboard Japan Hot 100 %Y%', 'Anime Opening %Y%', 'J-Pop Hits %Y%', 'New Anime OST %Y%', 'City Pop Classics %Y%'],
     mixDesc: ['J-Pop & Anime OST Pilihan', 'City Pop & Melodi Jepang', 'Rilisan Terbaru Tokyo', 'Koleksi Favorit Harimu']
   },
   KR: {
-    queries: ['K-Pop Hits 2026', 'Top Korea Hits 2026', 'Korean R&B Indie 2026'],
+    queries: ['K-Pop Hits %Y%', 'Top Korea Hits %Y%', 'Korean R&B Indie %Y%', 'K-Drama OST %Y%', 'K-Hip Hop %Y%'],
     mixDesc: ['K-Pop Charts & Hits Terbaru', 'K-R&B & Chill Seoul', 'Favorit Pilihanmu', 'Trek Pop Korea Terkini']
   },
   US: {
-    queries: ['Billboard Hot 100 2026', 'Top Pop Hits US 2026'],
+    queries: ['Billboard Hot 100 %Y%', 'Top Pop Hits US %Y%', 'Top Hip-Hop Hits %Y%', 'New Music Friday %Y%', 'Country Crossover Hits %Y%'],
     mixDesc: ['US Charts & Global Pop', 'Chill & R&B Selection', 'Energy & Fresh Finds', 'Your Daily Rotation']
   },
   GB: {
-    queries: ['UK Top 40 Hits 2026', 'Top UK Pop Indie 2026'],
+    queries: ['UK Top 40 Hits %Y%', 'Top UK Pop Indie %Y%', 'UK Indie Rock %Y%', 'UK Rap & Grime %Y%'],
     mixDesc: ['UK Top 40 & Pop', 'British Indie & Chill', 'Fresh Studio Cuts', 'Your Daily Rotation']
   }
 };
 
-const DEFAULT_REGION_CONFIG: RegionCuratorConfig = {
-  queries: ['Global Top Hits 2026', 'New Pop Music 2026'],
+export const DEFAULT_REGION_CONFIG: RegionCuratorConfig = {
+  queries: ['Global Top Hits %Y%', 'New Pop Music %Y%'],
   mixDesc: ['Top Picks & Fresh Releases', 'Chill Melodies', 'Upbeat & Energy', 'Daily Collection']
 };
+
+/** Replaces the %Y% placeholder with the current chart year. */
+export function enrichQuery(query: string, year: number = chartYear()): string {
+  return query.replace(/%Y%/g, String(year));
+}
+
+/** Region queries with the live chart year substituted. */
+export function getRegionQueries(region: string = 'ID', year: number = chartYear()): string[] {
+  return getRegionConfig(region).queries.map((q) => enrichQuery(q, year));
+}
 
 const NON_JP_REGIONAL_NOISE = /\b(indonesia|dangdut|koplo|lagu\s+indonesia|samsons|virgoun|tulus|mahalini|tiara\s+andini|judika|fiersa|sheila\s+on\s+7|dewa\s*19|noah|peterpan|nadin\s+amizah|hindia|feast|pamungkas|yura\s+yunita|slank|armada|wali|kangen\s+band|last\s+child|d'masiv|kenangan\s+terindah|starhits)\b/i;
 const JP_MUSIC_RE = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF]|\b(anime|j-pop|jpop|anison|vocaloid|opening|ending|ost|yoasobi|ado|kenshi\s+yonezu|vaundy|mrs\.?\s*green\s+apple|king\s+gnu|official\s+hige\s+dandism|higedan|lisa|aimer|eve|fujii\s+kaze|yorushika|zutomayo|radwimps|back\s+number|creepy\s+nuts|kessoku\s+band|tatsuya\s+kitani|hikaru\s+utada|aimyon|imase|milet|yama|reona|sawano|yuuri|sekai\s+no\s+owari|one\s+ok\s+rock|bump\s+of\s+chicken|sakanaction|perfume|babymetal|hololive|suisei|natori|tuki\.?|kanaria|deco\*27|ayase|kikuo|spitz|mr\.children|arashi|nogizaka|atarashii\s+gakko|chanmina|lilas\s+ikuta|kocchi\s+no\s+kento|hatsune\s+miku|flow|asian\s+kung-fu|spyair|uverworld|man\s+with\s+a\s+mission|unison\s+square|frederic|kana-boon|scandal|super\s+beaver|sumika|novelbright|gen\s+hoshino|masaki\s+suda|ryokuoushoku|sheena\s+ringo|tokyo\s+jihen|ikimonogakari|aiko|misia|namie\s+amuro|ayumi\s+hamasaki|l'arc-en-ciel|x\s+japan|tatsuro\s+yamashita|mariya\s+takeuchi|miki\s+matsubara|anri|nujabes|joe\s+hisaishi|yuki\s+kajiura|yoko\s+kanno|evan\s+call|tokyo|shibuya|japanese)\b/i;
@@ -216,9 +232,10 @@ export class HomeCurator {
     // Cold-start for this country region (e.g. user switched ID -> JP/KR): seed from region chart queries
     if (topArtists.length === 0 && topTracks.length === 0) {
       const mixes: DailyMix[] = [];
-      for (let i = 0; i < Math.min(3, regCfg.queries.length); i++) {
+      const queries = getRegionQueries(reg);
+      for (let i = 0; i < Math.min(3, queries.length); i++) {
         try {
-          const res = await invokeFn<TrackInfo[] | { tracks: TrackInfo[] }>('search_tracks', { query: regCfg.queries[i] });
+          const res = await invokeFn<TrackInfo[] | { tracks: TrackInfo[] }>('search_tracks', { query: queries[i] });
           const raw = Array.isArray(res) ? res : res?.tracks || [];
           const clean = shuffleArray(raw.filter((t) => isCleanMusicTrack(t) && matchesRegionFilter(t, reg))).slice(0, 16);
           if (clean.length > 0) {
@@ -457,16 +474,19 @@ export class HomeCurator {
       }
     }
 
-    const regCfg = getRegionConfig(reg);
-    const q1 = regCfg.queries[forceRefresh ? (1 % regCfg.queries.length) : 0];
+    const queries = getRegionQueries(reg);
+    const primaryQuery = forceRefresh && queries.length > 1
+      // rotate the chart query on manual refresh so picks actually change
+      ? queries[1 + Math.floor(Math.random() * (queries.length - 1))]
+      : queries[0];
     const searchPromises = [
-      invokeFn<TrackInfo[] | { tracks: TrackInfo[] }>('search_tracks', { query: q1 })
+      invokeFn<TrackInfo[] | { tracks: TrackInfo[] }>('search_tracks', { query: primaryQuery })
         .then(res => (Array.isArray(res) ? res : res?.tracks || []))
         .catch(() => [] as TrackInfo[])
     ];
-    if (seedPool.length === 0 && regCfg.queries.length > 1) {
+    if (seedPool.length === 0 && queries.length > 1) {
       searchPromises.push(
-        invokeFn<TrackInfo[] | { tracks: TrackInfo[] }>('search_tracks', { query: regCfg.queries[1] })
+        invokeFn<TrackInfo[] | { tracks: TrackInfo[] }>('search_tracks', { query: queries[1] })
           .then(res => (Array.isArray(res) ? res : res?.tracks || []))
           .catch(() => [] as TrackInfo[])
       );
@@ -578,7 +598,7 @@ export class HomeCurator {
       }
     }
 
-    const queries = ['Anime Opening 2026', 'New Anime OST 2026', 'J-Pop Anime Hits 2026'];
+    const queries = getRegionQueries('JP');
     const tracks: TrackInfo[] = [];
     const seen = new Set<string>();
 
@@ -619,11 +639,18 @@ export class HomeCurator {
    */
   public async generateContextualTimeShelf(
     invokeFn: <T>(cmd: string, args?: any) => Promise<T>,
-    fallbackArtists: string[] = []
+    fallbackArtists: string[] = [],
+    region: string = 'ID'
   ): Promise<HomeShelf | null> {
+    const reg = (region || 'ID').toUpperCase();
     const { topArtists, bucket } = tasteProfile.getTimeOfDayPreferences();
-    const artistPool = topArtists.length > 0 ? topArtists : fallbackArtists.filter(Boolean).slice(0, 5);
-    if (artistPool.length === 0) return null;
+    const rawPool = topArtists.length > 0 ? topArtists : fallbackArtists.filter(Boolean).slice(0, 5);
+    // Keep the time-of-day shelf region-consistent; fall back to unfiltered rather than empty.
+    const artistPool = rawPool.length > 1
+      ? rawPool.filter((a) => matchesRegionFilter({ id: 'seed', title: a, artist: a, duration_secs: 0, thumbnail_url: '' }, reg))
+      : rawPool;
+    const pool = artistPool.length > 0 ? artistPool : rawPool;
+    if (pool.length === 0) return null;
 
     const titles: Record<string, { title: string; subtitle: string }> = {
       morning: { title: 'Morning Energy', subtitle: 'Fresh picks to start your day' },
@@ -635,12 +662,13 @@ export class HomeCurator {
     const cfg = titles[bucket] || titles.lateNight;
 
     // Pick a random artist from top time-of-day artists so refresh rotates it
-    const seedArtist = artistPool[Math.floor(Math.random() * artistPool.length)];
+    const seedArtist = pool[Math.floor(Math.random() * pool.length)];
     try {
       const searchRes = await invokeFn<TrackInfo[] | { tracks: TrackInfo[] }>('search_tracks', { query: `${seedArtist} mix` });
       const rawTracks = Array.isArray(searchRes) ? searchRes : searchRes?.tracks || [];
       if (rawTracks.length > 0) {
-        const tracks = shuffleArray(rawTracks.filter(t => !tasteProfile.isBuried(t.id))).slice(0, 10);
+        const filtered = rawTracks.filter(t => isCleanMusicTrack(t) && matchesRegionFilter(t, reg) && !tasteProfile.isBuried(t.id));
+        const tracks = shuffleArray(filtered.length > 0 ? filtered : rawTracks.filter(t => !tasteProfile.isBuried(t.id))).slice(0, 10);
         return {
           id: `time-of-day-${bucket}`,
           title: cfg.title,
