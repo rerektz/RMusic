@@ -127,6 +127,20 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 - Android `versionCode` saat ini: `6015` (`versionName = "0.6.0"`) di `src-tauri/gen/android/app/build.gradle.kts`. Desktop `tauri.conf.json` juga `"version": "0.6.0"` — sinkron. APK terbaru: `testing\RMusic-6015.apk` (build `12/4/2026`, termasuk perbaikan algoritma home section I).
 - **Testing desktop tanpa CMD**: selalu gunakan `cargo build --release` (bukan `cargo build`), copy `target\release\src-tauri.exe` → `testing\RMusic.exe`. Release build punya `windows_subsystem = "windows"` (console tidak muncul). Debug build (`cargo build`) selalu buka CMD.
 
+---
+
+### K. Fix Lagu Baru Loading Lama — Pre-Resolve Stream URL (Oleh Ade, `12/4/2026`)
+
+**Root cause**: Saat pilih lagu baru, `play_track` → `open_progressive_stream` → `extract_stream_url` dipanggil untuk resolve URL streaming. Jika PO token cache cold/expired, `rustypipe` perlu generate PO token via botguard (~1-2 detik) + network round-trip YouTube (~0.5-1 detik) = total 1.5-3 detik per lagu baru yang belum pernah diputar. `preresolve_url` existed tapi baru dipanggil 600ms sebelum lagu selesai (untuk NEXT track), bukan saat user memilih lagu.
+
+**Fix**: 3 perubahan kecil:
+1. **`open_stream`** (`player.rs` line 327): cek in-memory URL cache (via `get_cached_stream_url`) SEBELUM call `extract_stream_url`. Jika URL sudah di-pre-resolve, skip extraction = ~0ms.
+2. **`pre_resolve_stream`** Tauri command (`lib.rs` line 1015): memanggil `player.preresolve_url(video_id)` untuk warm-up cache.
+3. **`playSingle`** (`App.svelte`): fire `pre_resolve_stream` saat track dipilih, SEBELUM `selectTrack` (fire-and-forget via `void invoke`). Cache ter-warm sebelum playback mulai → `open_stream` instant.
+
+**Verification**: `open_progressive_stream` → `extract_stream_url` → cache hit → ~0ms. Cargo test 37/37, svelte-check 0/0, vitest 25/25.
+
+
 
 ---
 
