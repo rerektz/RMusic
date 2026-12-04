@@ -324,7 +324,12 @@ impl Preloader {
         &self,
         video_id: &str,
     ) -> Result<(Bytes, ResolvedStream)> {
-        let mut meta = self.extractor.extract_stream_url(video_id, false, None).await?;
+        // Fast path: if URL was pre-resolved (preresolve_url called earlier), use cached URL instantly.
+        // This skips the 1-3s RustyPipe URL resolution for new songs.
+        let mut meta = match self.extractor.get_cached_stream_url(video_id).await {
+            Some(cached) if !cached.is_expired() => cached,
+            _ => self.extractor.extract_stream_url(video_id, false, None).await?,
+        };
 
         // 0. Persistent Disk Stream Cache: instant <5ms startup for replayed tracks
         let cache_dir = resolve_app_data_dir().join("stream_cache");
@@ -596,6 +601,13 @@ impl Preloader {
         let cache_dir = resolve_app_data_dir().join("stream_cache");
         let cache_file = cache_dir.join(format!("{next_video_id}.bin"));
         if cache_file.exists() && std::fs::metadata(&cache_file).map(|m| m.len() > 32 * 1024).unwrap_or(false) {
+            // Disk cache exists: use in-memory URL cache if warm, otherwise resolve without downloading bytes.
+            if let Some(cached) = self.extractor.get_cached_stream_url(next_video_id).await {
+                if !cached.is_expired() {
+                    return Ok(cached);
+                }
+            }
+            // URL cache cold but disk warm: resolve URL without opening stream.
             return self.extractor.extract_stream_url(next_video_id, false, None).await;
         }
         let (bytes, meta) = self.open_stream(next_video_id).await?;
@@ -1583,6 +1595,12 @@ impl StreamPlayer {
         self.is_buffering.store(false, Ordering::SeqCst);
         *self.current_stream.write().await = None;
         let _ = self.cmd_tx.send(AudioCommand::Stop);
+    }
+
+    /// Pre-resolve stream URL for `video_id` into the in-memory cache so subsequent open_stream is instant.
+    /// Delegates to Preloader since that's where the extractor cache lives.
+    pub async fn preresolve_url(&self, video_id: &str) -> Result<ResolvedStream> {
+        self.preloader.preresolve_url(video_id).await
     }
 
     /// Play a track by `video_id`. Checks for offline downloaded file first for 0ms start, otherwise streams.

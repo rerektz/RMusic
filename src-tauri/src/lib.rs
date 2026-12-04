@@ -1013,6 +1013,13 @@ async fn play_track(
 }
 
 #[tauri::command]
+async fn pre_resolve_stream(video_id: String, state: State<'_, AppState>) -> Result<(), String> {
+    // Warm the URL cache before user hits play so open_stream is instant.
+    let _ = state.player.preresolve_url(&video_id).await.map_err(|e| e.to_string());
+    Ok(())
+}
+
+#[tauri::command]
 async fn get_canvas_url(
     video_id: String,
     state: State<'_, AppState>,
