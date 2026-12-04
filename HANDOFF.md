@@ -122,9 +122,13 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 - `npm run build` (`vite build`): **✓ built** (menghasilkan `dist/`); overlay berat kini chunk terpisah (RightDrawer, MobileNowPlayingSheet, MobileBottomSheet) + `index.js` 990KB/gzip 272KB.
 - Design token ramp: 0 sisa hex bracket di `src/**/*.svelte` (`bg-[#...]`/`text-[#...]` dll → token).
 - Perf startup: 2 dead import dibuang, 3 overlay lazy `memoizeLoader` (tanpa preload — lihat section G).
-- `cargo test --manifest-path crates\core-player\Cargo.toml`: **37 passed, 0 failed**.
-- Windows SMTC: `testing\RMusic.exe` (build dev 3:35 PM) → stderr `[aumid] registered com.rmusic.stream`. Dibutuhkan cek visual: putar lagu, buka volume flyout (Win + Ctrl + V) → tile RMusic harus muncul.
-- Android `versionCode` saat ini: `6015` (`versionName = "0.6.0"`) di `src-tauri/gen/android/app/build.gradle.kts`. Desktop `tauri.conf.json` juga `"version": "0.6.0"` — sinkron. APK terbaru: `testing\RMusic-6015.apk` (build `12/4/2026`, termasuk perbaikan algoritma home section I).
+- `cargo test --manifest-path crates\core-player\Cargo.toml`: **38 passed, 0 failed**.
+- `cargo check --manifest-path src-tauri/Cargo.toml`: **0 errors, 0 warnings**.
+- Windows SMTC: `testing\RMusic.exe` → stderr `[aumid] registered com.rmusic.stream`. Dibutuhkan cek visual: putar lagu, buka volume flyout (Win + Ctrl + V) → tile RMusic harus muncul.
+- Android `versionCode` saat ini: `6016` (`versionName = "0.6.0"`) di `src-tauri/gen/android/app/build.gradle.kts`. Desktop `tauri.conf.json` juga `"version": "0.6.0"` — sinkron.
+- **Output Rilis Tunggal di `testing/`** (seluruh versi ganda & sidecar tampak sudah dihapus):
+  - Windows: `testing\RMusic.exe` (`68,426,752` bytes, build `12/5/2026 1:26:56 AM`) — BotGuard (`rustypipe-botguard.exe` & `rustypipe-botguard-real.exe`) sudah ditanam (`include_bytes!`) dan diekstrak otomatis secara tersembunyi ke `%APPDATA%\RMusic\bin` (atau `data\bin` jika mode portable aktif).
+  - Android: `testing\RMusic.apk` (`24,368,422` bytes, `versionCode = 6016`, build `12/5/2026 12:52:33 AM`) — tidak terdampak ukuran karena embed BotGuard dibatasi `#[cfg(target_os = "windows")]`.
 - **Testing desktop tanpa CMD**: selalu gunakan `cargo build --release` (bukan `cargo build`), copy `target\release\src-tauri.exe` → `testing\RMusic.exe`. Release build punya `windows_subsystem = "windows"` (console tidak muncul). Debug build (`cargo build`) selalu buka CMD.
 
 ---
@@ -139,6 +143,40 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 3. **`playSingle`** (`App.svelte`): fire `pre_resolve_stream` saat track dipilih, SEBELUM `selectTrack` (fire-and-forget via `void invoke`). Cache ter-warm sebelum playback mulai → `open_stream` instant.
 
 **Verification**: `open_progressive_stream` → `extract_stream_url` → cache hit → ~0ms. Cargo test 37/37, svelte-check 0/0, vitest 25/25.
+
+---
+
+### L. Audit Build, Fix Handler `pre_resolve_stream` & Konsolidasi Folder `testing/` (`12/5/2026`)
+
+- **Fix command `pre_resolve_stream` tidak terdaftar (`src-tauri/src/lib.rs`)**: Commit `a40577c` mendefinisikan `#[tauri::command] async fn pre_resolve_stream(...)` tetapi belum mendaftarkannya di `tauri::generate_handler![...]` (memicu compiler warning `dead_code` di `src-tauri` dan membuat pemanggilan `invoke('pre_resolve_stream')` dari `App.svelte` gagal diam-diam). Sudah didaftarkan di `generate_handler![]`; `cargo check --manifest-path src-tauri/Cargo.toml` kini **0 errors, 0 warnings**.
+- **Konsolidasi Folder `testing/` Menjadi 1 Versi Tunggal**:
+  - Menghapus seluruh build ganda/usang (`RMusic-6015.apk`, `RMusic-v0.6.0.apk`, `RMusic-v0.6.0.exe`, `RMusic_prev.exe`, serta binary `RMusic.exe`/`RMusic.apk` versi sebelumnya).
+  - Mempertahankan `rustypipe-botguard.exe` & `rustypipe-botguard-real.exe` karena wajib berada di folder yang sama dengan `testing\RMusic.exe` agar PO token YouTube berjalan tanpa flash jendela CMD.
+  - Membangun ulang dari kode terbaru yang terverifikasi: **`testing\RMusic.exe`** (Windows release, `25,389,056` bytes) dan **`testing\RMusic.apk`** (Android universal/aarch64 release, `versionCode = 6016`, `24,368,422` bytes).
+- **Aturan Baru `testing/` untuk Agent Berikutnya**: Selalu timpa langsung ke `testing\RMusic.exe` dan `testing\RMusic.apk` — jangan membuat file duplikat bertanda versi baru (`RMusic-v0.6.0.*`, `RMusic-6016.*`, `RMusic_prev.*`), dan jangan menaruh sidecar `rustypipe-botguard*.exe` secara terpisah di `testing/`.
+
+---
+
+### M. Single-File Portable Windows EXE — Embed BotGuard Tersembunyi (`12/5/2026`)
+
+- **Mengapa tidak 1 source pure tanpa binary luar?** `rustypipe` mewajibkan eksekusi binary eksternal lewat `.botguard_bin(...)` (`rustypipe-botguard-real.exe` + wrapper GUI `crates/bg-hide` agar tidak muncul flash CMD saat generate PO token). Untuk membuat folder distribusi bersih 1 file `RMusic.exe`, kedua binary ditanam di dalam `core-player` saat compile Windows saja.
+- **Perubahan (`crates/core-player/src/extractor.rs` & `src-tauri/src/lib.rs`)**:
+  - Menanam `crates/core-player/bin/rustypipe-botguard.exe` (`236,032` bytes) dan `crates/core-player/bin/rustypipe-botguard-real.exe` (`42,800,128` bytes) dengan `include_bytes!` di balik `#[cfg(target_os = "windows")]` (Android APK tidak ikut membengkak, 0 byte tambahan).
+  - `ensure_embedded_botguard_in_dir()` mengekstrak kedua binary secara atomik & idempoten (skip bila ukuran file sudah cocok) ke `resolve_app_data_dir().join("bin")` (`%APPDATA%\RMusic\bin`, atau `<exe_dir>\data\bin` / `<exe_dir>\portable\bin` jika mode portable dipakai) saat inisialisasi `YtMusicExtractor` / `find_botguard_bin()`.
+  - `pub fn find_botguard_bin()` diekspor agar `check_system_health` di `src-tauri/src/lib.rs` mengecek `core_player::find_botguard_bin().is_file()` menggantikan path lama di samping EXE.
+  - Sidecar tampak `testing\rustypipe-botguard.exe` dan `testing\rustypipe-botguard-real.exe` dihapus dari `testing/`.
+- **Verifikasi**: `cargo test -p core-player` **38 passed, 0 failed** (termasuk `extractor::tests::embedded_botguard_extracts_idempotently`), `cargo check --manifest-path src-tauri/Cargo.toml` **0 errors, 0 warnings**, dan `testing\RMusic.exe` (`68,426,752` bytes) dibangun ulang mode release.
+
+---
+
+### N. Android: Tombol Perangkat (RMusic Connect) di Now-Playing Mobile (`12/5/2026`)
+
+- **Masalah**: Di mobile now-playing, ikon/tombol untuk atur playing device hilang. Dock bawah hanya 3 ikon (Lyrics | Audio & EQ | Queue) dan tidak ada pintu masuk RMusic Connect picker.
+- **Fix**:
+  - `src/components/MobileNowPlayingSheet.svelte`: dock artwork kini **4 ikon** — Lyrics | **Devices** | Audio & EQ | Queue. Tombol `devices` (pakai `<Icon name="devices" />`) membuka `onOpenDevices?.()`; diberi indikator dot accent ketika `remoteTargetDeviceId` aktif (pemutaran dialihkan).
+  - Prop baru: `remoteTargetDeviceId?: string | null` & `onOpenDevices?: () => void` (opsional, fallback aman bila pemanggil tidak mengirimnya).
+  - `src/App.svelte`: meneruskan `{remoteTargetDeviceId}` + `onOpenDevices={() => (showConnectedDevicesModal = true)}` ke `MobileNowPlayingSheetComp` → kembali ke `ConnectedDevicesModal` (RMusic Connect picker yang sudah ada, tanpa fitur baru).
+- **Verifikasi**: `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**.
 
 
 

@@ -4089,6 +4089,8 @@
       onOpenAudioFx={() => (showAudioFxModal = true)}
       {sleepTimerMinutes}
       {isDspActive}
+      {remoteTargetDeviceId}
+      onOpenDevices={() => (showConnectedDevicesModal = true)}
       onClose={() => (showMobileNowPlaying = false)}
     />
     {/await}

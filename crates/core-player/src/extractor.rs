@@ -46,19 +46,42 @@ pub fn compute_sapisid_hash(cookie_str: &str, origin: &str) -> Option<String> {
 }
 
 
-fn find_botguard_bin() -> std::path::PathBuf {
+#[cfg(target_os = "windows")]
+const BOTGUARD_WRAPPER_BYTES: &[u8] = include_bytes!("../../../bin/rustypipe-botguard.exe");
+#[cfg(target_os = "windows")]
+const BOTGUARD_REAL_BYTES: &[u8] = include_bytes!("../../../bin/rustypipe-botguard-real.exe");
+
+#[cfg(target_os = "windows")]
+fn write_embedded_if_needed(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    if let Ok(meta) = std::fs::metadata(path) {
+        if meta.is_file() && meta.len() == bytes.len() as u64 {
+            return Ok(());
+        }
+    }
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    let tmp = path.with_extension("exe.tmp");
+    std::fs::write(&tmp, bytes)?;
+    if path.exists() {
+        let _ = std::fs::remove_file(path);
+    }
+    std::fs::rename(&tmp, path)?;
+    Ok(())
+}
+
+#[cfg(target_os = "windows")]
+fn ensure_embedded_botguard_in_dir(bin_dir: &std::path::Path) -> Option<std::path::PathBuf> {
+    let real_path = bin_dir.join("rustypipe-botguard-real.exe");
+    let wrapper_path = bin_dir.join("rustypipe-botguard.exe");
+    write_embedded_if_needed(&real_path, BOTGUARD_REAL_BYTES).ok()?;
+    write_embedded_if_needed(&wrapper_path, BOTGUARD_WRAPPER_BYTES).ok()?;
+    Some(wrapper_path)
+}
+
+pub fn find_botguard_bin() -> std::path::PathBuf {
     #[cfg(not(target_os = "android"))]
     {
-        if let Ok(cwd) = std::env::current_dir() {
-            let in_bin = cwd.join("bin").join("rustypipe-botguard.exe");
-            if in_bin.exists() {
-                return in_bin;
-            }
-            let p = cwd.join("rustypipe-botguard.exe");
-            if p.exists() {
-                return p;
-            }
-        }
         if let Ok(exe) = std::env::current_exe() {
             if let Some(parent) = exe.parent() {
                 let in_bin = parent.join("bin").join("rustypipe-botguard.exe");
@@ -69,6 +92,22 @@ fn find_botguard_bin() -> std::path::PathBuf {
                 if p.exists() {
                     return p;
                 }
+            }
+        }
+        if let Ok(cwd) = std::env::current_dir() {
+            let in_bin = cwd.join("bin").join("rustypipe-botguard.exe");
+            if in_bin.exists() {
+                return in_bin;
+            }
+            let p = cwd.join("rustypipe-botguard.exe");
+            if p.exists() {
+                return p;
+            }
+        }
+        #[cfg(target_os = "windows")]
+        {
+            if let Some(embedded) = ensure_embedded_botguard_in_dir(&crate::resolve_app_data_dir().join("bin")) {
+                return embedded;
             }
         }
         if let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) {
@@ -4060,5 +4099,22 @@ mod tests {
         assert!(json.contains("canvas_loop.mp4"));
         let de: ResolvedStream = serde_json::from_str(&json).expect("deserialize stream");
         assert_eq!(de.canvas_url, Some("https://example.com/canvas_loop.mp4".to_string()));
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn embedded_botguard_extracts_idempotently() {
+        let dir = std::env::temp_dir().join(format!("rmusic_bg_test_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let wrapper = ensure_embedded_botguard_in_dir(&dir).expect("extract embedded botguard");
+        let real = dir.join("rustypipe-botguard-real.exe");
+        assert!(wrapper.is_file());
+        assert!(real.is_file());
+        assert_eq!(std::fs::metadata(&wrapper).unwrap().len(), BOTGUARD_WRAPPER_BYTES.len() as u64);
+        assert_eq!(std::fs::metadata(&real).unwrap().len(), BOTGUARD_REAL_BYTES.len() as u64);
+
+        let wrapper2 = ensure_embedded_botguard_in_dir(&dir).expect("idempotent second call");
+        assert_eq!(wrapper, wrapper2);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

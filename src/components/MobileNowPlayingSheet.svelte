@@ -59,6 +59,8 @@
     sleepTimerMinutes?: number | null;
     onOpenAudioFx?: () => void;
     isDspActive?: boolean;
+    remoteTargetDeviceId?: string | null;
+    onOpenDevices?: () => void;
     activeMode?: 'artwork' | 'lyrics' | 'queue';
     onClose: () => void;
   }
@@ -83,6 +85,8 @@
     sleepTimerRemainingSecs = null,
     sleepTimerMinutes = null,
     isDspActive = false,
+    remoteTargetDeviceId = null,
+    onOpenDevices,
     activeMode = $bindable<'artwork' | 'lyrics' | 'queue'>('artwork'),
     onTogglePlay,
     onPrev,
@@ -1019,7 +1023,7 @@
           </button>
         </div>
       {:else}
-        <!-- CLEAN 3-ICON BOTTOM DOCK: Lyrics | Audio & EQ | Queue -->
+        <!-- CLEAN 4-ICON BOTTOM DOCK: Lyrics | Devices | Audio & EQ | Queue -->
         <div class="flex items-center justify-around pt-1 text-white/70">
           <button
             type="button"
@@ -1030,6 +1034,24 @@
           >
             <Icon name="lyrics" size={19} />
           </button>
+
+          {#if onOpenDevices}
+            <button
+              type="button"
+              onclick={(e) => {
+                e.stopPropagation();
+                onOpenDevices?.();
+              }}
+              class="relative p-2.5 rounded-xl hover:text-white active:text-white active:scale-90 transition-all cursor-pointer {remoteTargetDeviceId ? 'text-white' : ''}"
+              title={remoteTargetDeviceId ? 'Pemutaran dialihkan — Perangkat' : 'Perangkat'}
+              aria-label="Devices"
+            >
+              <Icon name="devices" size={19} />
+              {#if remoteTargetDeviceId}
+                <span class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-primary, #fa233b);" aria-hidden="true"></span>
+              {/if}
+            </button>
+          {/if}
 
           <button
             type="button"

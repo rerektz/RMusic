@@ -1088,11 +1088,7 @@ async fn check_system_health(state: State<'_, AppState>) -> Result<SystemHealthI
     .await
     .unwrap_or((0.0, 0, 0.0));
 
-    let bg_path = std::env::current_exe()
-        .ok()
-        .and_then(|p| p.parent().map(|d| d.join("rustypipe-botguard.exe")))
-        .unwrap_or_else(|| std::path::PathBuf::from("rustypipe-botguard.exe"));
-    let botguard_ok = bg_path.exists() || std::path::Path::new("rustypipe-botguard.exe").exists();
+    let botguard_ok = core_player::find_botguard_bin().is_file();
 
     Ok(SystemHealthInfo {
         latency_ms,
@@ -1902,6 +1898,7 @@ pub fn run() {
             open_download_dir,
             clear_cache,
             play_track,
+            pre_resolve_stream,
             get_canvas_url,
             replay_current_track,
             toggle_play_pause,
