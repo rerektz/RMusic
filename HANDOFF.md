@@ -178,6 +178,16 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
   - `src/App.svelte`: meneruskan `{remoteTargetDeviceId}` + `onOpenDevices={() => (showConnectedDevicesModal = true)}` ke `MobileNowPlayingSheetComp` → kembali ke `ConnectedDevicesModal` (RMusic Connect picker yang sudah ada, tanpa fitur baru).
 - **Verifikasi**: `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**.
 
+### O. Desktop: Popup Perangkat (Cast) Dirapikan Ala Spotify - Kompak & Minimalis (`12/5/2026`)
+
+- **Masalah**: Popup device/cast di `PlayerBar.svelte` terlihat "murahan" — header uppercase tracking + chip hijau berdenyut "Realtime Aktif", baris aktif pakai background `emerald-500/10` besar, tombol login full-width berbuntut.
+- **Fix** (`src/components/PlayerBar.svelte`):
+  - Shell popup diperkecil `w-72 → w-64`, padding `p-1.5 → py-1.5`, rounded `2xl → xl`.
+  - Header satu-baris minimalis: label "Perangkat" (font-medium, ukuran 11px) + status "Online"/"Offline" halus; chip hijau berdenyut + uppercase tracking dihapus.
+  - Baris "Perangkat Ini": aksen hijau emerald diganti netral; checkbox tetap pakai `text-cast` (hijau halus, bukan blok highlight).
+  - Baris perangkat lain: background emerald penuh diganti `bg-white/[0.07]` netral + ikon netral; sub-bar "Memutar · <judul>" ala Spotify (format `·`, bukan `:`). Tagline "Online • Siap diputar" samakan ke format `·`.
+  - Aksesibilitas: `role="menuitemradio"` + `aria-checked` untuk baris yang bisa dipilih (fix warning svelte-check `aria-pressed` tidak valid di `menuitem`); `aria-expanded` di tombol pembuka.
+- **Verifikasi**: `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**.
 
 
 ---
