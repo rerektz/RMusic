@@ -107,6 +107,12 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 - **Tes baru** `src/lib/engine/homeCurator.test.ts` (9 tes): substitusi tahun, token %Y% di semua config, fallback region, min 3 query per region, `matchesRegionFilter` JP/ID/US/GB/KR + null.
 - **Verifikasi**: svelte-check 0/0, vitest **25/25** (4 files), cargo test 37/37. Cache daily-mix/top-picks lama otomatis tak masalah: kunci cache belum berubah, isi lama lolos filter region yang sama.
 
+### J. Fix Flash CMD 0.1 Detik Saat Startup — Wrapper bg-hide (Oleh Ade, `12/4/2026`)
+- **Biang kerok**: `rustypipe-botguard.exe` (CLI console exe yang di-spawn RustyPipe untuk generate PO token YouTube). Subsystem exe-nya `console` → Windows mengalokasikan `conhost.exe` (jendela CMD hitam) yang kelihatan 0.1–2 detik lalu hilang begitu botguard selesai. Muncul "kadang-kadang" karena botguard hanya di-spawn saat **PO token cache cold/expired** — kalau cache panas, tidak ada spawn sama sekali.
+- **Fix**: crate baru `crates/bg-hide` — wrapper GUI (`windows_subsystem = "windows"`, 0x08000000 `CREATE_NO_WINDOW`) yang meneruskan args/stdin/stdout byte-for-byte ke botguard asli. Terbukti: exe asli → conhost CONFIRMED; wrapper → NO conhost. Token PO tetap valid (`valid_until=...`), snapshot tetap ter-regenerate.
+- **Distribusi**: `bin/` & `testing/` kini punya `rustypipe-botguard.exe` (wrapper, 23KB) + `rustypipe-botguard-real.exe` (asli, 42MB, di-rename). Wrapper mencari real exe di sebelahnya; fallback PATH hanya di dev. `find_botguard_bin()` tidak berubah — wrapper dipasang sebagai nama yang dicari.
+- **Catatan**: build `bg-hide` lewat workspace member baru (`crates/bg-hide`). Jika update botguard asli: ganti `rustypipe-botguard-real.exe` saja, wrapper tidak perlu diubah.
+
 
 ---
 

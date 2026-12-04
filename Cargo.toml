@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/core-player", "src-tauri"]
+members = ["crates/core-player", "crates/bg-hide", "src-tauri"]
 
 [profile.release]
 opt-level = 3

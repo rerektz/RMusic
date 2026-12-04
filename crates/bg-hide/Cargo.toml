@@ -1,0 +1,19 @@
+[package]
+name = "bg-hide"
+version = "0.1.0"
+edition = "2021"
+
+# GUI-subsystem shim: RustyPipe spawns rustypipe-botguard.exe (a console exe),
+# which makes Windows flash a conhost window for ~1s on every PO-token refresh.
+# This wrapper is a windows_subsystem="windows" exe that launches the real
+# botguard binary with CREATE_NO_WINDOW and pipes stdio through, so no window
+# is ever allocated. Rename target: rustypipe-botguard.exe next to RMusic.exe.
+
+[[bin]]
+name = "bg-hide"
+path = "src/main.rs"
+
+[dependencies]
+
+[package.metadata.notes]
+purpose = "hide botguard console flash"

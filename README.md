@@ -15,7 +15,8 @@ RMusic/
 │   └── RMusic.apk                # Installer APK Android
 │
 ├── bin/                          # Binary tools pendukung (Botguard runtime)
-│   └── rustypipe-botguard.exe
+│   ├── rustypipe-botguard.exe    # Wrapper GUI (mencegah flash CMD saat spawn)
+│   └── rustypipe-botguard-real.exe  # Binary botguard asli (dipanggil wrapper)
 │
 ├── crates/                       # Cargo Workspace Crates (Pure Rust Logic)
 │   └── core-player/              # Audio streaming engine
