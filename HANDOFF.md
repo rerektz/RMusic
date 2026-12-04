@@ -118,7 +118,7 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 - Perf startup: 2 dead import dibuang, 3 overlay lazy `memoizeLoader` (tanpa preload — lihat section G).
 - `cargo test --manifest-path crates\core-player\Cargo.toml`: **37 passed, 0 failed**.
 - Windows SMTC: `testing\RMusic.exe` (build dev 3:35 PM) → stderr `[aumid] registered com.rmusic.stream`. Dibutuhkan cek visual: putar lagu, buka volume flyout (Win + Ctrl + V) → tile RMusic harus muncul.
-- Android `versionCode` saat ini: `6014` (`versionName = "0.6.0"`) di `src-tauri/gen/android/app/build.gradle.kts`. Desktop `tauri.conf.json` juga `"version": "0.6.0"` — sinkron.
+- Android `versionCode` saat ini: `6015` (`versionName = "0.6.0"`) di `src-tauri/gen/android/app/build.gradle.kts`. Desktop `tauri.conf.json` juga `"version": "0.6.0"` — sinkron. APK terbaru: `testing\RMusic-6015.apk` (build `12/4/2026`, termasuk perbaikan algoritma home section I).
 - **Testing desktop tanpa CMD**: selalu gunakan `cargo build --release` (bukan `cargo build`), copy `target\release\src-tauri.exe` → `testing\RMusic.exe`. Release build punya `windows_subsystem = "windows"` (console tidak muncul). Debug build (`cargo build`) selalu buka CMD.
 
 
