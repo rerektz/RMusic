@@ -5,6 +5,9 @@ src-tauri/target/
 src-tauri/gen/schemas/
 testing/
 bin/*.exe
+*.jks
+*.keystore
+keystore.properties
 check-result.txt
 *.log
 .DS_Store
