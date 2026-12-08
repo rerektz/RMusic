@@ -37,6 +37,9 @@
     ],
     "android": {
       "minSdkVersion": 26
+    },
+    "iOS": {
+      "frameworks": ["AVFoundation", "AudioToolbox"]
     }
   }
 }

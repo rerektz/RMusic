@@ -43,26 +43,12 @@ jobs:
       - name: Initialize Tauri iOS Xcode project
         run: npx tauri ios init --ci --skip-targets-install
 
-      - name: Enable iOS background audio & audio frameworks
+      - name: Enable iOS background audio in Info.plist
         run: |
           PLIST=$(find src-tauri/gen/apple -maxdepth 2 -name 'Info.plist' | head -n 1)
           echo "Patching $PLIST"
           /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PLIST" 2>/dev/null || true
           grep -q "<string>audio</string>" "$PLIST" || /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes: string audio" "$PLIST"
-
-          PBX=$(find src-tauri/gen/apple -maxdepth 2 -name 'project.pbxproj' | head -n 1)
-          echo "Patching $PBX"
-          python3 -c '
-          import pathlib, sys
-          p = pathlib.Path(sys.argv[1])
-          s = p.read_text()
-          flags = "\"-ObjC -framework AVFoundation -framework AudioToolbox\""
-          if "OTHER_LDFLAGS = \"-ObjC\";" in s:
-              s = s.replace("OTHER_LDFLAGS = \"-ObjC\";", f"OTHER_LDFLAGS = {flags};")
-          else:
-              raise RuntimeError("OTHER_LDFLAGS = \"-ObjC\"; not found in project.pbxproj")
-          p.write_text(s)
-          ' "$PBX"
 
       - name: Build unsigned iOS app
         run: npx tauri ios build --ci --no-sign --target aarch64
