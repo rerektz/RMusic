@@ -42,7 +42,16 @@ pub fn resolve_app_data_dir() -> PathBuf {
         }
         std::env::temp_dir().join("RMusic")
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(target_os = "ios")]
+    {
+        let base = std::env::var_os("HOME")
+            .map(|h| PathBuf::from(h).join("Library").join("Application Support"))
+            .unwrap_or_else(std::env::temp_dir);
+        let app_dir = base.join("RMusic");
+        let _ = std::fs::create_dir_all(&app_dir);
+        app_dir
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         // 1. True Portable Mode: if a folder named "data" or file "portable" exists next to the executable
         if let Ok(exe_path) = std::env::current_exe() {
@@ -60,6 +69,9 @@ pub fn resolve_app_data_dir() -> PathBuf {
             return PathBuf::from(appdata).join("RMusic");
         }
         if let Some(home) = std::env::var_os("HOME") {
+            #[cfg(target_os = "macos")]
+            return PathBuf::from(home).join("Library").join("Application Support").join("RMusic");
+            #[cfg(not(target_os = "macos"))]
             return PathBuf::from(home).join(".local").join("share").join("RMusic");
         }
         std::env::current_exe()

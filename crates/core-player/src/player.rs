@@ -129,6 +129,10 @@ impl ProgressiveStreamBuffer {
         self.inner.0.lock().unwrap().failed.is_some()
     }
 
+    pub fn is_finished(&self) -> bool {
+        self.inner.0.lock().unwrap().finished
+    }
+
     pub fn total_size(&self) -> u64 {
         self.inner.0.lock().unwrap().total_size
     }
@@ -692,27 +696,51 @@ impl Preloader {
         let bg_buf = buf.clone();
         let bg_vid = video_id.to_string();
         let extractor = self.extractor.clone();
+        let active_url = Arc::new(Mutex::new(url));
+        let client = client.clone();
+        // Parallel tail fetch so the decoder is never starved: sequential 512KB pulls
+        // with 20s timeouts let one slow chunk trip the reader's 15s wait and kill the
+        // track on cdns that throttle per connection.
+        const TAIL_PARALLELISM: usize = 6;
+        let sem = Arc::new(tokio::sync::Semaphore::new(TAIL_PARALLELISM));
         tokio::spawn(async move {
-            let mut active_url = url;
+            let mut handles = Vec::new();
             for (idx, (s, e)) in ranges.into_iter().enumerate().skip(1) {
-                if bg_buf.is_failed() {
-                    return;
-                }
-                let mut res = fetch_range_chunk_with_len(&client, &active_url, default_ua, ios_ua, s, e).await;
-                if res.is_err() && !bg_buf.is_failed() {
-                    extractor.invalidate_stream_cache(&bg_vid).await;
-                    if let Ok(refreshed) = extractor.extract_stream_url(&bg_vid, true, None).await {
-                        active_url = refreshed.url;
-                        res = fetch_range_chunk_with_len(&client, &active_url, default_ua, ios_ua, s, e).await;
-                    }
-                }
-                match res {
-                    Ok((bytes, _)) => bg_buf.push_chunk(idx, bytes),
-                    Err(err) => {
-                        bg_buf.mark_failed(err.to_string());
+                let sem = sem.clone();
+                let client = client.clone();
+                let extractor = extractor.clone();
+                let active_url = active_url.clone();
+                let bg_buf = bg_buf.clone();
+                let bg_vid = bg_vid.clone();
+                handles.push(tokio::spawn(async move {
+                    let _permit = sem.acquire_owned().await.ok();
+                    if bg_buf.is_failed() {
                         return;
                     }
-                }
+                    let current_url = active_url.lock().unwrap().clone();
+                    let mut res = fetch_range_chunk_with_len(&client, &current_url, default_ua, ios_ua, s, e).await;
+                    if res.is_err() && !bg_buf.is_failed() {
+                        extractor.invalidate_stream_cache(&bg_vid).await;
+                        if let Ok(refreshed) = extractor.extract_stream_url(&bg_vid, true, None).await {
+                            let new_url = refreshed.url.clone();
+                            *active_url.lock().unwrap() = new_url.clone();
+                            res = fetch_range_chunk_with_len(&client, &new_url, default_ua, ios_ua, s, e).await;
+                        }
+                    }
+                    match res {
+                        Ok((bytes, _)) => {
+                            if !bg_buf.is_failed() {
+                                bg_buf.push_chunk(idx, bytes);
+                            }
+                        }
+                        Err(err) => {
+                            bg_buf.mark_failed(err.to_string());
+                        }
+                    }
+                }));
+            }
+            for h in handles {
+                let _ = h.await;
             }
             bg_buf.mark_finished();
             if let Some(full) = bg_buf.assemble_if_complete() {
@@ -784,7 +812,7 @@ enum AudioCommand {
         speed: f32,
     },
     QueryStatus {
-        reply: oneshot::Sender<(f32, bool, bool, Option<String>, u32)>,
+        reply: oneshot::Sender<(f32, bool, bool, Option<String>, u32, bool)>,
     },
     SetDevice {
         device_name: String,
@@ -1352,9 +1380,14 @@ impl StreamPlayer {
                             let status = if let Some(ref p) = active_player {
                                 let is_empty = p.empty();
                                 let pos = if is_empty { 0.0 } else { p.get_pos().as_secs_f32() };
-                                (pos, !p.is_paused() && !is_empty, is_empty, active_track_id.clone(), active_duration_secs)
+                                let ended_cleanly = !is_empty
+                                    || last_progressive_data
+                                        .as_ref()
+                                        .map(|(b, _)| b.is_finished() || b.is_failed())
+                                        .unwrap_or(true);
+                                (pos, !p.is_paused() && !is_empty, is_empty, active_track_id.clone(), active_duration_secs, ended_cleanly)
                             } else {
-                                (0.0, false, true, None, 0)
+                                (0.0, false, true, None, 0, true)
                             };
                             let _ = reply.send(status);
                         }
@@ -2052,7 +2085,7 @@ impl StreamPlayer {
         self.cmd_tx
             .send(AudioCommand::QueryStatus { reply: tx })
             .ok()?;
-        let (position_secs, is_playing, is_empty, active_track_id, active_duration_secs) = rx.await.ok()?;
+        let (position_secs, is_playing, is_empty, active_track_id, active_duration_secs, ended_cleanly) = rx.await.ok()?;
         let had_active_track = active_track_id.is_some();
 
         let current = self.current_stream.read().await.clone();
@@ -2068,14 +2101,19 @@ impl StreamPlayer {
             None => (active_track_id?, active_duration_secs as f32, 0),
         };
 
+        // Distinguish a genuinely-finished source from a dead one. A clean end only
+        // happens when the decoder read the last byte (buffer marked finished); a
+        // mid-track failure (chunk timeout / decode error / CDN 403) leaves the
+        // buffer unfilled — forcing the frontend to advance there turns every
+        // network hiccup into an auto-skip. QueryStatus is empty in both cases, so
+        // this must be told apart in the audio thread (it owns the buffer state).
+        let is_ended = if is_empty && had_active_track {
+            ended_cleanly
+        } else {
+            (!is_playing && duration_secs > 5.0 && position_secs >= (duration_secs - 3.0).max(duration_secs * 0.95))
+                || (duration_secs > 5.0 && position_secs >= duration_secs - 0.75)
+        };
         let remaining = duration_secs - position_secs;
-        // Empty player with an active track = source finished OR died mid-stream (decode
-        // error / chunk timeout). Either way the frontend must advance, else playback
-        // stalls forever: QueryStatus reports pos 0.0 when empty, so a position-based
-        // check can never fire here.
-        let is_ended = (is_empty && had_active_track)
-            || (!is_playing && duration_secs > 5.0 && position_secs >= (duration_secs - 3.0).max(duration_secs * 0.95))
-            || (duration_secs > 5.0 && position_secs >= duration_secs - 0.75);
 
         if is_playing && duration_secs > 0.0 && remaining <= 15.0 && remaining > 0.0 {
             // Prefetch up to 3 upcoming tracks: skipping ahead fast should never

@@ -161,7 +161,19 @@ fn resolve_download_dir() -> std::path::PathBuf {
         }
         std::env::temp_dir().join("RMusic_Downloads")
     }
-    #[cfg(not(target_os = "android"))]
+    #[cfg(target_os = "ios")]
+    {
+        return std::env::var_os("HOME")
+            .map(|h| std::path::PathBuf::from(h).join("Documents").join("RMusic_Downloads"))
+            .unwrap_or_else(|| std::env::temp_dir().join("RMusic_Downloads"));
+    }
+    #[cfg(target_os = "macos")]
+    {
+        return std::env::var_os("HOME")
+            .map(|h| std::path::PathBuf::from(h).join("Music").join("RMusic"))
+            .unwrap_or_else(|| std::env::temp_dir().join("RMusic_Downloads"));
+    }
+    #[cfg(not(any(target_os = "android", target_os = "ios", target_os = "macos")))]
     {
         std::env::current_exe()
             .ok()
@@ -200,6 +212,14 @@ async fn open_download_dir(state: State<'_, AppState>) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
         let _ = std::process::Command::new("explorer").arg(&dir).spawn();
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = std::process::Command::new("open").arg(&dir).spawn();
+    }
+    #[cfg(target_os = "linux")]
+    {
+        let _ = std::process::Command::new("xdg-open").arg(&dir).spawn();
     }
     Ok(())
 }
@@ -610,7 +630,7 @@ async fn test_download_dir(path: String) -> Result<String, String> {
 
 #[tauri::command]
 async fn pick_folder() -> Result<Option<String>, String> {
-    #[cfg(not(target_os = "android"))]
+    #[cfg(desktop)]
     {
         tokio::task::spawn_blocking(|| {
             let folder = rfd::FileDialog::new()
@@ -621,7 +641,7 @@ async fn pick_folder() -> Result<Option<String>, String> {
         .await
         .map_err(|e| e.to_string())?
     }
-    #[cfg(target_os = "android")]
+    #[cfg(mobile)]
     {
         Ok(None)
     }
@@ -772,6 +792,27 @@ async fn scan_local_music_files(
                 let downloads = std::path::PathBuf::from(&userprofile).join("Downloads");
                 if downloads.is_dir() && !root_dirs.contains(&downloads) {
                     root_dirs.push(downloads);
+                }
+            }
+        }
+        #[cfg(target_os = "macos")]
+        {
+            if let Some(home) = std::env::var_os("HOME") {
+                let home = std::path::PathBuf::from(home);
+                for sub in ["Music", "Downloads"] {
+                    let p = home.join(sub);
+                    if p.is_dir() && !root_dirs.contains(&p) {
+                        root_dirs.push(p);
+                    }
+                }
+            }
+        }
+        #[cfg(target_os = "ios")]
+        {
+            if let Some(home) = std::env::var_os("HOME") {
+                let docs = std::path::PathBuf::from(home).join("Documents");
+                if docs.is_dir() && !root_dirs.contains(&docs) {
+                    root_dirs.push(docs);
                 }
             }
         }

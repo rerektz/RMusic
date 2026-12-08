@@ -125,10 +125,10 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 - `cargo test --manifest-path crates\core-player\Cargo.toml`: **38 passed, 0 failed**.
 - `cargo check --manifest-path src-tauri/Cargo.toml`: **0 errors, 0 warnings**.
 - Windows SMTC: `testing\RMusic.exe` → stderr `[aumid] registered com.rmusic.stream`. Dibutuhkan cek visual: putar lagu, buka volume flyout (Win + Ctrl + V) → tile RMusic harus muncul.
-- Android `versionCode` saat ini: `6016` (`versionName = "0.6.0"`) di `src-tauri/gen/android/app/build.gradle.kts`. Desktop `tauri.conf.json` juga `"version": "0.6.0"` — sinkron.
+- Android `versionCode` saat ini: `6021` (`versionName = "0.6.0"`) di `src-tauri/gen/android/app/build.gradle.kts`. Desktop `tauri.conf.json` juga `"version": "0.6.0"` — sinkron.
 - **Output Rilis Tunggal di `testing/`** (seluruh versi ganda & sidecar tampak sudah dihapus):
-  - Windows: `testing\RMusic.exe` (`68,426,752` bytes, build `12/5/2026 1:26:56 AM`) — BotGuard (`rustypipe-botguard.exe` & `rustypipe-botguard-real.exe`) sudah ditanam (`include_bytes!`) dan diekstrak otomatis secara tersembunyi ke `%APPDATA%\RMusic\bin` (atau `data\bin` jika mode portable aktif).
-  - Android: `testing\RMusic.apk` (`24,368,422` bytes, `versionCode = 6016`, build `12/5/2026 12:52:33 AM`) — tidak terdampak ukuran karena embed BotGuard dibatasi `#[cfg(target_os = "windows")]`.
+  - Windows: `testing\RMusic.exe` (`68,499,968` bytes, build `12/8/2026 1:45:03 AM`) — BotGuard (`rustypipe-botguard.exe` & `rustypipe-botguard-real.exe`) sudah ditanam (`include_bytes!`) dan diekstrak otomatis secara tersembunyi ke `%APPDATA%\RMusic\bin` (atau `data\bin` jika mode portable aktif).
+  - Android: `testing\RMusic.apk` (`24,405,222` bytes, `versionCode = 6021`, build `12/8/2026 1:50:22 AM`) — tidak terdampak ukuran karena embed BotGuard dibatasi `#[cfg(target_os = "windows")]`.
 - **Testing desktop tanpa CMD**: selalu gunakan `cargo build --release` (bukan `cargo build`), copy `target\release\src-tauri.exe` → `testing\RMusic.exe`. Release build punya `windows_subsystem = "windows"` (console tidak muncul). Debug build (`cargo build`) selalu buka CMD.
 
 ---
@@ -188,6 +188,41 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
   - Baris perangkat lain: background emerald penuh diganti `bg-white/[0.07]` netral + ikon netral; sub-bar "Memutar · <judul>" ala Spotify (format `·`, bukan `:`). Tagline "Online • Siap diputar" samakan ke format `·`.
   - Aksesibilitas: `role="menuitemradio"` + `aria-checked` untuk baris yang bisa dipilih (fix warning svelte-check `aria-pressed` tidak valid di `menuitem`); `aria-expanded` di tombol pembuka.
 - **Verifikasi**: `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**.
+
+### P. Fix Lagu Baru Loading Lama — Persist URL Metadata ke Disk (`12/5/2026`)
+
+- **Masalah**: Fix lama (section K/L) hanya memanaskan cache URL di memori via `preresolve_url`. Saat user memilih lagu yang **belum pernah diputar** (cold path), pre-resolve beradu dengan play, dan `extract_stream_url` tetap jalan penuh: PO token (botguard) cold 1-2s + network round-trip Innertube 0.5-1s = total 1.5-3s.
+- **Fix** (`crates/core-player/src/extractor.rs`):
+  - Tambah **persistent URL metadata cache di disk**: setiap `extract_stream_url` tanpa `quality_override` menyimpan `ResolvedStream` (URL+itag+metadata) ke `%APPDATA%\RMusic\stream_url_cache\<video_id>.json`; `extract_stream_url` membaca disk jika in-memory cache miss dan URL belum expired (`expires_at` protected +60s, same rule as in-memory).
+  - `invalidate_stream_cache` kini juga menghapus file disk (URL mati/CDN reject → kandidat `force_refresh`).
+  - Efek: lagu yang **pernah di-resolve sekali** (di sesi/restart mana pun) langsung start ~0ms tanpa botguard/network karena hanya butuh baca JSON + hit CDN. Lagu benar-benar baru tetap butuh raw extract (tidak bisa dihindari).
+- **Verifikasi**: `cargo test -p core-player` **38 passed, 0 failed**, `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**. versionCode → `6019`.
+
+### Q. Fix Auto-Skip Palsu + Starvation Decode — `ended_cleanly` & Parallel Tail (`12/5/2026`)
+
+- **Masalah (3 gejala sekaligus, akar di core-player)**:
+  1. **"kadang ke next otomatis"** — `QueryStatus` melaporkan `is_empty=true` untuk DUA kondisi: sumber lagu benar-benar selesai ATAU mati di tengah jalan (chunk timeout / decode error). `poll_state` lama memakai `is_ended = is_empty && had_active_track` → each network hiccup = auto-skip.
+  2. **"kadang ga keplay"** — `open_progressive_stream` tail-loop **sekuensial** (512KB per chunk, timeout 20s + retry, 250ms) membuat decode kelaparan: satu chunk lambat → reader Symphonia menunggu 15s → "Progressive stream chunk timeout" → track gagal.
+  3. **"kadang lama playnya"** — akar cold-path sudah ditangani di section P (disk cache), tapi tail sekuensial tetap bisa menahan progres pas decode sudah sampai depan buffer.
+- **Fix (`crates/core-player/src/player.rs`)**:
+  - **`ProgressiveStreamBuffer::is_finished()`** (baru): flag clean-end dimiliki audio thread.
+  - **`QueryStatus` → 6-tuple `(pos, is_playing, is_empty, active_track_id, active_duration_secs, ended_cleanly)`**: saat buffer kosong, `ended_cleanly = buffer.is_finished()` (atau `true` bila tidak ada track aktif). Hanya decoder yang berhasil baca byte terakhir (buffer di-`mark_finished`) yang dianggap selesai bersih.
+  - **`poll_state`**: `is_ended = is_empty && had_active_track ? ended_cleanly : (position-based checks)`. `remaining` tetap dipakai untuk blok prefetch 15s.
+  - **Tail-loop paralel**: `open_progressive_stream` men-download 6 tail chunks **paralel** (Semaphore `TAIL_PARALLELISM=6`), mirroring pola `open_stream` 4-chunk. `active_url` dishare via `Arc<Mutex>`, refresh `extract_stream_url(force=true)` tetap jalan per-chunk saat 403/error, `mark_failed` hanya untuk error terminal. Decoder tidak lagi menunggu chunk sekuensial → tidak kelaparan.
+- **Audit lanjutan (v6021) — fix "mati tengah jalan = beku"**: audit ulang menemukan kasus yang sebelumnya ke-telan: chunk mati final `mark_failed` → `ProgressiveReader` balikin `Err`, rodio hening (sink kosong tanpa sinyal). Hasil lama: `is_empty=true, is_finished=false` → `is_ended=false` → **lagu beku**. Fixed: `ended_cleanly` kini `b.is_finished() || b.is_failed()` di `QueryStatus` — `failed` = konfirmasi mati → lanjut; keduanya false (masih streaming) → tunggu. Bedanya dengan bug lama: dulu SEMUA empty skip; sekarang hanya konfirmasi mati yang skip.
+- **Verifikasi**: `cargo test -p core-player` **38 passed, 0 failed**, `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**. versionCode → `6021`. Artifak: `testing\RMusic.exe` + `testing\RMusic.apk` (multi-chunk release).
+
+### R. Kesiapan Target Apple (macOS & iOS) & GitHub Actions (`12/8/2026`)
+
+- **Pemisahan `desktop` vs `mobile` (iOS tidak lagi dianggap desktop)**:
+  - `src-tauri/Cargo.toml`: `rfd` & `souvlaki` diganti ke `[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]`.
+  - `crates/core-player/src/lib.rs`: `resolve_app_data_dir()` kini mengarahkan `ios` dan `macos` ke `$HOME/Library/Application Support/RMusic` (portable mode tetap diutamakan di desktop jika ada folder `data` / file `portable`).
+  - `crates/core-player/src/extractor.rs`: `find_botguard_bin()` dibatasi `not(any(target_os = "android", target_os = "ios"))` dan memakai nama binary `rustypipe-botguard` (tanpa `.exe`) di non-Windows.
+  - `src-tauri/src/lib.rs`: `resolve_download_dir()` memakai `~/Documents/RMusic_Downloads` (iOS) dan `~/Music/RMusic` (macOS, supaya tidak menulis ke dalam bundle read-only `/Applications/RMusic.app`); `pick_folder()` memakai `#[cfg(desktop)]`/`#[cfg(mobile)]`; `open_download_dir()` menambah `open` (macOS) & `xdg-open` (Linux); `scan_local_music_files()` menambah folder default macOS & iOS.
+- **Workflow GitHub Actions**:
+  - `.github/workflows/build-macos.yml`: ditambah upload artifact `.dmg` untuk `aarch64-apple-darwin` & `x86_64-apple-darwin`.
+  - `.github/workflows/build-ios.yml`: baru — `tauri ios init --ci --skip-targets-install`, menyuntikkan `UIBackgroundModes: audio` ke `Info.plist`, build `xcodebuild archive` unsigned (`CODE_SIGNING_ALLOWED=NO`), lalu mengemas `RMusic-unsigned-ios.ipa` (siap sideload AltStore/Sideloadly) sebagai artifact.
+- **Catatan Push GitHub**: `crates/core-player/bin/*.exe` di-gitignore (`bin/*.exe`) — tidak menghalangi macOS/iOS CI (karena embed hanya `#[cfg(target_os = "windows")]`), namun clone/CI Windows butuh mengisi `crates/core-player/bin/rustypipe-botguard*.exe`. Untuk push `.github/workflows/*.yml` lewat `gh`, token `gh` butuh scope `workflow` (`gh auth refresh -s workflow`).
 
 
 ---

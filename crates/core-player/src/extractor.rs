@@ -80,26 +80,31 @@ fn ensure_embedded_botguard_in_dir(bin_dir: &std::path::Path) -> Option<std::pat
 }
 
 pub fn find_botguard_bin() -> std::path::PathBuf {
-    #[cfg(not(target_os = "android"))]
+    let bin_name = if cfg!(target_os = "windows") {
+        "rustypipe-botguard.exe"
+    } else {
+        "rustypipe-botguard"
+    };
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
     {
         if let Ok(exe) = std::env::current_exe() {
             if let Some(parent) = exe.parent() {
-                let in_bin = parent.join("bin").join("rustypipe-botguard.exe");
+                let in_bin = parent.join("bin").join(bin_name);
                 if in_bin.exists() {
                     return in_bin;
                 }
-                let p = parent.join("rustypipe-botguard.exe");
+                let p = parent.join(bin_name);
                 if p.exists() {
                     return p;
                 }
             }
         }
         if let Ok(cwd) = std::env::current_dir() {
-            let in_bin = cwd.join("bin").join("rustypipe-botguard.exe");
+            let in_bin = cwd.join("bin").join(bin_name);
             if in_bin.exists() {
                 return in_bin;
             }
-            let p = cwd.join("rustypipe-botguard.exe");
+            let p = cwd.join(bin_name);
             if p.exists() {
                 return p;
             }
@@ -114,13 +119,13 @@ pub fn find_botguard_bin() -> std::path::PathBuf {
             let p = std::path::PathBuf::from(home)
                 .join(".cargo")
                 .join("bin")
-                .join("rustypipe-botguard.exe");
+                .join(bin_name);
             if p.exists() {
                 return p;
             }
         }
     }
-    std::path::PathBuf::from("rustypipe-botguard.exe")
+    std::path::PathBuf::from(bin_name)
 }
 
 /// 1. `YtMusicExtractor`: Handles YouTube Music search, metadata, synchronized lyrics,
@@ -397,6 +402,42 @@ impl YtMusicExtractor {
     /// Drop a media URL after the CDN rejects it; the next resolve must use a fresh URL.
     pub async fn invalidate_stream_cache(&self, video_id: &str) {
         self.url_cache.write().await.remove(video_id);
+        // Also purge the on-disk copy: the resolved URL is dead or replaced.
+        let cache_file = resolve_app_data_dir().join("stream_url_cache").join(format!("{video_id}.json"));
+        let _ = std::fs::remove_file(&cache_file);
+    }
+
+    /// Persistent URL metadata cache (video_id → resolved stream). Lets any previously
+    /// resolved song start instantly on the next run, even before the in-memory map warms.
+    async fn disk_url_file(&self, video_id: &str) -> std::path::PathBuf {
+        resolve_app_data_dir().join("stream_url_cache").join(format!("{video_id}.json"))
+    }
+
+    async fn store_disk_url(&self, video_id: &str, resolved: ResolvedStream) {
+        let path = self.disk_url_file(video_id).await;
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        match serde_json::to_vec(&resolved) {
+            Ok(bytes) => {
+                let tmp = path.with_extension("json.tmp");
+                if std::fs::write(&tmp, bytes).is_ok() {
+                    let _ = std::fs::rename(&tmp, path);
+                }
+            }
+            Err(_) => {}
+        }
+    }
+
+    async fn load_disk_url(&self, video_id: &str) -> Option<ResolvedStream> {
+        let path = self.disk_url_file(video_id).await;
+        let data = std::fs::read(&path).ok()?;
+        let resolved: ResolvedStream = serde_json::from_slice(&data).ok()?;
+        if resolved.is_expired() {
+            let _ = std::fs::remove_file(&path);
+            return None;
+        }
+        Some(resolved)
     }
 
     pub fn http_client(&self) -> &Client {
@@ -2837,6 +2878,11 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
                     return Ok(cached.clone());
                 }
             }
+            // Disk-backed URL metadata: instantly replay any previously-resolved song (across restarts).
+            if let Some(disk) = self.load_disk_url(video_id).await {
+                self.put_cached_stream_url(video_id, disk.clone()).await;
+                return Ok(disk);
+            }
         } else {
             self.invalidate_visitor_data().await;
         }
@@ -2967,6 +3013,7 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
 
         if quality_override.is_none() {
             self.put_cached_stream_url(video_id, resolved.clone()).await;
+            self.store_disk_url(video_id, resolved.clone()).await;
         }
         Ok(resolved)
     }
