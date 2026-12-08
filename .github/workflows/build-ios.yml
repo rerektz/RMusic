@@ -29,6 +29,14 @@ jobs:
         with:
           targets: aarch64-apple-ios
 
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+
+      - name: Configure iOS SDK sysroot for bindgen
+        run: |
+          SDK_PATH=$(xcrun --sdk iphoneos --show-sdk-path)
+          echo "BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios=-isysroot $SDK_PATH" >> "$GITHUB_ENV"
+
       - name: Install frontend dependencies
         run: npm ci
 
