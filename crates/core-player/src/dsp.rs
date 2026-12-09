@@ -588,6 +588,10 @@ mod tests {
         fn channels(&self) -> std::num::NonZero<u16> { std::num::NonZero::new(1).unwrap() }
         fn sample_rate(&self) -> std::num::NonZero<u32> { std::num::NonZero::new(48000).unwrap() }
         fn total_duration(&self) -> Option<Duration> { None }
+        fn try_seek(&mut self, pos: Duration) -> Result<(), rodio::source::SeekError> {
+            self.idx = (pos.as_secs_f32() * 48000.0) as usize;
+            Ok(())
+        }
     }
 
     fn measure_rms(freq: f32, settings: DspSettings) -> f32 {
@@ -649,6 +653,31 @@ mod tests {
         // After fade-in finishes (around 2400 frames at 48kHz for 0.05s), amplitude reaches peak
         let late_peak = samples[2000..2400].iter().map(|s| s.abs()).fold(0.0f32, f32::max);
         assert!(late_peak > 0.7, "Late amplitude should reach full scale: got {late_peak}");
+    }
+
+    #[test]
+    fn dsp_seek_resets_smoothing_state() {
+        // Seek discontinuity must reset limiter/loudness state so a second segment
+        // starts from neutral gain (1.0) instead of carrying prior attenuation.
+        let dsp = Arc::new(Mutex::new(DspSettings { normalize: true, ..DspSettings::default() }));
+        let mut src = DspFilterSource::new(SineSource { freq: 440.0, amplitude: 1.1, idx: 0, len: 96000 }, dsp);
+
+        // Run hot: limiter engages and current_gain drops below 1.0
+        let _: Vec<f32> = (&mut src).take(4000).collect();
+        let gain_before = src.current_gain;
+        assert!(gain_before <= 0.999, "gain must have been attenuated, got {gain_before}");
+
+        // Seek forces reset of smoothing state
+        use rodio::Source as _;
+        src.try_seek(Duration::from_secs(1)).expect("seek should succeed");
+        assert_eq!(src.current_gain, 1.0, "current_gain must reset to neutral after seek");
+        assert_eq!(src.loudness_env, 0.04, "loudness_env must reset after seek");
+        assert_eq!(src.peak_env, 0.0, "peak_env must reset after seek");
+        assert!(!src.is_fading_out, "fade-out state must reset after seek");
+        assert!(!src.fade_out_complete, "fade-out complete flag must reset after seek");
+        // 30ms de-click fade-in rearmed: first sample after seek must start near zero
+        let after: Vec<f32> = (&mut src).take(2400).collect();
+        assert!(after[0].abs() < 0.05, "first post-seek sample must be near zero, got {}", after[0]);
     }
 
     #[test]
