@@ -12,7 +12,7 @@ use tokio::sync::{RwLock, mpsc, oneshot};
 use crate::dsp::{DspFilterSource, DspSettings, FadeHandle};
 use crate::downloader::DownloadManager;
 use crate::storage::StorageManager;
-use crate::{resolve_app_data_dir, AudioDeviceInfo, PlayerStateUpdate, ResolvedStream, TrackInfo, YtMusicExtractor};
+use crate::{resolve_app_data_dir, AudioDeviceInfo, PlayerPhase, PlayerStateUpdate, ResolvedStream, TrackInfo, YtMusicExtractor};
 
 pub trait SeekableRead: std::io::Read + std::io::Seek + Send + Sync {}
 impl<T: std::io::Read + std::io::Seek + Send + Sync> SeekableRead for T {}
@@ -129,6 +129,10 @@ impl ProgressiveStreamBuffer {
         self.inner.0.lock().unwrap().failed.is_some()
     }
 
+    pub fn failed_error(&self) -> Option<String> {
+        self.inner.0.lock().unwrap().failed.clone()
+    }
+
     pub fn is_finished(&self) -> bool {
         self.inner.0.lock().unwrap().finished
     }
@@ -199,6 +203,10 @@ impl Read for ProgressiveReader {
             let (next_g, wait_res) = cvar.wait_timeout(g, Duration::from_secs(15)).unwrap();
             g = next_g;
             if wait_res.timed_out() && g.chunks[idx].is_none() && g.failed.is_none() && !g.finished {
+                // Propagate the stall to the buffer state so QueryStatus reports Error,
+                // not an endless "Buffering" lie (C04/C05).
+                drop(g);
+                self.buf.mark_failed("Progressive stream chunk timeout".to_string());
                 return Err(std::io::Error::new(
                     std::io::ErrorKind::TimedOut,
                     "Progressive stream chunk timeout",
@@ -259,8 +267,7 @@ async fn fetch_range_chunk_with_len(
                     .headers()
                     .get("content-range")
                     .and_then(|h| h.to_str().ok())
-                    .and_then(|cr| cr.rfind('/').map(|idx| &cr[idx + 1..]))
-                    .and_then(|s| s.trim().parse::<u64>().ok())
+                    .and_then(parse_content_range_total)
                     .or_else(|| {
                         if start == 0 && r.status() == reqwest::StatusCode::OK {
                             r.content_length()
@@ -268,8 +275,18 @@ async fn fetch_range_chunk_with_len(
                             None
                         }
                     });
+                // Validate the actual byte range we got, so a misranged / truncated
+                // body is rejected instead of stitched into the decoder (C05).
+                let expected = end.saturating_sub(start) + 1;
                 match r.bytes().await {
-                    Ok(b) if !b.is_empty() => return Ok((b, total_from_hdr)),
+                    Ok(b) if !b.is_empty() && b.len() as u64 == expected => return Ok((b, total_from_hdr)),
+                    Ok(b) if !b.is_empty() => {
+                        last_err = Some(format!(
+                            "Chunk length mismatch: got {}, expected {}",
+                            b.len(),
+                            expected
+                        ));
+                    }
                     Ok(_) => last_err = Some("Empty chunk body".to_string()),
                     Err(e) => last_err = Some(e.to_string()),
                 }
@@ -284,12 +301,19 @@ async fn fetch_range_chunk_with_len(
     Err(anyhow!("Chunk {start}-{end} failed: {:?}", last_err))
 }
 
+/// Parse the whole-size field from a `Content-Range: bytes X-Y/Z` header.
+fn parse_content_range_total(cr: &str) -> Option<u64> {
+    cr.rfind('/')
+        .and_then(|i| cr[i + 1..].trim().parse().ok())
+}
+
 /// 2. `Preloader`: Pre-resolves the stream URL and pre-buffers the next song in queue.
 #[derive(Clone)]
 pub struct Preloader {
     extractor: YtMusicExtractor,
     prefetched_readers: Arc<Mutex<HashMap<String, (Bytes, ResolvedStream)>>>,
     queue: Arc<RwLock<Vec<String>>>,
+    refresh_locks: Arc<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>>,
 }
 
 impl Preloader {
@@ -298,6 +322,7 @@ impl Preloader {
             extractor,
             prefetched_readers: Arc::new(Mutex::new(HashMap::new())),
             queue: Arc::new(RwLock::new(Vec::new())),
+            refresh_locks: Arc::new(Mutex::new(HashMap::new())),
         }
     }
 
@@ -321,6 +346,25 @@ impl Preloader {
     /// Pre-resolve URL immediately when queue updates or track starts so URL lookup is 0ms.
     pub async fn preresolve_url(&self, video_id: &str) -> Result<ResolvedStream> {
         self.extractor.extract_stream_url(video_id, false, None).await
+    }
+
+    /// Single-flight forced URL refresh: only one task per video_id re-extracts;
+    /// concurrent callers wait on the same lock and reuse the fresh URL (C06).
+    pub async fn refresh_stream_url(&self, video_id: &str) -> Result<ResolvedStream> {
+        let lock = {
+            let mut map = self.refresh_locks.lock().unwrap();
+            map.entry(video_id.to_string())
+                .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(())))
+                .clone()
+        };
+        let _guard = lock.lock().await;
+        // Another caller may have already refreshed and cached while we waited.
+        if let Some(cached) = self.extractor.get_cached_stream_url(video_id).await {
+            if !cached.is_expired() {
+                return Ok(cached);
+            }
+        }
+        self.extractor.extract_stream_url(video_id, true, None).await
     }
 
     /// Open stream reader. Downloads unthrottled in memory (<150ms) via Range request with fallback strategies.
@@ -696,32 +740,48 @@ impl Preloader {
         let bg_buf = buf.clone();
         let bg_vid = video_id.to_string();
         let extractor = self.extractor.clone();
+        let preloader = self.clone();
         let active_url = Arc::new(Mutex::new(url));
         let client = client.clone();
         // Parallel tail fetch so the decoder is never starved: sequential 512KB pulls
         // with 20s timeouts let one slow chunk trip the reader's 15s wait and kill the
         // track on cdns that throttle per connection.
+        // Priority scheduler (C07): the 2 chunks right after chunk0 are gated by their
+        // own small sem so they never wait behind far-away tail chunks, then the rest
+        // run under the wider tail sem. This keeps early playback fed first.
         const TAIL_PARALLELISM: usize = 6;
         let sem = Arc::new(tokio::sync::Semaphore::new(TAIL_PARALLELISM));
+        let sem_early = Arc::new(tokio::sync::Semaphore::new(2));
         tokio::spawn(async move {
             let mut handles = Vec::new();
-            for (idx, (s, e)) in ranges.into_iter().enumerate().skip(1) {
+            let mut failed: Option<String> = None;
+            for (idx, (s, e)) in ranges.iter().copied().enumerate().skip(1) {
                 let sem = sem.clone();
+                let sem_early = sem_early.clone();
                 let client = client.clone();
-                let extractor = extractor.clone();
+                let preloader = preloader.clone();
                 let active_url = active_url.clone();
                 let bg_buf = bg_buf.clone();
                 let bg_vid = bg_vid.clone();
+                let extractor = extractor.clone();
                 handles.push(tokio::spawn(async move {
-                    let _permit = sem.acquire_owned().await.ok();
+                    // Early chunks (idx <= 2) contend on a dedicated small semaphore so they
+                    // start immediately; far chunks share the wider tail sem.
+                    let _permit = if idx <= 2 {
+                        sem_early.acquire_owned().await.ok()
+                    } else {
+                        sem.acquire_owned().await.ok()
+                    };
                     if bg_buf.is_failed() {
                         return;
                     }
-                    let current_url = active_url.lock().unwrap().clone();
+                    let current_url = { active_url.lock().unwrap().clone() };
                     let mut res = fetch_range_chunk_with_len(&client, &current_url, default_ua, ios_ua, s, e).await;
                     if res.is_err() && !bg_buf.is_failed() {
+                        // Single-flight forced refresh: all failing chunks reuse the
+                        // same fresh URL instead of each hitting YouTube (C06).
                         extractor.invalidate_stream_cache(&bg_vid).await;
-                        if let Ok(refreshed) = extractor.extract_stream_url(&bg_vid, true, None).await {
+                        if let Ok(refreshed) = preloader.refresh_stream_url(&bg_vid).await {
                             let new_url = refreshed.url.clone();
                             *active_url.lock().unwrap() = new_url.clone();
                             res = fetch_range_chunk_with_len(&client, &new_url, default_ua, ios_ua, s, e).await;
@@ -740,9 +800,18 @@ impl Preloader {
                 }));
             }
             for h in handles {
-                let _ = h.await;
+                if let Err(e) = h.await {
+                    failed.get_or_insert_with(|| e.to_string());
+                }
             }
-            bg_buf.mark_finished();
+            // A tail task failure already propagated into mark_failed() (its own match).
+            // Only claim finished when every chunk was delivered and nothing failed.
+            let (finished, err) = tail_final_state(bg_buf.failed_error(), failed);
+            if let Some(err) = err {
+                bg_buf.mark_failed(err);
+            } else if finished {
+                bg_buf.mark_finished();
+            }
             if let Some(full) = bg_buf.assemble_if_complete() {
                 if full.len() as u64 >= total_size && total_size > 32 * 1024 {
                     let cache_dir = resolve_app_data_dir().join("stream_cache");
@@ -812,12 +881,24 @@ enum AudioCommand {
         speed: f32,
     },
     QueryStatus {
-        reply: oneshot::Sender<(f32, bool, bool, Option<String>, u32, bool)>,
+        reply: oneshot::Sender<(f32, bool, bool, Option<String>, u32, PlayerPhase, Option<String>)>,
     },
     SetDevice {
         device_name: String,
         reply: oneshot::Sender<Result<()>>,
     },
+}
+
+/// Final settlement of a tail fetch: claim finished ONLY when no task failed and
+/// the buffer never failed. Any failure must surface as Error, never as a clean
+/// end (C02: join results were discarded and mark_finished always ran).
+fn tail_final_state(buf_failed: Option<String>, task_failed: Option<String>) -> (bool, Option<String>) {
+    let err = task_failed.or(buf_failed);
+    if let Some(e) = err {
+        (false, Some(e))
+    } else {
+        (true, None)
+    }
 }
 
 /// 3. `StreamPlayer`: Dedicated non-blocking audio thread managed via `tokio::sync::mpsc` channels.
@@ -833,6 +914,11 @@ pub struct StreamPlayer {
     prefetch_triggered_for: Arc<RwLock<std::collections::HashSet<String>>>,
     active_progressive: Arc<Mutex<Option<ProgressiveStreamBuffer>>>,
     dsp_settings: Arc<Mutex<DspSettings>>,
+    recovery_active: Arc<AtomicBool>,
+    recovery_budget: Arc<Mutex<std::collections::HashMap<String, u32>>>,
+    /// Owned transition queue (Paket E). Frontend asks us what plays next; it
+    /// no longer decides. `Preloader.queue` stays a plain Vec for prefetch only.
+    play_queue: Arc<RwLock<crate::queue::PlayQueue>>,
 }
 
 impl StreamPlayer {
@@ -863,7 +949,6 @@ impl StreamPlayer {
         let dsp_for_thread = dsp_settings.clone();
         let play_generation = Arc::new(AtomicU64::new(0));
         let gen_for_thread = play_generation.clone();
-
         std::thread::Builder::new()
             .name("rmusic-stream-player".into())
             .spawn(move || {
@@ -900,6 +985,8 @@ impl StreamPlayer {
                 let mut last_stream_data: Option<(Bytes, String, Option<u64>)> = None;
                 let mut last_progressive_data: Option<(ProgressiveStreamBuffer, String)> = None;
                 let mut last_local_path: Option<std::path::PathBuf> = None;
+                let mut last_phase_error: Option<String> = None;
+                let mut last_good_pos: f32 = 0.0;
 
                 fn run_reader_playback<R: SeekableRead + Clone + 'static>(
                     active_player: &mut Option<Player>,
@@ -1108,6 +1195,7 @@ impl StreamPlayer {
                             active_fade_handle = None;
                             active_track_id = None;
                             active_duration_secs = 0;
+                            last_phase_error = None;
                         }
                         AudioCommand::Play {
                             bytes,
@@ -1150,6 +1238,7 @@ impl StreamPlayer {
                                         last_progressive_data = None;
                                         last_local_path = None;
                                         active_track_id = Some(track_id);
+                                        last_phase_error = None;
                                         active_duration_secs = probed_dur
                                             .map(|d| d as u32)
                                             .filter(|&d| d > 0)
@@ -1160,6 +1249,7 @@ impl StreamPlayer {
                                 Err(e) => {
                                     active_track_id = None;
                                     active_duration_secs = 0;
+                                    last_phase_error = Some(e.to_string());
                                     Err(e)
                                 }
                             };
@@ -1206,6 +1296,7 @@ impl StreamPlayer {
                                         last_stream_data = None;
                                         last_local_path = None;
                                         active_track_id = Some(track_id);
+                                        last_phase_error = None;
                                         active_duration_secs = probed_dur
                                             .map(|d| d as u32)
                                             .filter(|&d| d > 0)
@@ -1216,6 +1307,7 @@ impl StreamPlayer {
                                 Err(e) => {
                                     active_track_id = None;
                                     active_duration_secs = 0;
+                                    last_phase_error = Some(e.to_string());
                                     Err(e)
                                 }
                             };
@@ -1248,6 +1340,7 @@ impl StreamPlayer {
                                         last_stream_data = None;
                                         last_progressive_data = None;
                                         active_track_id = Some(track_id);
+                                        last_phase_error = None;
                                         active_duration_secs = probed_dur
                                             .map(|d| d as u32)
                                             .filter(|&d| d > 0)
@@ -1258,6 +1351,7 @@ impl StreamPlayer {
                                 Err(e) => {
                                     active_track_id = None;
                                     active_duration_secs = 0;
+                                    last_phase_error = Some(e.to_string());
                                     Err(e)
                                 }
                             };
@@ -1379,15 +1473,42 @@ impl StreamPlayer {
                         AudioCommand::QueryStatus { reply } => {
                             let status = if let Some(ref p) = active_player {
                                 let is_empty = p.empty();
-                                let pos = if is_empty { 0.0 } else { p.get_pos().as_secs_f32() };
-                                let ended_cleanly = !is_empty
-                                    || last_progressive_data
-                                        .as_ref()
-                                        .map(|(b, _)| b.is_finished() || b.is_failed())
-                                        .unwrap_or(true);
-                                (pos, !p.is_paused() && !is_empty, is_empty, active_track_id.clone(), active_duration_secs, ended_cleanly)
+                                let pos = if is_empty { last_good_pos } else { p.get_pos().as_secs_f32() };
+                                let (phase, error) = if is_empty {
+                                    // Sink drained: a real clean end, or a mid-track failure that
+                                    // ended decode. The buffer (when present) is the source of truth.
+                                    match last_progressive_data.as_ref() {
+                                        Some((b, _)) if b.is_failed() => {
+                                            (PlayerPhase::Error, b.failed_error().or(last_phase_error.clone()))
+                                        }
+                                        Some(_) | None if last_phase_error.is_some() => {
+                                            (PlayerPhase::Error, last_phase_error.clone())
+                                        }
+                                        _ => (PlayerPhase::Ended, None),
+                                    }
+                                } else if p.is_paused() {
+                                    (PlayerPhase::Paused, None)
+                                } else {
+                                    last_good_pos = pos;
+                                    (PlayerPhase::Playing, None)
+                                };
+                                (pos, !p.is_paused() && !is_empty, is_empty, active_track_id.clone(), active_duration_secs, phase, error)
                             } else {
-                                (0.0, false, true, None, 0, true)
+                                // No active player: resolving (chunk0 still filling), failed, or idle.
+                                let (phase, error) = match last_progressive_data.as_ref() {
+                                    Some((b, _)) if b.is_failed() => {
+                                        (PlayerPhase::Error, b.failed_error().or(last_phase_error.clone()))
+                                    }
+                                    Some(_) if last_phase_error.is_none() => {
+                                        (PlayerPhase::Buffering, None)
+                                    }
+                                    _ if last_phase_error.is_some() => {
+                                        (PlayerPhase::Error, last_phase_error.clone())
+                                    }
+                                    _ => (PlayerPhase::Idle, None),
+                                };
+                                let pos = if phase == PlayerPhase::Error { last_good_pos } else { 0.0 };
+                                (pos, false, true, active_track_id.clone(), active_duration_secs, phase, error)
                             };
                             let _ = reply.send(status);
                         }
@@ -1438,6 +1559,9 @@ impl StreamPlayer {
             prefetch_triggered_for: Arc::new(RwLock::new(std::collections::HashSet::new())),
             active_progressive: Arc::new(Mutex::new(None)),
             dsp_settings,
+            recovery_active: Arc::new(AtomicBool::new(false)),
+            recovery_budget: Arc::new(Mutex::new(std::collections::HashMap::new())),
+            play_queue: Arc::new(RwLock::new(crate::queue::PlayQueue::from_ids(Vec::new()))),
         })
     }
 
@@ -2005,6 +2129,50 @@ impl StreamPlayer {
         Ok(())
     }
 
+    /// Recover a stalled/failed progressive track on the SAME video_id: reopen the
+    /// stream and resume from the last good position. Budgeted (MAX attempts per
+    /// track) and single-flight so the tail tasks don't each spawn their own retry.
+    /// Returns the new stream meta on success. Budget is reset on clean success.
+    pub async fn recover_current(&self, video_id: &str, resume_secs: f32) -> Result<ResolvedStream> {
+        // single-flight: only one recovery in flight at a time
+        if self.recovery_active.swap(true, Ordering::SeqCst) {
+            return Err(anyhow!("Recovery already in progress"));
+        }
+        // budget: max 2 reopens per track before giving up
+        let attempts_left = {
+            let mut m = self.recovery_budget.lock().unwrap();
+            let e = m.entry(video_id.to_string()).or_insert(0);
+            if *e >= 3 {
+                self.recovery_active.store(false, Ordering::SeqCst);
+                return Err(anyhow!("Recovery budget exhausted for {video_id}"));
+            }
+            *e += 1;
+            *e
+        };
+        let _ = eprintln!("recover_current: reopening {video_id} attempt {attempts_left} from {resume_secs:.1}s");
+        // Clear the stale progressive buffer so the audio thread stops decoding a dead reader.
+        if let Some(prev) = self.active_progressive.lock().unwrap().take() {
+            prev.mark_failed("Recovery: reopening stream".to_string());
+        }
+        self.is_buffering.store(true, Ordering::SeqCst);
+        let result = self.play_track(video_id).await;
+        self.recovery_active.store(false, Ordering::SeqCst);
+        match result {
+            Ok(meta) => {
+                if resume_secs > 1.0 {
+                    let _ = self.seek_to(resume_secs).await;
+                }
+                self.recovery_budget.lock().unwrap().remove(video_id);
+                self.is_buffering.store(false, Ordering::SeqCst);
+                Ok(meta)
+            }
+            Err(e) => {
+                self.is_buffering.store(false, Ordering::SeqCst);
+                Err(e)
+            }
+        }
+    }
+
     pub async fn fetch_radio_tracks(&self, video_id: &str) -> Result<Vec<TrackInfo>> {
         let res = self.extractor.rp.read().await.query().music_radio_track(video_id).await?;
         let tracks = res
@@ -2068,7 +2236,8 @@ impl StreamPlayer {
     }
 
     pub async fn set_queue(&self, video_ids: Vec<String>) {
-        self.preloader.set_queue(video_ids).await;
+        self.preloader.set_queue(video_ids.clone()).await;
+        *self.play_queue.write().await = crate::queue::PlayQueue::from_ids(video_ids);
         if let Some(current) = self.current_stream.read().await.as_ref() {
             if let Some(next_id) = self.preloader.next_after(&current.video_id).await {
                 let preloader = self.preloader.clone();
@@ -2079,14 +2248,45 @@ impl StreamPlayer {
         }
     }
 
+    pub async fn queue_next(&self, current_video_id: &str) -> Option<String> {
+        let mut q = self.play_queue.write().await;
+        // Honour the stored occurrence first so duplicates keep advancing past
+        // their own slot instead of rewinding to the first copy each call.
+        let current_entry = q.current().or_else(|| q.entry_for_video(current_video_id))?;
+        let target = q.peek_next(current_entry)?;
+        q.set_current(target);
+        q.video_id(target).map(String::from)
+    }
+
+    pub async fn queue_prev(&self, current_video_id: &str) -> Option<String> {
+        let mut q = self.play_queue.write().await;
+        let current_entry = q.current().or_else(|| q.entry_for_video(current_video_id))?;
+        let target = q.peek_prev(current_entry)?;
+        q.set_current(target);
+        q.video_id(target).map(String::from)
+    }
+
+    /// Called when the user manually picks a track, so the next auto-advance
+    /// starts from that slot (first occurrence of the id).
+    pub async fn queue_mark_current(&self, video_id: &str) {
+        let mut q = self.play_queue.write().await;
+        if let Some(e) = q.entry_for_video(video_id) {
+            q.set_current(e);
+        }
+    }
+
+    pub async fn set_repeat(&self, mode: crate::queue::RepeatMode) {
+        self.play_queue.write().await.set_repeat(mode);
+    }
+
+
     /// Called by the throttled Tauri ticker (5-10Hz) to emit `player://state-update` and trigger 15s gapless prefetch.
     pub async fn poll_state(&self) -> Option<PlayerStateUpdate> {
         let (tx, rx) = oneshot::channel();
         self.cmd_tx
             .send(AudioCommand::QueryStatus { reply: tx })
             .ok()?;
-        let (position_secs, is_playing, is_empty, active_track_id, active_duration_secs, ended_cleanly) = rx.await.ok()?;
-        let had_active_track = active_track_id.is_some();
+        let (position_secs, is_playing, _is_empty, active_track_id, active_duration_secs, player_phase, last_error) = rx.await.ok()?;
 
         let current = self.current_stream.read().await.clone();
         let (track_id, duration_secs, stream_itag) = match current {
@@ -2101,18 +2301,11 @@ impl StreamPlayer {
             None => (active_track_id?, active_duration_secs as f32, 0),
         };
 
-        // Distinguish a genuinely-finished source from a dead one. A clean end only
-        // happens when the decoder read the last byte (buffer marked finished); a
-        // mid-track failure (chunk timeout / decode error / CDN 403) leaves the
-        // buffer unfilled — forcing the frontend to advance there turns every
-        // network hiccup into an auto-skip. QueryStatus is empty in both cases, so
-        // this must be told apart in the audio thread (it owns the buffer state).
-        let is_ended = if is_empty && had_active_track {
-            ended_cleanly
-        } else {
-            (!is_playing && duration_secs > 5.0 && position_secs >= (duration_secs - 3.0).max(duration_secs * 0.95))
-                || (duration_secs > 5.0 && position_secs >= duration_secs - 0.75)
-        };
+        // Single source of truth now comes from the audio thread's phase. A clean
+        // end is ONLY PlayerPhase::Ended; a failure (phase=Error) must NOT be
+        // treated as "ended" — otherwise every network hiccup becomes an auto-skip
+        // (C01/C02). Error details ride on player_state/last_error instead.
+        let is_ended = player_phase == PlayerPhase::Ended;
         let remaining = duration_secs - position_secs;
 
         if is_playing && duration_secs > 0.0 && remaining <= 15.0 && remaining > 0.0 {
@@ -2142,13 +2335,15 @@ impl StreamPlayer {
             stream_itag,
             prefetched_next_id: self.prefetch_triggered_for.read().await.iter().next().cloned(),
             is_ended,
+            player_state: player_phase,
+            last_error,
         })
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{prune_dir_lru, ProgressiveStreamBuffer};
+    use super::{parse_content_range_total, prune_dir_lru, ProgressiveStreamBuffer, tail_final_state};
     use bytes::Bytes;
     use std::io::{Read, Seek, SeekFrom};
 
@@ -2292,6 +2487,34 @@ mod tests {
 
         let err = rx.await.unwrap().unwrap_err();
         assert!(err.to_string().contains("superseded"));
+    }
+
+    #[test]
+    fn tail_final_state_never_reports_clean_end_on_failure() {
+        // C02 regression: a failed tail (task or buffer) must surface as Error,
+        // never as finished. Finished only when both are clean.
+        let (finished, err) = tail_final_state(None, Some("403 forbidden".to_string()));
+        assert!(!finished);
+        assert_eq!(err.as_deref(), Some("403 forbidden"));
+
+        let (finished, err) = tail_final_state(Some("decode err".to_string()), None);
+        assert!(!finished);
+        assert_eq!(err.as_deref(), Some("decode err"));
+
+        let (finished, err) = tail_final_state(None, None);
+        assert!(finished);
+        assert!(err.is_none());
+    }
+
+    #[test]
+    fn parse_content_range_total_extracts_whole_size() {
+        // C05: whole-size field drives total_size (and thus chunk planning);
+        // a header here is the source of truth, not the guessed Content-Length.
+        assert_eq!(parse_content_range_total("bytes 0-9/12345"), Some(12345));
+        assert_eq!(parse_content_range_total("bytes 1024-2047/*"), None);
+        assert_eq!(parse_content_range_total("bytes 0-99/100"), Some(100));
+        assert_eq!(parse_content_range_total("garbage"), None);
+        assert_eq!(parse_content_range_total(""), None);
     }
 }
 

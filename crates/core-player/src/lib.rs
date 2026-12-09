@@ -3,6 +3,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+pub mod queue;
 pub mod storage;
 pub mod downloader;
 pub mod dsp;
@@ -13,6 +14,7 @@ pub use storage::{AppSettings, CustomPlaylist, HistoryEntry, LibraryDatabase, Of
 pub use downloader::{DownloadManager, DownloadProgress};
 pub use dsp::{DspSettings, DspFilterSource, FadeHandle};
 pub use player::{Preloader, StreamPlayer, SeekableRead, BoxedAudioReader};
+pub use queue::{PlayQueue, QueueEntry, RepeatMode};
 pub use extractor::*;
 
 pub fn resolve_app_data_dir() -> PathBuf {
@@ -240,6 +242,31 @@ pub struct PlayerStateUpdate {
     pub stream_itag: u32,
     pub prefetched_next_id: Option<String>,
     pub is_ended: bool,
+    /// Machine-readable playback state so the UI stops guessing from booleans.
+    #[serde(default)]
+    pub player_state: PlayerPhase,
+    /// Set only when playback hit a terminal or recoverable error this tick.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_error: Option<String>,
+}
+
+/// Honest, single source-of-truth playback phase. UI should render from this,
+/// not infer from `is_playing`+`is_buffering`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum PlayerPhase {
+    #[default]
+    Idle,
+    Resolving,
+    Buffering,
+    Playing,
+    Paused,
+    Seeking,
+    Recovering,
+    Ended,
+    #[allow(dead_code)]
+    Error,
+    Stopped,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -213,7 +213,6 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
 - **Verifikasi**: `cargo test -p core-player` **38 passed, 0 failed**, `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**. versionCode → `6021`. Artifak: `testing\RMusic.exe` + `testing\RMusic.apk` (multi-chunk release).
 
 ### R. Kesiapan Target Apple (macOS & iOS) & GitHub Actions (`12/8/2026`)
-
 - **Pemisahan `desktop` vs `mobile` (iOS tidak lagi dianggap desktop)**:
   - `src-tauri/Cargo.toml`: `rfd` & `souvlaki` diganti ke `[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]`.
   - `crates/core-player/src/lib.rs`: `resolve_app_data_dir()` kini mengarahkan `ios` dan `macos` ke `$HOME/Library/Application Support/RMusic` (portable mode tetap diutamakan di desktop jika ada folder `data` / file `portable`).
@@ -224,6 +223,64 @@ Catatan status terkini untuk agent/developer berikutnya yang mengerjakan **RMusi
   - `.github/workflows/build-ios.yml`: baru — `tauri ios init --ci --skip-targets-install`, menyuntikkan `UIBackgroundModes: audio` ke `Info.plist`, build `xcodebuild archive` unsigned (`CODE_SIGNING_ALLOWED=NO`), lalu mengemas `RMusic-unsigned-ios.ipa` (siap sideload AltStore/Sideloadly) sebagai artifact.
 - **Catatan Push GitHub**: `crates/core-player/bin/*.exe` di-gitignore (`bin/*.exe`) — tidak menghalangi macOS/iOS CI (karena embed hanya `#[cfg(target_os = "windows")]`), namun clone/CI Windows butuh mengisi `crates/core-player/bin/rustypipe-botguard*.exe`. Untuk push `.github/workflows/*.yml` lewat `gh`, token `gh` butuh scope `workflow` (`gh auth refresh -s workflow`).
 
+
+### S. Tahap 2 — Recovery Track Sama, Single-Flight Refresh, Validasi Content-Range, Scheduler Prioritas Chunk (`12/9/2026`)
+
+**Lingkup (Paket C dari `IMPLEMENTATION_PLAN.md`)**: pemulihan otomatis di track yang sama + resume posisi, bukan cuma "berhenti tapi jujur" seperti Tahap 1.
+
+Perubahan di `crates/core-player/src/player.rs`:
+
+- **C05 — validasi Content-Range/length** (`fetch_range_chunk_with_len`): body kini wajib `b.len() as u64 == expected` (dihitung dari range yang diminta). Body pendek/panjang salah ditolak (`Chunk length mismatch`), tidak lagi diteruskan ke decoder. `total_from_hdr` diambil dari `Content-Range: bytes X-Y/Z` (atau `Content-Length` hanya saat `start==0` + `200 OK`).
+- **C06 — single-flight refresh URL** (`Preloader::refresh_stream_url`): `refresh_locks: Arc<Mutex<HashMap<String, Arc<Mutex<()>>>>>` keyed by `video_id` — banyak chunk yang gagal berbagi SATU freshly-refreshed URL, bukan tiap task hit `extract_stream_url(force=true)`. Memakai `self.clone()` di `open_progressive_stream` (metode `Preloader`), bukan `self.preloader` (itu di `StreamPlayer`).
+- **Tail task per-chunk**: `extractor` (YtMusicExtractor, `!Copy`) di-clone per iterasi loop sebelum `tokio::spawn`; `current_url = { active_url.lock().unwrap().clone() }` — MutexGuard di-scope agar future `Send`.
+- **Recovery di track sama** (`StreamPlayer::recover_current(video_id, resume_secs)`):
+  - Budget `recovery_budget: HashMap<video_id, u32>` — **3 attempt per track**, di-reset saat sukses (buang entry). Habis → error tampil ke UI (bukan loop tanpa batas).
+  - Single-flight `recovery_active: AtomicBool` — hanya 1 recovery in-flight.
+  - On recover: `active_progressive.take()` di-`mark_failed("Recovery: reopening stream")` agar audio thread berhenti decode reader mati, lalu `play_track` ulang di track sama, lalu `seek_to(resume_secs)` bila `> 1.0s`.
+- **Posisi resume akurat**: audio thread kini menyimpan `last_good_pos` (ter-update saat Playing); saat sink drain (empty) posisi yang dilaporkan = `last_good_pos` (bukan 0), dan branch `else` (no active player) saat `PlayerPhase::Error` juga mengembalikan `last_good_pos` — recovery tahu harus lanjut dari mana.
+- **C07 — scheduler prioritas chunk**: dua semaphore — `sem_early` (2 permit) untuk chunk `idx <= 2` (tepat setelah chunk0) dan `sem` (TAIL_PARALLELISM=6) untuk chunk jauh. Early chunk tidak pernah antre di belakang chunk tail jauh → playback awal tetap ter-isi duluan.
+
+Perubahan di `src-tauri/src/lib.rs`:
+
+- Ticker state-update (ticker ~100ms) memicu **auto-recovery** saat `player_state == PlayerPhase::Error`: di-coalesce 1x per 2 detik (avoid spawn-storm) lalu `recover_current(track_id, position_secs)` di spawn async. Import `PlayerPhase` di `use core_player::{...}`.
+
+**Verifikasi**: `cargo test -p core-player` **40 passed, 0 failed** (termasuk test baru `parse_content_range_total_extracts_whole_size` — regresi C05 via helper murni, bukan mock HTTP yang flaky di Windows), `cargo check --manifest-path src-tauri/Cargo.toml` **0 errors, 0 warnings**, `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**.
+
+**Belum dikerjakan (Tahap 3+)**: phase `Resolving`/`Recovering`/`Buffering` dari sisi `play_track` didorong penuh ke taksonomi `PlayerPhase` (sebagian sudah via `last_progressive_data`), uji fixture jaringan Content-Range (mock HTTP belum dibuat), queue/offline deterministik, versionCode belum naik.
+
+---
+
+### T. Tahap 3 (mulai) — Transisi Queue di Core + Modul `PlayQueue` (`12/9/2026`)
+
+**Lingkup (Paket E inti dari `IMPLEMENTATION_PLAN.md`)**: satu pemilik keputusan transisi queue. Frontend menahan daftar + metadata, tetapi natural-end/repeat/next/prev deterministik kini ditanyakan ke core, bukan dihitung sendiri di JS.
+
+Perubahan di `crates/core-player/src/queue.rs` (baru):
+
+- `PlayQueue` — logic transisi murni, tanpa I/O/tokio, unit-testable tabel.
+  - **Occurrence ID terpisah dari track ID** (`QueueEntry { id: u64, video_id }`): lagu duplikat = dua entry valid, tidak collapse.
+  - `repeat` one/all/off, `peek_next`/`peek_prev` (prev wrap ke tail), `add_to_end`, `remove_entry` (adopsi entry berikut/tail), `reorder` (positional), `set_shuffle(on, seed)` — xorshift64 deterministik, simpan `order` asli, `shuffle off` = restore tanpa re-shuffle.
+  - 10 test baru (total jadi **50**): duplikat, natural-end tanpa repeat=stop, repeat-all wrap, repeat-one loop, prev wrap, shuffle deterministik + restore, remove current/tail, reorder.
+
+Perubahan di `crates/core-player/src/player.rs`:
+
+- `StreamPlayer` kini punya `play_queue: Arc<RwLock<PlayQueue>>`. `set_queue` juga membangun/men-reset `PlayQueue` (frontend tetap memanggil `set_queue` tiap urutan berubah).
+- API transisi: `queue_next` / `queue_prev` (pakai **stored current occurrence** → duplikat maju melewati slot-nya sendiri, tidak mundur ke salinan pertama), `queue_mark_current`, `set_repeat`.
+
+Perubahan di `src-tauri/src/lib.rs`:
+
+- Command baru: `queue_next`, `queue_prev`, `queue_mark_current`, `set_queue_repeat` (semua di register `invoke_handler`).
+
+Perubahan di `src/App.svelte`:
+
+- `handleTrackEnded` (natural end): minta `queue_next` ke core → `selectTrack` hasil; hanya bila core mengembalikan `null` (ulang off, queue habis) baru ekstensi radio/stop.
+- `handleNext`/`handlePrev` user button: saat `shuffleMode === 'off'` minta keputusan ke core (`queue_next`/`queue_prev`); saat smart/enhanced shuffle (AI regeneration, bukan permutasi user) tetap frontend.
+- `coreNextIndex()` helper: `invoke('queue_next')` → findIndex di `tracks`, fallback posisi sequential bila core unreachable.
+- `selectTrack` sukses → `queue_mark_current`; `cycleRepeat` → `set_queue_repeat` (sinkronisasi mode ke core).
+- `PlayerStateUpdate` tetap tak berubah kontrak; shuffle smart/enhanced tidak diubah (rekomendasi otomatis, bukan queue user).
+
+**Verifikasi**: `cargo test -p core-player` **50 passed, 0 failed**, `cargo check --manifest-path src-tauri/Cargo.toml` **0 errors, 0 warnings**, `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**.
+
+**Belum dikerjakan dalam Tahap 3**: G dasar (coalesce seek di core — saat ini slider sudah hanya kirim 1 seek per drag; DSP reset discontinuity, crossfade/gapless ukur) dan H (offline resume offset+identitas, cache eviction vs download, restore queue/posisi tanpa autoplay, library offline search). versionCode belum naik.
 
 ---
 

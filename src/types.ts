@@ -145,6 +145,10 @@ export interface PlayerStateUpdate {
   stream_itag: number;
   prefetched_next_id: string | null;
   is_ended?: boolean;
+  /** Honest playback phase from the audio thread; UI should render from this. */
+  player_state?: 'idle' | 'resolving' | 'buffering' | 'playing' | 'paused' | 'seeking' | 'recovering' | 'ended' | 'error' | 'stopped';
+  /** Human-readable terminal error, present only when player_state is 'error'. */
+  last_error?: string | null;
 }
 
 export interface YtSyncedPlaylist {

@@ -411,6 +411,10 @@
   let queueIndex = $state(-1);
   let isPlaying = $state(false);
   let isBuffering = $state(false);
+  // Honest phase/error surfaced to the UI. player_state comes from the core's
+  // PlayerPhase; frontend stops guessing "ended" from a near-duration position.
+  let playerPhase = $state<'idle' | 'resolving' | 'buffering' | 'playing' | 'paused' | 'seeking' | 'recovering' | 'ended' | 'error' | 'stopped'>('idle');
+  let lastPlaybackError = $state<string | null>(null);
   type ShuffleMode = 'off' | 'smart' | 'enhanced';
   let shuffleMode = $state<ShuffleMode>('off');
   let isShuffle = $derived(shuffleMode !== 'off');
@@ -2028,6 +2032,9 @@
       invoke('set_volume', { volume: 0 }).catch(() => {});
     }
 
+    // Manual selection defines the queue's current slot for the next natural end.
+    invoke('queue_mark_current', { videoId: selected.id }).catch(() => {});
+
     const streamPromise = withRetry<ResolvedStream>(
       () => invoke<ResolvedStream>('play_track', { videoId: selected.id }),
       {
@@ -2275,12 +2282,15 @@
   function cycleRepeat() {
     if (repeatMode === 'off') {
       repeatMode = 'all';
+      invoke('set_queue_repeat', { mode: 'all' }).catch(() => {});
       showToast('Repeat All');
     } else if (repeatMode === 'all') {
       repeatMode = 'one';
+      invoke('set_queue_repeat', { mode: 'one' }).catch(() => {});
       showToast('Repeat One');
     } else {
       repeatMode = 'off';
+      invoke('set_queue_repeat', { mode: 'off' }).catch(() => {});
       showToast('Repeat off');
     }
   }
@@ -2402,30 +2412,46 @@
     }
   }
 
+  /// Ask the core-owned PlayQueue for the scheduled next track id (duplicate- and
+  /// repeat-aware). Returns null when the queue says clean end (repeat off).
+  /// Falls back to the sequential position only if the core is unreachable.
+  async function coreNextIndex(): Promise<number | null> {
+    const ct = currentTrack?.id;
+    if (!ct) return null;
+    try {
+      const videoId = await invoke<string | null>('queue_next', { currentVideoId: ct });
+      if (videoId == null) return null;
+      const idx = tracks.findIndex(t => t.id === videoId);
+      return idx >= 0 ? idx : null;
+    } catch {
+      const nextIdx = queueIndex + 1;
+      if (nextIdx < tracks.length) return nextIdx;
+      return null;
+    }
+  }
+
   async function handleNext() {
     if (remoteTargetDeviceId) {
       void sendConnectCommand({ type: 'next', targetDeviceId: remoteTargetDeviceId });
       return;
     }
     if (tracks.length === 0) return;
-    let nextIdx = queueIndex + 1;
     if (shuffleMode !== 'off') {
-      // Avoid re-picking the current track (queueIndex can be -1 for no context).
+      // Smart/Enhanced AI shuffle regenerate the list (auto-recommendation, not a
+      // user-built permutation): they stay frontend-owned. Plain shuffle off is
+      // owned by the core PlayQueue so next is duplicate- and repeat-aware.
       const candidates = tracks.length > 1 ? tracks.map((_, i) => i).filter(i => i !== queueIndex) : [0];
-      nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
+      const nextIdx = candidates[Math.floor(Math.random() * candidates.length)];
       selectTrack(nextIdx);
       return;
     }
-    if (nextIdx < tracks.length) {
-      selectTrack(nextIdx);
+    const target = await coreNextIndex();
+    if (target != null) {
+      selectTrack(target);
       return;
     }
-    // End of queue reached: if repeat active, loop back to start
-    if (repeatMode !== 'off') {
-      selectTrack(0);
-      return;
-    }
-    // Continuous Autoplay via Adaptive Multi-Seed Radio
+    // Core says clean end (repeat off, nothing after). If radio/infinity is on,
+    // keep extending — that's frontend recommendation, not a user queue decision.
     if (currentTrack) {
       try {
         const newOnes = await smartQueueManager.getNextMultiSeedRadio(invoke, currentTrack, tracks);
@@ -2436,7 +2462,6 @@
           return;
         }
       } catch {}
-      // Fallback: If radio returned empty, loop or replay to keep music playing
       if (tracks.length > 0) {
         selectTrack(0);
         return;
@@ -2454,9 +2479,23 @@
       seek(0);
       return;
     }
-    let prevIdx = queueIndex - 1;
-    if (prevIdx < 0) prevIdx = tracks.length - 1;
-    selectTrack(prevIdx);
+    if (shuffleMode !== 'off') {
+      let prevIdx = queueIndex - 1;
+      if (prevIdx < 0) prevIdx = tracks.length - 1;
+      selectTrack(prevIdx);
+      return;
+    }
+    const ct = currentTrack?.id;
+    if (!ct) {
+      selectTrack(Math.max(0, queueIndex - 1));
+      return;
+    }
+    invoke<string | null>('queue_prev', { currentVideoId: ct }).then((videoId) => {
+      const idx = videoId != null ? tracks.findIndex(t => t.id === videoId) : -1;
+      selectTrack(idx >= 0 ? idx : Math.max(0, queueIndex - 1));
+    }).catch(() => {
+      selectTrack(Math.max(0, queueIndex - 1));
+    });
   }
 
   async function seek(seconds: number) {
@@ -2544,11 +2583,17 @@
       });
       return;
     }
-    if (queueIndex + 1 < tracks.length) {
-      handleNext();
-    } else if (repeatMode === 'all' && tracks.length > 0) {
-      selectTrack(0);
-    } else if (isInfinity && currentTrack) {
+    // Natural-end transition is owned by the core queue (duplicate-aware,
+    // repeat-aware). Core already wrapped repeat-all; it returns None only when
+    // the queue truly ends (repeat off).
+    const target = await coreNextIndex();
+    if (target != null) {
+      selectTrack(target);
+      return;
+    }
+    // Queue is exhausted and repeat is off. Extend via radio only when the user
+    // left infinity on (auto-recommendation, separate from the user-built queue).
+    if (isInfinity && currentTrack) {
       isLoadingRadio = true;
       try {
         const newOnes = await smartQueueManager.getNextMultiSeedRadio(invoke, currentTrack, tracks);
@@ -3169,6 +3214,11 @@
       }
       isPlaying = u.is_playing;
       isBuffering = u.is_buffering;
+      if (u.player_state) playerPhase = u.player_state;
+      lastPlaybackError = u.last_error ?? null;
+      if (u.last_error && u.player_state === 'error') {
+        errorMsg = u.last_error;
+      }
       if (u.track_id && (!currentTrack || currentTrack.id !== u.track_id)) {
         const found = tracks.find(t => t.id === u.track_id);
         if (found) {
@@ -3209,8 +3259,10 @@
         handleNext();
         setTimeout(() => { isCrossfading = false; }, (appSettings.crossfade_seconds + 1) * 1000);
       }
-      const isNearEnd = durationSecs > 5 && (positionSecs >= durationSecs - 1.5 || (!u.is_playing && positionSecs >= Math.max(durationSecs - 4.0, durationSecs * 0.95)));
-      const isTrackDone = u.is_ended || isNearEnd;
+      // Clean end is now decided solely by the core (PlayerPhase::Ended). No
+      // position-based near-end heuristic here: it made pauses near the end and
+      // metadata drift look like track completion and auto-advanced (C03).
+      const isTrackDone = u.is_ended === true;
       // Only react to end-of-track ticks that belong to the current track: the audio thread
       // keeps reporting the previous (ended/errored) track while the next one resolves, and
       // those stale ticks would advance/replay the new track immediately.

@@ -2,8 +2,8 @@ use std::sync::Arc;
 use std::time::Duration;
 use core_player::{
     AppSettings, ArtistDetail, CollectionDetail, CustomPlaylist, DownloadProgress,
-    HistoryEntry, LibraryDatabase, OfflineTrackInfo, ResolvedStream, SearchAllResult,
-    StreamPlayer, TrackInfo, TrackLyrics, YtAccountSyncResult,
+    HistoryEntry, LibraryDatabase, OfflineTrackInfo, PlayerPhase, ResolvedStream,
+    SearchAllResult, StreamPlayer, TrackInfo, TrackLyrics, YtAccountSyncResult,
     HomeFeedData, SpotifyPlaylistInfo, AudioDeviceInfo, DspSettings,
 };
 use serde::{Deserialize, Serialize};
@@ -1171,6 +1171,36 @@ async fn set_queue(video_ids: Vec<String>, state: State<'_, AppState>) -> Result
 }
 
 #[tauri::command]
+async fn queue_next(current_video_id: String, state: State<'_, AppState>) -> Result<Option<String>, String> {
+    Ok(state.player.queue_next(&current_video_id).await)
+}
+
+#[tauri::command]
+async fn queue_prev(current_video_id: String, state: State<'_, AppState>) -> Result<Option<String>, String> {
+    Ok(state.player.queue_prev(&current_video_id).await)
+}
+
+#[tauri::command]
+async fn queue_mark_current(video_id: String, state: State<'_, AppState>) -> Result<(), String> {
+    state.player.queue_mark_current(&video_id).await;
+    Ok(())
+}
+
+#[tauri::command]
+async fn set_queue_repeat(
+    mode: String,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let core_mode = match mode.as_str() {
+        "all" => core_player::RepeatMode::All,
+        "one" => core_player::RepeatMode::One,
+        _ => core_player::RepeatMode::Off,
+    };
+    state.player.set_repeat(core_mode).await;
+    Ok(())
+}
+
+#[tauri::command]
 async fn prefetch_track(video_id: String, state: State<'_, AppState>) -> Result<(), String> {
     if !video_id.starts_with("local_") {
         let preloader = state.player.preloader().clone();
@@ -1800,6 +1830,7 @@ pub fn run() {
             tauri::async_runtime::spawn(async move {
                 let mut last_pos: f32 = -1.0;
                 let mut last_playing: bool = false;
+                let mut recovery_triggered_at: Option<std::time::Instant> = None;
                 loop {
                     // Sleep adaptively: snappy 100ms ticker when playing, 250ms when paused/buffering
                     // shortcut: desktop-only heuristic; Android wake-lock detection needs a platform plugin — upgrade when battery drain is reported.
@@ -1811,6 +1842,25 @@ pub fn run() {
                     tokio::time::sleep(Duration::from_millis(sleep_ms)).await;
 
                     if let Some(state_update) = player_for_ticker.poll_state().await {
+                        // Auto-recover a failed/stalled stream on the SAME track: reopen and
+                        // resume from last good position. Coalesced (once per ~2s) so the
+                        // 100ms ticker can't spawn a storm; recover_current is single-flight inside.
+                        if state_update.player_state == PlayerPhase::Error {
+                            let too_soon = recovery_triggered_at
+                                .map(|t| t.elapsed() < Duration::from_secs(2))
+                                .unwrap_or(false);
+                            if !too_soon {
+                                recovery_triggered_at = Some(std::time::Instant::now());
+                                let player_rec = player_for_ticker.clone();
+                                let rec_track = state_update.track_id.clone();
+                                let rec_pos = state_update.position_secs;
+                                tauri::async_runtime::spawn(async move {
+                                    if let Err(e) = player_rec.recover_current(&rec_track, rec_pos).await {
+                                        eprintln!("recover_current failed for {rec_track}: {e}");
+                                    }
+                                });
+                            }
+                        }
                         let state_changed = state_update.is_playing != last_playing
                             || state_update.is_ended
                             || state_update.is_buffering;
@@ -1946,6 +1996,10 @@ pub fn run() {
             stop,
             seek_to,
             set_queue,
+            queue_next,
+            queue_prev,
+            queue_mark_current,
+            set_queue_repeat,
             prefetch_track,
             fetch_track_lyrics,
             get_local_lyrics,
