@@ -49,11 +49,23 @@ impl DownloadManager {
         let _ = std::fs::create_dir_all(&audio_dir);
         let _ = std::fs::create_dir_all(&covers_dir);
 
-        // Startup cleanup: remove orphaned .part files from interrupted downloads
+        // Startup: leftover .part files are OPPORTUNITY to resume, not garbage.
+        // They stay; process_download resumes them by offset. Orphaned parts older
+        // than 48h get swept so disk isn't filled by abandoned downloads.
         if let Ok(entries) = std::fs::read_dir(&audio_dir) {
+            let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
             for entry in entries.flatten() {
                 if entry.path().extension().and_then(|e| e.to_str()) == Some("part") {
-                    let _ = std::fs::remove_file(entry.path());
+                    let stale = entry.metadata()
+                        .and_then(|m| m.modified())
+                        .ok()
+                        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                        .map(|d| d.as_secs())
+                        .map(|mtime| now.saturating_sub(mtime) > 48 * 3600)
+                        .unwrap_or(false);
+                    if stale {
+                        let _ = std::fs::remove_file(entry.path());
+                    }
                 }
             }
         }
@@ -288,10 +300,8 @@ impl DownloadManager {
             let failed_artist = artist.clone();
             if let Err(e) = mgr.process_download(video_id.clone(), title, artist, album, duration_secs, cover_url, download_quality).await {
                 eprintln!("[Downloader] Download error for {video_id}: {e}");
-                let eff_dir = mgr.get_effective_audio_dir().await;
-                let safe_id_cleanup = sanitize_video_id(&video_id);
-                let _ = std::fs::remove_file(eff_dir.join(format!("{safe_id_cleanup}.m4a.part")));
-                let _ = std::fs::remove_file(eff_dir.join(format!("{safe_id_cleanup}.opus.part")));
+                // .part is KEPT so the next attempt resumes from its offset instead of byte 0.
+                // Old/abandoned .part files are swept by the 48h startup cleanup.
                 let failed = DownloadProgress {
                     video_id: video_id.clone(),
                     title: failed_title,
@@ -383,14 +393,26 @@ impl DownloadManager {
         }
 
         // 4. Download Stream (Fast Unthrottled Range Chunks with multi-tier fallback)
+        // Resume: keep accumulating into an existing .part from a previous interrupted
+        // attempt (startup no longer deletes .part), instead of restarting at byte 0.
         let mut downloaded: u64 = 0;
-        let file_res = tokio::fs::File::create(&part_audio).await;
+        if let Ok(meta) = tokio::fs::metadata(&part_audio).await {
+            if meta.len() >= 32 * 1024 {
+                downloaded = meta.len();
+            }
+        }
+        let file_res = if downloaded > 0 {
+            tokio::fs::OpenOptions::new().append(true).open(&part_audio).await
+        } else {
+            tokio::fs::File::create(&part_audio).await
+        };
         let mut file = match file_res {
             Ok(f) => f,
             Err(_) => {
                 // If custom path/SD card failed (e.g. read-only or full), gracefully fall back to internal audio_dir!
                 target_audio = self.audio_dir.join(format!("{safe_id}.{ext}"));
                 part_audio = self.audio_dir.join(format!("{safe_id}.{ext}.part"));
+                downloaded = 0;
                 tokio::fs::File::create(&part_audio).await?
             }
         };
@@ -413,7 +435,7 @@ impl DownloadManager {
 
         // Download via fast 1 MiB unthrottled range bursts with retry resiliency
         let chunk_size: u64 = 1024 * 1024;
-        let mut start_byte: u64 = 0;
+        let mut start_byte: u64 = downloaded;
         let mut current_stream_url = resolved.url.clone();
 
         loop {

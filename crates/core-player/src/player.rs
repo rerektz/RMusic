@@ -38,7 +38,10 @@ fn write_and_enforce_stream_cache(
     prune_dir_lru(cache_dir, max_mb * 1024 * 1024);
 }
 
-fn prune_dir_lru(dir: &std::path::Path, max_bytes: u64) {
+pub fn prune_dir_lru(dir: &std::path::Path, max_bytes: u64) {
+    if max_bytes == 0 {
+        return;
+    }
     let Ok(entries) = std::fs::read_dir(dir) else {
         return;
     };
@@ -935,7 +938,18 @@ impl StreamPlayer {
                 }
             }
         }
+        // Enforce cache cap at startup so a lowered max_cache_mb takes effect even if
+        // no streaming happens this session. Only cache dirs are touched — never the
+        // user's download/offline folder.
         let storage = StorageManager::new(app_dir);
+        let max_mb = storage.get_settings_sync().map(|s| s.max_cache_mb.max(50)).unwrap_or(250);
+        let _ = std::fs::create_dir_all(&stream_cache_dir);
+        prune_dir_lru(&stream_cache_dir, max_mb * 1024 * 1024);
+        let temp_cache = std::env::temp_dir().join("rmusic_stream_cache");
+        if temp_cache != stream_cache_dir {
+            let _ = std::fs::create_dir_all(&temp_cache);
+            prune_dir_lru(&temp_cache, max_mb * 1024 * 1024);
+        }
         let downloader = DownloadManager::new(extractor.clone(), storage.clone());
         let initial_settings = storage.get_settings_sync().unwrap_or_default();
         let dsp_settings = Arc::new(Mutex::new(DspSettings {
