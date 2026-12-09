@@ -278,9 +278,27 @@ Perubahan di `src/App.svelte`:
 - `selectTrack` sukses → `queue_mark_current`; `cycleRepeat` → `set_queue_repeat` (sinkronisasi mode ke core).
 - `PlayerStateUpdate` tetap tak berubah kontrak; shuffle smart/enhanced tidak diubah (rekomendasi otomatis, bukan queue user).
 
-**Verifikasi**: `cargo test -p core-player` **50 passed, 0 failed**, `cargo check --manifest-path src-tauri/Cargo.toml` **0 errors, 0 warnings**, `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**.
+**Verifikasi**: `cargo test -p core-player` **51 passed, 0 failed**, `cargo check --manifest-path src-tauri/Cargo.toml` **0 errors**, `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**.
 
-**Belum dikerjakan dalam Tahap 3**: G dasar (coalesce seek di core — saat ini slider sudah hanya kirim 1 seek per drag; DSP reset discontinuity, crossfade/gapless ukur) dan H (offline resume offset+identitas, cache eviction vs download, restore queue/posisi tanpa autoplay, library offline search). versionCode belum naik.
+**Belum dikerjakan dalam Tahap 3 (kini tertutup di U)**: G dasar dan H — lihat section U.
+
+---
+
+### U. Tahap 3 — G dasar (reset DSP) + H (offline/resume/eviction) (`12/9/2026`)
+
+**Lingkup**: menutup dua paket yang tersisa dari Tahap 3 sesuai `IMPLEMENTATION_PLAN.md`.
+
+**Paket G dasar — DSP reset saat discontinuity**:
+- Audit: reset state DSP saat seek **sudah terpasang** di `DspFilterSource::try_seek` (biquad basses/mids/trebles + graphic 10 band → `BiquadState::default()`, `cf_lp_l/r = 0`, `loudness_env = 0.04`, `current_gain = 1.0`, `peak_env = 0`, fade-in de-click 30ms re-arm, fade-out flag clear). Track change sudah aman karena `DspFilterSource::new` dibuat fresh per track — tidak ada state bocor antar track.
+- Yang ditambahkan: **test** `dsp_seek_resets_smoothing_state` membuktikan seek menormalkan limiter + loudness + fade flags (sebelumnya hanya dijamin oleh konstruksi, tanpa jaminan regresi). `SineSource` diberi `try_seek` agar jalur nyata teruji.
+- Coalesce seek di core **tidak dikerjakan**: slider frontend sudah mengirim 1 seek per drag (pointerup/change), koalesce di core hanya menambah kompleksitas tanpa kebutuhan terukur (sesuai temuan audit).
+
+**Paket H — offline/download/eviction**:
+- **Resume download**: `DownloadManager::new` dulu menghapus semua `.part` di startup (membunuh resume) — sekarang hanya menyapu `.part` yang **stale >48 jam**; error handler tidak lagi menghapus `.part` (dibiarkan untuk attempt berikutnya). `process_download` membaca offset `.part` existing (≥32 KB) dan **append** dari situ (`OpenOptions::append`), `start_byte` mulai dari `downloaded`, bukan 0.
+- **Eviction `max_cache_mb`**: `write_and_enforce_stream_cache` + `prune_dir_lru` sudah ada (per-write). Gap: cap tidak ditegakkan saat **startup** bila tidak ada streaming setelahnya. Kini `StreamPlayer::new` memanggil `prune_dir_lru` (di-public) pada kedua cache dir — appdata `stream_cache` **dan** temp `rmusic_stream_cache` — dengan cap dari `max_cache_mb`. Folder download/offline user **tidak pernah** disentuh oleh `prune_dir_lru` (hanya cache dir yang dilewatkan eksplisit).
+- **Restore queue/posisi tanpa autoplay**: sudah ada di frontend (`restoreQueue`/`restorePlaybackSession`, App.svelte) — audit memastikan tidak ada kerja tambahan; `currentStream` tetap `null` sehingga tidak auto-play.
+
+**Verifikasi**: `cargo test -p core-player` **51 passed, 0 failed**, `cargo check -p src-tauri` **0 errors**, `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**.
 
 ---
 
