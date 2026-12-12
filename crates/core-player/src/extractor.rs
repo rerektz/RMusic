@@ -79,6 +79,15 @@ fn ensure_embedded_botguard_in_dir(bin_dir: &std::path::Path) -> Option<std::pat
     Some(wrapper_path)
 }
 
+#[cfg(target_os = "macos")]
+const DESKTOP_BROWSER_UA: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36";
+#[cfg(target_os = "android")]
+const DESKTOP_BROWSER_UA: &str = "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Mobile Safari/537.36";
+#[cfg(target_os = "ios")]
+const DESKTOP_BROWSER_UA: &str = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_3 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.3 Mobile/15E148 Safari/604.1";
+#[cfg(not(any(target_os = "macos", target_os = "android", target_os = "ios")))]
+const DESKTOP_BROWSER_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36";
+
 pub fn find_botguard_bin() -> std::path::PathBuf {
     let bin_name = if cfg!(target_os = "windows") {
         "rustypipe-botguard.exe"
@@ -329,7 +338,7 @@ impl YtMusicExtractor {
         let app_dir = resolve_app_data_dir();
         let mut builder = RustyPipe::builder()
             .storage_dir(app_dir)
-            .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+            .user_agent(DESKTOP_BROWSER_UA)
             .po_token_cache();
         if bg_bin.exists() {
             builder = builder.botguard_bin(bg_bin.as_os_str());
@@ -338,7 +347,7 @@ impl YtMusicExtractor {
             .build()
             .map_err(|e| anyhow!("Failed to initialize RustyPipe: {e}"))?;
         let http = Client::builder()
-            .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36")
+            .user_agent(DESKTOP_BROWSER_UA)
             .pool_max_idle_per_host(16)
             .tcp_nodelay(true)
             .connect_timeout(std::time::Duration::from_secs(8))
@@ -358,7 +367,7 @@ impl YtMusicExtractor {
         let app_dir = resolve_app_data_dir();
         let mut builder = RustyPipe::builder()
             .storage_dir(app_dir)
-            .user_agent("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+            .user_agent(DESKTOP_BROWSER_UA)
             .po_token_cache();
         if bg_bin.exists() {
             builder = builder.botguard_bin(bg_bin.as_os_str());
@@ -404,7 +413,10 @@ impl YtMusicExtractor {
         self.url_cache.write().await.remove(video_id);
         // Also purge the on-disk copy: the resolved URL is dead or replaced.
         let cache_file = resolve_app_data_dir().join("stream_url_cache").join(format!("{video_id}.json"));
-        let _ = std::fs::remove_file(&cache_file);
+        let _ = tokio::task::spawn_blocking(move || {
+            let _ = std::fs::remove_file(&cache_file);
+        })
+        .await;
     }
 
     /// Persistent URL metadata cache (video_id → resolved stream). Lets any previously
@@ -415,29 +427,33 @@ impl YtMusicExtractor {
 
     async fn store_disk_url(&self, video_id: &str, resolved: ResolvedStream) {
         let path = self.disk_url_file(video_id).await;
-        if let Some(parent) = path.parent() {
-            let _ = std::fs::create_dir_all(parent);
-        }
-        match serde_json::to_vec(&resolved) {
-            Ok(bytes) => {
+        tokio::task::spawn_blocking(move || {
+            if let Some(parent) = path.parent() {
+                let _ = std::fs::create_dir_all(parent);
+            }
+            if let Ok(bytes) = serde_json::to_vec(&resolved) {
                 let tmp = path.with_extension("json.tmp");
                 if std::fs::write(&tmp, bytes).is_ok() {
                     let _ = std::fs::rename(&tmp, path);
                 }
             }
-            Err(_) => {}
-        }
+        });
     }
 
     async fn load_disk_url(&self, video_id: &str) -> Option<ResolvedStream> {
         let path = self.disk_url_file(video_id).await;
-        let data = std::fs::read(&path).ok()?;
-        let resolved: ResolvedStream = serde_json::from_slice(&data).ok()?;
-        if resolved.is_expired() {
-            let _ = std::fs::remove_file(&path);
-            return None;
-        }
-        Some(resolved)
+        tokio::task::spawn_blocking(move || {
+            let data = std::fs::read(&path).ok()?;
+            let resolved: ResolvedStream = serde_json::from_slice(&data).ok()?;
+            if resolved.is_expired() {
+                let _ = std::fs::remove_file(&path);
+                return None;
+            }
+            Some(resolved)
+        })
+        .await
+        .ok()
+        .flatten()
     }
 
     pub fn http_client(&self) -> &Client {
@@ -608,7 +624,7 @@ impl YtMusicExtractor {
         let auth_header = compute_sapisid_hash(&cookie_str, origin);
 
         let mut req = self.http.get("https://music.youtube.com/")
-            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36")
+            .header("User-Agent", DESKTOP_BROWSER_UA)
             .header("Cookie", &cookie_str);
         if let Some(ref ah) = auth_header {
             req = req.header("Authorization", ah);
@@ -674,7 +690,7 @@ impl YtMusicExtractor {
         let resp = self.http
             .post("https://music.youtube.com/youtubei/v1/playlist/create")
             .header("Content-Type", "application/json")
-            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36")
+            .header("User-Agent", DESKTOP_BROWSER_UA)
             .header("Origin", origin)
             .header("Referer", "https://music.youtube.com/")
             .header("Cookie", &cookie_str)
@@ -767,7 +783,7 @@ impl YtMusicExtractor {
         let resp = self.http
             .post("https://www.youtube.com/youtubei/v1/browse/edit_playlist")
             .header("Content-Type", "application/json")
-            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36")
+            .header("User-Agent", DESKTOP_BROWSER_UA)
             .header("Origin", origin)
             .header("Referer", "https://www.youtube.com/")
             .header("Cookie", &cookie_str)
@@ -811,7 +827,7 @@ impl YtMusicExtractor {
         let resp = self.http
             .post("https://music.youtube.com/youtubei/v1/playlist/delete")
             .header("Content-Type", "application/json")
-            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36")
+            .header("User-Agent", DESKTOP_BROWSER_UA)
             .header("Origin", origin)
             .header("Referer", "https://music.youtube.com/")
             .header("Cookie", &cookie_str)
@@ -864,7 +880,7 @@ impl YtMusicExtractor {
         let resp = self.http
             .post(endpoint)
             .header("Content-Type", "application/json")
-            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36")
+            .header("User-Agent", DESKTOP_BROWSER_UA)
             .header("Origin", origin)
             .header("Referer", "https://music.youtube.com/")
             .header("Cookie", &cookie_str)
@@ -924,7 +940,7 @@ impl YtMusicExtractor {
         if let Ok(resp) = self.http
             .post("https://music.youtube.com/youtubei/v1/browse")
             .header("Content-Type", "application/json")
-            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+            .header("User-Agent", DESKTOP_BROWSER_UA)
             .header("Origin", origin)
             .header("Referer", "https://music.youtube.com/")
             .header("Cookie", &cookie_str)
@@ -971,7 +987,7 @@ impl YtMusicExtractor {
         let resp = self.http
             .post("https://music.youtube.com/youtubei/v1/browse")
             .header("Content-Type", "application/json")
-            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+            .header("User-Agent", DESKTOP_BROWSER_UA)
             .header("Origin", origin)
             .header("Referer", "https://music.youtube.com/")
             .header("Cookie", &cookie_str)
@@ -1017,7 +1033,7 @@ impl YtMusicExtractor {
         let resp = match self.http
             .post("https://music.youtube.com/youtubei/v1/account/account_menu")
             .header("Content-Type", "application/json")
-            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36")
+            .header("User-Agent", DESKTOP_BROWSER_UA)
             .header("Origin", origin)
             .header("Referer", "https://music.youtube.com/")
             .header("Cookie", &cookie_str)
@@ -1290,7 +1306,7 @@ impl YtMusicExtractor {
         let embed_url = format!("https://open.spotify.com/embed/{}/{}", kind, id);
         let resp = self.http
             .get(&embed_url)
-            .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36")
+            .header("User-Agent", DESKTOP_BROWSER_UA)
             .send()
             .await
             .map_err(|e| anyhow!("Gagal mengakses Spotify embed: {e}"))?;
@@ -2887,34 +2903,36 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
             self.invalidate_visitor_data().await;
         }
 
-        // 1. Race VisionOS and iOS concurrently: return as soon as the first one succeeds
-        let v_fut = self.extract_visionos_stream(video_id, quality_override);
-        let i_fut = self.extract_ios_stream(video_id, quality_override);
-        tokio::pin!(v_fut, i_fut);
-
-        let fast_hit = tokio::select! {
-            res = &mut v_fut => match res {
-                Ok(resolved) => Ok(resolved),
-                Err(_) => i_fut.await,
-            },
-            res = &mut i_fut => match res {
-                Ok(resolved) => Ok(resolved),
-                Err(_) => v_fut.await,
-            },
-        };
-        if let Ok(resolved) = fast_hit {
-            if quality_override.is_none() {
-                self.put_cached_stream_url(video_id, resolved.clone()).await;
-            }
-            return Ok(resolved);
+        // 1. Race VisionOS, iOS, and AndroidVR concurrently: return the first Ok immediately
+        let mut set = tokio::task::JoinSet::new();
+        {
+            let ext = self.clone();
+            let vid = video_id.to_string();
+            let q = quality_override.map(|s| s.to_string());
+            set.spawn(async move { ext.extract_visionos_stream(&vid, q.as_deref()).await });
+        }
+        {
+            let ext = self.clone();
+            let vid = video_id.to_string();
+            let q = quality_override.map(|s| s.to_string());
+            set.spawn(async move { ext.extract_ios_stream(&vid, q.as_deref()).await });
+        }
+        {
+            let ext = self.clone();
+            let vid = video_id.to_string();
+            let q = quality_override.map(|s| s.to_string());
+            set.spawn(async move { ext.extract_android_vr_stream(&vid, q.as_deref()).await });
         }
 
-        // 2. Fallback to Android VR
-        if let Ok(resolved) = self.extract_android_vr_stream(video_id, quality_override).await {
-            if quality_override.is_none() {
-                self.put_cached_stream_url(video_id, resolved.clone()).await;
+        while let Some(res) = set.join_next().await {
+            if let Ok(Ok(resolved)) = res {
+                set.abort_all();
+                if quality_override.is_none() {
+                    self.put_cached_stream_url(video_id, resolved.clone()).await;
+                    self.store_disk_url(video_id, resolved.clone()).await;
+                }
+                return Ok(resolved);
             }
-            return Ok(resolved);
         }
 
         // 3. Fallback to standard player

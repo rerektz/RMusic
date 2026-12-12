@@ -310,3 +310,18 @@ Perubahan di `src/App.svelte`:
 5. **Jika SMTC tetap kosong** setelah AUMID terpasang (sudah terverifikasi callback OK), langkah berikutnya: (a) pastikan window bukan minimize saat dicek, (b) uji dengan `cargo build --release` (package-ready), (c) pakai `ISystemMediaTransportControlsInterop` manual + `hwnd` window utama, bukan `GetForWindow` webview — setidaknya probe satu jalur itu sebelum menyalahkan souvlaki.
 6. **Event listener di `onMount` harus di-cleanup** di `return()` fungsi cleanup. Rawan lek: `online`, `offline`, `focusin`, `focusout`, `visualViewport resize`, `navigator.connection change`. Semua harus ada `removeEventListener` terkait. Lihat `src/App.svelte` pola yang sudah diperbaiki (commit `dae8617`).
 
+
+### S. Audit Cacat & Rilis `v0.6.1` (`12/12/2026`, `versionCode 6023`)
+
+- **P0 (Playback & Recovery)**:
+  - `extractor.rs`: `extract_stream_url()` me-race 3 client sekaligus (`VisionOS` + `iOS` + `AndroidVR`) via `JoinSet` dan menyimpan hasil fast-path ke disk cache (`store_disk_url`).
+  - `player.rs`: `open_progressive_stream()` me-retry Chunk 0 sekali dengan URL fresh jika URL cache basi agar tetap di jalur progressive 192 KB; `resolve_empty_sink_phase()` memastikan sink kosong pada stream progressive yang belum `is_finished()` dipetakan ke `PlayerPhase::Error` (bukan `Ended`, unit test `empty_sink_unfinished_progressive_never_reports_ended`).
+  - `src-tauri/src/lib.rs` & `src/App.svelte`: ketika `recover_current()` kehabisan budget (3 percobaan), backend mengirim `player://recovery-exhausted` dan frontend menampilkan toast lalu lanjut `handleNext()` agar playback tidak diam selamanya.
+- **P1 (Stabilitas)**:
+  - `extractor.rs`: `store_disk_url`, `load_disk_url`, dan `invalidate_stream_cache` dipindah ke `tokio::task::spawn_blocking`.
+  - `player.rs`: `.lock().unwrap()` diganti `.lock().unwrap_or_else(|e| e.into_inner())` (29 titik) dan timeout `ProgressiveReader::read` dinaikkan dari 15s ke 30s.
+  - `src-tauri/src/main.rs`: panic hook ganda dihapus (menyisakan hook rotasi 10 file di `src-tauri/src/lib.rs`).
+- **P2 (Kebersihan & CI)**:
+  - `extractor.rs`: `DESKTOP_BROWSER_UA` disatukan per `target_os`.
+  - `.github/workflows/build-macos.yml` & `build-ios.yml`: `node-version` dinaikkan ke `22`.
+- **Verifikasi & Rilis**: `cargo test -p core-player` **52 passed, 0 failed**, `cargo check` **0 errors, 0 warnings**, `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**. Build terbaru di `testing/`: `RMusic.exe` (`68,801,536` bytes), `RMusic.apk` (`24,543,098` bytes, `versionCode 6023`).

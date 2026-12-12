@@ -105,7 +105,7 @@ impl ProgressiveStreamBuffer {
 
     pub fn push_chunk(&self, idx: usize, data: Bytes) {
         let (lock, cvar) = &*self.inner;
-        let mut g = lock.lock().unwrap();
+        let mut g = lock.lock().unwrap_or_else(|e| e.into_inner());
         if idx < g.chunks.len() {
             g.chunks[idx] = Some(data);
         }
@@ -114,14 +114,14 @@ impl ProgressiveStreamBuffer {
 
     pub fn mark_finished(&self) {
         let (lock, cvar) = &*self.inner;
-        let mut g = lock.lock().unwrap();
+        let mut g = lock.lock().unwrap_or_else(|e| e.into_inner());
         g.finished = true;
         cvar.notify_all();
     }
 
     pub fn mark_failed(&self, err: String) {
         let (lock, cvar) = &*self.inner;
-        let mut g = lock.lock().unwrap();
+        let mut g = lock.lock().unwrap_or_else(|e| e.into_inner());
         if g.failed.is_none() {
             g.failed = Some(err);
         }
@@ -129,23 +129,23 @@ impl ProgressiveStreamBuffer {
     }
 
     pub fn is_failed(&self) -> bool {
-        self.inner.0.lock().unwrap().failed.is_some()
+        self.inner.0.lock().unwrap_or_else(|e| e.into_inner()).failed.is_some()
     }
 
     pub fn failed_error(&self) -> Option<String> {
-        self.inner.0.lock().unwrap().failed.clone()
+        self.inner.0.lock().unwrap_or_else(|e| e.into_inner()).failed.clone()
     }
 
     pub fn is_finished(&self) -> bool {
-        self.inner.0.lock().unwrap().finished
+        self.inner.0.lock().unwrap_or_else(|e| e.into_inner()).finished
     }
 
     pub fn total_size(&self) -> u64 {
-        self.inner.0.lock().unwrap().total_size
+        self.inner.0.lock().unwrap_or_else(|e| e.into_inner()).total_size
     }
 
     pub fn assemble_if_complete(&self) -> Option<Bytes> {
-        let g = self.inner.0.lock().unwrap();
+        let g = self.inner.0.lock().unwrap_or_else(|e| e.into_inner());
         if g.chunks.is_empty() || g.chunks.iter().any(|c| c.is_none()) {
             return None;
         }
@@ -178,7 +178,7 @@ impl Read for ProgressiveReader {
             return Ok(0);
         }
         let (lock, cvar) = &*self.buf.inner;
-        let mut g = lock.lock().unwrap();
+        let mut g = lock.lock().unwrap_or_else(|e| e.into_inner());
         loop {
             if self.pos >= g.total_size {
                 return Ok(0);
@@ -203,7 +203,7 @@ impl Read for ProgressiveReader {
             if g.finished {
                 return Ok(0);
             }
-            let (next_g, wait_res) = cvar.wait_timeout(g, Duration::from_secs(15)).unwrap();
+            let (next_g, wait_res) = cvar.wait_timeout(g, Duration::from_secs(30)).unwrap_or_else(|e| e.into_inner());
             g = next_g;
             if wait_res.timed_out() && g.chunks[idx].is_none() && g.failed.is_none() && !g.finished {
                 // Propagate the stall to the buffer state so QueryStatus reports Error,
@@ -355,7 +355,7 @@ impl Preloader {
     /// concurrent callers wait on the same lock and reuse the fresh URL (C06).
     pub async fn refresh_stream_url(&self, video_id: &str) -> Result<ResolvedStream> {
         let lock = {
-            let mut map = self.refresh_locks.lock().unwrap();
+            let mut map = self.refresh_locks.lock().unwrap_or_else(|e| e.into_inner());
             map.entry(video_id.to_string())
                 .or_insert_with(|| Arc::new(tokio::sync::Mutex::new(())))
                 .clone()
@@ -663,7 +663,7 @@ impl Preloader {
         }
         let (bytes, meta) = self.open_stream(next_video_id).await?;
         if bytes.len() <= 16 * 1024 * 1024 {
-            let mut map = self.prefetched_readers.lock().unwrap();
+            let mut map = self.prefetched_readers.lock().unwrap_or_else(|e| e.into_inner());
             map.clear();
             map.insert(next_video_id.to_string(), (bytes, meta.clone()));
         }
@@ -687,7 +687,7 @@ impl Preloader {
         let client = self.extractor.http_client().clone();
         let url = meta.url.clone();
 
-        let (chunk0, detected_total) = fetch_range_chunk_with_len(
+        let (chunk0, detected_total) = match fetch_range_chunk_with_len(
             &client,
             &url,
             default_ua,
@@ -695,7 +695,24 @@ impl Preloader {
             0,
             FIRST_CHUNK_BYTES - 1,
         )
-        .await?;
+        .await
+        {
+            Ok(v) => v,
+            Err(_) => {
+                self.extractor.invalidate_stream_cache(video_id).await;
+                meta = self.extractor.extract_stream_url(video_id, true, None).await?;
+                fetch_range_chunk_with_len(
+                    &client,
+                    &meta.url,
+                    default_ua,
+                    ios_ua,
+                    0,
+                    FIRST_CHUNK_BYTES - 1,
+                )
+                .await?
+            }
+        };
+        let url = meta.url.clone();
 
         let total_size = meta.content_length.or(detected_total).unwrap_or(0);
         if total_size == 0 || total_size > MAX_PROGRESSIVE_SIZE {
@@ -778,7 +795,7 @@ impl Preloader {
                     if bg_buf.is_failed() {
                         return;
                     }
-                    let current_url = { active_url.lock().unwrap().clone() };
+                    let current_url = { active_url.lock().unwrap_or_else(|e| e.into_inner()).clone() };
                     let mut res = fetch_range_chunk_with_len(&client, &current_url, default_ua, ios_ua, s, e).await;
                     if res.is_err() && !bg_buf.is_failed() {
                         // Single-flight forced refresh: all failing chunks reuse the
@@ -786,7 +803,7 @@ impl Preloader {
                         extractor.invalidate_stream_cache(&bg_vid).await;
                         if let Ok(refreshed) = preloader.refresh_stream_url(&bg_vid).await {
                             let new_url = refreshed.url.clone();
-                            *active_url.lock().unwrap() = new_url.clone();
+                            *active_url.lock().unwrap_or_else(|e| e.into_inner()) = new_url.clone();
                             res = fetch_range_chunk_with_len(&client, &new_url, default_ua, ios_ua, s, e).await;
                         }
                     }
@@ -833,9 +850,24 @@ impl Preloader {
         &self,
         video_id: &str,
     ) -> Option<(Bytes, ResolvedStream)> {
-        let mut map = self.prefetched_readers.lock().unwrap();
+        let mut map = self.prefetched_readers.lock().unwrap_or_else(|e| e.into_inner());
         let (bytes, meta) = map.remove(video_id)?;
         Some((bytes, meta))
+    }
+}
+
+fn resolve_empty_sink_phase(
+    prog: Option<(bool, bool, Option<String>)>,
+    last_phase_error: Option<String>,
+) -> (PlayerPhase, Option<String>) {
+    match prog {
+        Some((true, _, failed_err)) => (PlayerPhase::Error, failed_err.or(last_phase_error)),
+        Some((_, false, _)) => (
+            PlayerPhase::Error,
+            last_phase_error.or_else(|| Some("Stream terputus sebelum selesai".to_string())),
+        ),
+        Some((_, true, _)) | None if last_phase_error.is_some() => (PlayerPhase::Error, last_phase_error),
+        _ => (PlayerPhase::Ended, None),
     }
 }
 
@@ -1491,15 +1523,10 @@ impl StreamPlayer {
                                 let (phase, error) = if is_empty {
                                     // Sink drained: a real clean end, or a mid-track failure that
                                     // ended decode. The buffer (when present) is the source of truth.
-                                    match last_progressive_data.as_ref() {
-                                        Some((b, _)) if b.is_failed() => {
-                                            (PlayerPhase::Error, b.failed_error().or(last_phase_error.clone()))
-                                        }
-                                        Some(_) | None if last_phase_error.is_some() => {
-                                            (PlayerPhase::Error, last_phase_error.clone())
-                                        }
-                                        _ => (PlayerPhase::Ended, None),
-                                    }
+                                    let prog_state = last_progressive_data
+                                        .as_ref()
+                                        .map(|(b, _)| (b.is_failed(), b.is_finished(), b.failed_error()));
+                                    resolve_empty_sink_phase(prog_state, last_phase_error.clone())
                                 } else if p.is_paused() {
                                     (PlayerPhase::Paused, None)
                                 } else {
@@ -1580,7 +1607,7 @@ impl StreamPlayer {
     }
 
     pub fn get_dsp_settings(&self) -> DspSettings {
-        *self.dsp_settings.lock().unwrap()
+        *self.dsp_settings.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     pub fn set_equalizer(&self, bass_db: f32, mid_db: f32, treble_db: f32) {
@@ -1588,7 +1615,7 @@ impl StreamPlayer {
         let m = mid_db.clamp(-12.0, 12.0);
         let t = treble_db.clamp(-12.0, 12.0);
         {
-            let mut s = self.dsp_settings.lock().unwrap();
+            let mut s = self.dsp_settings.lock().unwrap_or_else(|e| e.into_inner());
             s.bass_db = b;
             s.mid_db = m;
             s.treble_db = t;
@@ -1618,7 +1645,7 @@ impl StreamPlayer {
     }
 
     pub fn set_graphic_equalizer(&self, bands: Vec<f32>, preamp_db: f32) {
-        let mut s = self.dsp_settings.lock().unwrap();
+        let mut s = self.dsp_settings.lock().unwrap_or_else(|e| e.into_inner());
         for (dst, value) in s.eq_bands.iter_mut().zip(bands.into_iter()) {
             *dst = value.clamp(-12.0, 12.0);
         }
@@ -1626,7 +1653,7 @@ impl StreamPlayer {
     }
 
     pub fn set_dsp_options(&self, eq_enabled: bool, auto_headroom: bool, crossfeed: f32, balance: f32) {
-        let mut s = self.dsp_settings.lock().unwrap();
+        let mut s = self.dsp_settings.lock().unwrap_or_else(|e| e.into_inner());
         s.eq_enabled = eq_enabled;
         s.auto_headroom = auto_headroom;
         s.crossfeed = crossfeed.clamp(0.0, 1.0);
@@ -1635,7 +1662,7 @@ impl StreamPlayer {
 
     pub fn set_audio_normalization(&self, enabled: bool) {
         {
-            let mut s = self.dsp_settings.lock().unwrap();
+            let mut s = self.dsp_settings.lock().unwrap_or_else(|e| e.into_inner());
             s.normalize = enabled;
         }
         let storage = self.storage.clone();
@@ -1661,7 +1688,7 @@ impl StreamPlayer {
     pub fn set_crossfade(&self, seconds: f32) {
         let s_clamped = seconds.clamp(0.0, 15.0);
         {
-            let mut s = self.dsp_settings.lock().unwrap();
+            let mut s = self.dsp_settings.lock().unwrap_or_else(|e| e.into_inner());
             s.crossfade_seconds = s_clamped;
         }
         let storage = self.storage.clone();
@@ -1760,7 +1787,7 @@ impl StreamPlayer {
 
     pub async fn stop(&self) {
         self.play_generation.fetch_add(1, Ordering::SeqCst);
-        if let Some(prev) = self.active_progressive.lock().unwrap().take() {
+        if let Some(prev) = self.active_progressive.lock().unwrap_or_else(|e| e.into_inner()).take() {
             prev.mark_failed("Playback stopped".to_string());
         }
         self.is_buffering.store(false, Ordering::SeqCst);
@@ -1777,7 +1804,7 @@ impl StreamPlayer {
     /// Play a track by `video_id`. Checks for offline downloaded file first for 0ms start, otherwise streams.
     pub async fn play_track(&self, video_id: &str) -> Result<ResolvedStream> {
         let generation = self.play_generation.fetch_add(1, Ordering::SeqCst) + 1;
-        if let Some(prev) = self.active_progressive.lock().unwrap().take() {
+        if let Some(prev) = self.active_progressive.lock().unwrap_or_else(|e| e.into_inner()).take() {
             prev.mark_failed("Playback request superseded".to_string());
         }
 
@@ -2007,7 +2034,7 @@ impl StreamPlayer {
         let (tx, rx) = oneshot::channel();
         let sent_ok = match stream_source {
             StreamSource::Progressive(buffer, _) => {
-                *self.active_progressive.lock().unwrap() = Some(buffer.clone());
+                *self.active_progressive.lock().unwrap_or_else(|e| e.into_inner()) = Some(buffer.clone());
                 self.cmd_tx.send(AudioCommand::PlayProgressive {
                     buffer,
                     mime_hint: meta.mime_hint.clone(),
@@ -2040,7 +2067,7 @@ impl StreamPlayer {
 
         let mut final_meta = meta;
         if play_res.is_err() && !self.is_stale(generation) {
-            if let Some(prev) = self.active_progressive.lock().unwrap().take() {
+            if let Some(prev) = self.active_progressive.lock().unwrap_or_else(|e| e.into_inner()).take() {
                 prev.mark_failed("Retrying full stream".to_string());
             }
             // Corrupted cache or expired stream: purge cache, force fresh URL extraction, and retry once
@@ -2103,7 +2130,7 @@ impl StreamPlayer {
 
     pub async fn play_local(&self, path: std::path::PathBuf, mut meta: ResolvedStream) -> Result<ResolvedStream> {
         let generation = self.play_generation.fetch_add(1, Ordering::SeqCst) + 1;
-        if let Some(prev) = self.active_progressive.lock().unwrap().take() {
+        if let Some(prev) = self.active_progressive.lock().unwrap_or_else(|e| e.into_inner()).take() {
             prev.mark_failed("Playback request superseded".to_string());
         }
         self.is_buffering.store(false, Ordering::SeqCst);
@@ -2152,9 +2179,9 @@ impl StreamPlayer {
         if self.recovery_active.swap(true, Ordering::SeqCst) {
             return Err(anyhow!("Recovery already in progress"));
         }
-        // budget: max 2 reopens per track before giving up
+        // budget: max 3 reopens per track before giving up
         let attempts_left = {
-            let mut m = self.recovery_budget.lock().unwrap();
+            let mut m = self.recovery_budget.lock().unwrap_or_else(|e| e.into_inner());
             let e = m.entry(video_id.to_string()).or_insert(0);
             if *e >= 3 {
                 self.recovery_active.store(false, Ordering::SeqCst);
@@ -2165,7 +2192,7 @@ impl StreamPlayer {
         };
         let _ = eprintln!("recover_current: reopening {video_id} attempt {attempts_left} from {resume_secs:.1}s");
         // Clear the stale progressive buffer so the audio thread stops decoding a dead reader.
-        if let Some(prev) = self.active_progressive.lock().unwrap().take() {
+        if let Some(prev) = self.active_progressive.lock().unwrap_or_else(|e| e.into_inner()).take() {
             prev.mark_failed("Recovery: reopening stream".to_string());
         }
         self.is_buffering.store(true, Ordering::SeqCst);
@@ -2176,7 +2203,7 @@ impl StreamPlayer {
                 if resume_secs > 1.0 {
                     let _ = self.seek_to(resume_secs).await;
                 }
-                self.recovery_budget.lock().unwrap().remove(video_id);
+                self.recovery_budget.lock().unwrap_or_else(|e| e.into_inner()).remove(video_id);
                 self.is_buffering.store(false, Ordering::SeqCst);
                 Ok(meta)
             }
@@ -2469,7 +2496,7 @@ mod tests {
         let player = super::StreamPlayer::new().expect("StreamPlayer::new");
         let gen_before = player.play_generation.load(std::sync::atomic::Ordering::SeqCst);
         let prog = ProgressiveStreamBuffer::new(&[(0, 3)], 4);
-        *player.active_progressive.lock().unwrap() = Some(prog.clone());
+        *player.active_progressive.lock().unwrap_or_else(|e| e.into_inner()) = Some(prog.clone());
         player.is_buffering.store(true, std::sync::atomic::Ordering::SeqCst);
 
         player.stop().await;
@@ -2529,6 +2556,17 @@ mod tests {
         assert_eq!(parse_content_range_total("bytes 0-99/100"), Some(100));
         assert_eq!(parse_content_range_total("garbage"), None);
         assert_eq!(parse_content_range_total(""), None);
+    }
+
+    #[test]
+    fn empty_sink_unfinished_progressive_never_reports_ended() {
+        let (phase, err) = super::resolve_empty_sink_phase(Some((false, false, None)), None);
+        assert_eq!(phase, crate::PlayerPhase::Error);
+        assert!(err.is_some());
+
+        let (phase, err) = super::resolve_empty_sink_phase(Some((false, true, None)), None);
+        assert_eq!(phase, crate::PlayerPhase::Ended);
+        assert!(err.is_none());
     }
 }
 

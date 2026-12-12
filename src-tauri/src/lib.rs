@@ -1854,9 +1854,13 @@ pub fn run() {
                                 let player_rec = player_for_ticker.clone();
                                 let rec_track = state_update.track_id.clone();
                                 let rec_pos = state_update.position_secs;
+                                let rec_handle = handle.clone();
                                 tauri::async_runtime::spawn(async move {
                                     if let Err(e) = player_rec.recover_current(&rec_track, rec_pos).await {
                                         eprintln!("recover_current failed for {rec_track}: {e}");
+                                        if e.to_string().contains("Recovery budget exhausted") {
+                                            let _ = rec_handle.emit("player://recovery-exhausted", &rec_track);
+                                        }
                                     }
                                 });
                             }

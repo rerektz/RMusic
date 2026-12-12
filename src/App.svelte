@@ -3323,6 +3323,15 @@
       window.__onAndroidBackPressed?.();
     });
 
+    const unlistenRecoveryExhausted = listen<string>('player://recovery-exhausted', (event) => {
+      const failedTrackId = event.payload;
+      if (currentTrack && currentTrack.id === failedTrackId && lastEndedTrackId !== failedTrackId) {
+        lastEndedTrackId = failedTrackId;
+        showToast('Stream terputus, lanjut ke lagu berikutnya');
+        handleNext();
+      }
+    });
+
     // Smooth local progress interpolation when controlling a remote device
     const remoteProgressTimer = setInterval(() => {
       if (remoteTargetDeviceId && isPlaying && !isScrubbing) {
@@ -3337,6 +3346,7 @@
       unlistenState.then(f => f());
       unlistenDl.then(f => f());
       unlistenBack.then(f => f());
+      unlistenRecoveryExhausted.then(f => f());
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('keydown', handleKeydown);
       window.removeEventListener('error', onWindowError);
