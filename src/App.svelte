@@ -3367,8 +3367,10 @@
       window.removeEventListener('pointerdown', unlockSilentAudio);
       window.removeEventListener('keydown', unlockSilentAudio);
       if (sleepTimerInterval) clearInterval(sleepTimerInterval);
+      if (sleepTimerTimeout) clearTimeout(sleepTimerTimeout);
       if (sleepFadeTimer) clearInterval(sleepFadeTimer);
       if (fadeInTimer) clearInterval(fadeInTimer);
+      if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
     };
   });
 </script>

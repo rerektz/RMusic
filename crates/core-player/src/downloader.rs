@@ -369,10 +369,7 @@ impl DownloadManager {
                 .extractor
                 .http_client()
                 .get(&cand_url)
-                .header(
-                    "User-Agent",
-                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36",
-                )
+                .header("User-Agent", crate::extractor::DESKTOP_BROWSER_UA)
                 .timeout(std::time::Duration::from_secs(10))
                 .send()
                 .await
@@ -619,49 +616,96 @@ impl DownloadManager {
     pub async fn delete_offline_track(&self, video_id: &str) -> Result<()> {
         let safe_id = sanitize_video_id(video_id);
         let effective_dir = self.get_effective_audio_dir().await;
-        if let Some(info) = self.storage.remove_offline_track(video_id).await {
-            let _ = std::fs::remove_file(&info.local_audio_path);
-            let _ = std::fs::remove_file(std::path::Path::new(&info.local_audio_path).with_extension("lrc"));
-            if let Some(parent) = std::path::Path::new(&info.local_audio_path).parent() {
-                let _ = std::fs::remove_file(parent.join(format!("{video_id}.lrc")));
-                let _ = std::fs::remove_file(parent.join(format!("{safe_id}.lrc")));
+        let audio_dir = self.audio_dir.clone();
+        let covers_dir = self.covers_dir.clone();
+        let removed_info = self.storage.remove_offline_track(video_id).await;
+        let _ = tokio::task::spawn_blocking(move || {
+            let allowed_roots: Vec<std::path::PathBuf> = [&audio_dir, &effective_dir, &covers_dir]
+                .into_iter()
+                .filter_map(|d| std::fs::canonicalize(d).ok())
+                .collect();
+            let is_safe_path = |p: &std::path::Path| -> bool {
+                std::fs::canonicalize(p)
+                    .ok()
+                    .is_some_and(|cp| allowed_roots.iter().any(|root| cp.starts_with(root)))
+            };
+            if let Some(info) = removed_info {
+                let audio_p = std::path::Path::new(&info.local_audio_path);
+                if is_safe_path(audio_p) {
+                    let _ = std::fs::remove_file(audio_p);
+                    let lrc_p = audio_p.with_extension("lrc");
+                    if is_safe_path(&lrc_p) {
+                        let _ = std::fs::remove_file(lrc_p);
+                    }
+                    if let Some(parent) = audio_p.parent() {
+                        let _ = std::fs::remove_file(parent.join(format!("{safe_id}.lrc")));
+                    }
+                }
+                if let Some(cp) = info.local_cover_path {
+                    let cover_p = std::path::Path::new(&cp);
+                    if is_safe_path(cover_p) {
+                        let _ = std::fs::remove_file(cover_p);
+                    }
+                }
             }
-            if let Some(cp) = info.local_cover_path {
-                let _ = std::fs::remove_file(&cp);
+            for dir in [&audio_dir, &effective_dir] {
+                let _ = std::fs::remove_file(dir.join(format!("{safe_id}.lrc")));
+                let _ = std::fs::remove_file(dir.join(format!("{safe_id}.opus")));
+                let _ = std::fs::remove_file(dir.join(format!("{safe_id}.m4a")));
+                // Legacy: cover lama ditulis sebagai .jpg di folder audio (terlihat di galeri Android).
+                let _ = std::fs::remove_file(dir.join(format!("{safe_id}.jpg")));
+                let _ = std::fs::remove_file(dir.join(format!("{safe_id}.cover")));
             }
-        }
-        for dir in [&self.audio_dir, &effective_dir] {
-            let _ = std::fs::remove_file(dir.join(format!("{video_id}.lrc")));
-            let _ = std::fs::remove_file(dir.join(format!("{safe_id}.lrc")));
-            let _ = std::fs::remove_file(dir.join(format!("{safe_id}.opus")));
-            let _ = std::fs::remove_file(dir.join(format!("{safe_id}.m4a")));
-            // Legacy: cover lama ditulis sebagai .jpg di folder audio (terlihat di galeri Android).
-            let _ = std::fs::remove_file(dir.join(format!("{safe_id}.jpg")));
-            let _ = std::fs::remove_file(dir.join(format!("{safe_id}.cover")));
-        }
-        let _ = std::fs::remove_file(self.covers_dir.join(format!("{safe_id}.jpg")));
+            let _ = std::fs::remove_file(covers_dir.join(format!("{safe_id}.jpg")));
+        })
+        .await;
         Ok(())
     }
 
     pub async fn delete_all_offline(&self) -> Result<()> {
-        for info in self.storage.get_offline_tracks().await {
-            let _ = std::fs::remove_file(&info.local_audio_path);
-            let _ = std::fs::remove_file(std::path::Path::new(&info.local_audio_path).with_extension("lrc"));
-            if let Some(parent) = std::path::Path::new(&info.local_audio_path).parent() {
-                let _ = std::fs::remove_file(parent.join(format!("{}.lrc", info.video_id)));
-                let safe_id = sanitize_video_id(&info.video_id);
-                let _ = std::fs::remove_file(parent.join(format!("{safe_id}.jpg")));
-                let _ = std::fs::remove_file(parent.join(format!("{safe_id}.cover")));
-            }
-            if let Some(cp) = info.local_cover_path {
-                let _ = std::fs::remove_file(&cp);
-            }
-        }
+        let tracks = self.storage.get_offline_tracks().await;
+        let effective_dir = self.get_effective_audio_dir().await;
+        let audio_dir = self.audio_dir.clone();
+        let covers_dir = self.covers_dir.clone();
         self.storage.clear_all_offline_tracks().await;
-        let _ = std::fs::remove_dir_all(&self.audio_dir);
-        let _ = std::fs::remove_dir_all(&self.covers_dir);
-        let _ = std::fs::create_dir_all(&self.audio_dir);
-        let _ = std::fs::create_dir_all(&self.covers_dir);
+        let _ = tokio::task::spawn_blocking(move || {
+            let allowed_roots: Vec<std::path::PathBuf> = [&audio_dir, &effective_dir, &covers_dir]
+                .into_iter()
+                .filter_map(|d| std::fs::canonicalize(d).ok())
+                .collect();
+            let is_safe_path = |p: &std::path::Path| -> bool {
+                std::fs::canonicalize(p)
+                    .ok()
+                    .is_some_and(|cp| allowed_roots.iter().any(|root| cp.starts_with(root)))
+            };
+            for info in tracks {
+                let safe_id = sanitize_video_id(&info.video_id);
+                let audio_p = std::path::Path::new(&info.local_audio_path);
+                if is_safe_path(audio_p) {
+                    let _ = std::fs::remove_file(audio_p);
+                    let lrc_p = audio_p.with_extension("lrc");
+                    if is_safe_path(&lrc_p) {
+                        let _ = std::fs::remove_file(lrc_p);
+                    }
+                    if let Some(parent) = audio_p.parent() {
+                        let _ = std::fs::remove_file(parent.join(format!("{safe_id}.lrc")));
+                        let _ = std::fs::remove_file(parent.join(format!("{safe_id}.jpg")));
+                        let _ = std::fs::remove_file(parent.join(format!("{safe_id}.cover")));
+                    }
+                }
+                if let Some(cp) = info.local_cover_path {
+                    let cover_p = std::path::Path::new(&cp);
+                    if is_safe_path(cover_p) {
+                        let _ = std::fs::remove_file(cover_p);
+                    }
+                }
+            }
+            let _ = std::fs::remove_dir_all(&audio_dir);
+            let _ = std::fs::remove_dir_all(&covers_dir);
+            let _ = std::fs::create_dir_all(&audio_dir);
+            let _ = std::fs::create_dir_all(&covers_dir);
+        })
+        .await;
         Ok(())
     }
 

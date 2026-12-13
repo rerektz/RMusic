@@ -878,10 +878,15 @@ async fn play_local_file(
     state: State<'_, AppState>,
 ) -> Result<ResolvedStream, String> {
     let p = std::path::PathBuf::from(&file_path);
-    if !p.exists() {
+    if !p.is_file() {
         return Err(format!("File audio lokal tidak ditemukan: {}", file_path));
     }
-    let ext = p.extension().and_then(|e| e.to_str()).unwrap_or("FLAC").to_uppercase();
+    let ext_lower = p.extension().and_then(|e| e.to_str()).unwrap_or("").to_lowercase();
+    const ALLOWED_EXTS: &[&str] = &["mp3", "m4a", "flac", "wav", "ogg", "opus", "aac", "webm", "mp4"];
+    if !ALLOWED_EXTS.contains(&ext_lower.as_str()) {
+        return Err(format!("Format file audio tidak didukung: .{}", ext_lower));
+    }
+    let ext = ext_lower.to_uppercase();
     let meta = ResolvedStream {
         video_id: format!("local_{:x}", fnv1a_hash(file_path.as_bytes())),
         url: file_path.clone(),

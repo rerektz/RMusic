@@ -396,7 +396,7 @@ impl Preloader {
         }
 
         let ios_ua = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)";
-        let default_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36";
+        let default_ua = crate::extractor::DESKTOP_BROWSER_UA;
         let client = self.extractor.http_client();
 
         // 1. Resolve stream size to calculate fast unthrottled range chunks
@@ -617,8 +617,8 @@ impl Preloader {
             full_buf.extend_from_slice(&bytes);
             start_byte += chunk_len;
 
-            // Cap initial burst at 12 MB (sufficient for <=11m tracks)
-            const MAX_BURST_STREAM: u64 = 12 * 1024 * 1024;
+            // Cap initial burst at 30 MB (aligned with MAX_PROGRESSIVE_SIZE)
+            const MAX_BURST_STREAM: u64 = 30 * 1024 * 1024;
             if total_size > 0 && (start_byte >= total_size || start_byte >= MAX_BURST_STREAM) {
                 success = true;
                 break;
@@ -629,10 +629,10 @@ impl Preloader {
             }
         }
 
-        if !full_buf.is_empty() && (success || full_buf.len() > 256 * 1024) {
+        let is_complete = total_size == 0 || start_byte >= total_size;
+        if !full_buf.is_empty() && success && is_complete {
             let bytes = Bytes::from(full_buf);
-            let is_complete = total_size > 0 && start_byte >= total_size;
-            if is_complete {
+            if total_size > 0 {
                 let bytes_for_cache = bytes.clone();
                 let cache_dir_bg = cache_dir.clone();
                 let cache_file_bg = cache_file.clone();
@@ -683,7 +683,7 @@ impl Preloader {
 
         let mut meta = self.extractor.extract_stream_url(video_id, false, None).await?;
         let ios_ua = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)";
-        let default_ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36";
+        let default_ua = crate::extractor::DESKTOP_BROWSER_UA;
         let client = self.extractor.http_client().clone();
         let url = meta.url.clone();
 
@@ -1234,14 +1234,17 @@ impl StreamPlayer {
                             for (p, _) in fading_players.drain(..) {
                                 p.clear();
                             }
-                            if let Some(ref p) = active_player {
+                            if let Some(p) = active_player.take() {
                                 p.clear();
-                                let _ = p.try_seek(Duration::ZERO);
                             }
                             active_fade_handle = None;
+                            last_progressive_data = None;
+                            last_stream_data = None;
+                            last_local_path = None;
                             active_track_id = None;
                             active_duration_secs = 0;
                             last_phase_error = None;
+                            last_good_pos = 0.0;
                         }
                         AudioCommand::Play {
                             bytes,
@@ -1285,6 +1288,7 @@ impl StreamPlayer {
                                         last_local_path = None;
                                         active_track_id = Some(track_id);
                                         last_phase_error = None;
+                                        last_good_pos = 0.0;
                                         active_duration_secs = probed_dur
                                             .map(|d| d as u32)
                                             .filter(|&d| d > 0)
@@ -1343,6 +1347,7 @@ impl StreamPlayer {
                                         last_local_path = None;
                                         active_track_id = Some(track_id);
                                         last_phase_error = None;
+                                        last_good_pos = 0.0;
                                         active_duration_secs = probed_dur
                                             .map(|d| d as u32)
                                             .filter(|&d| d > 0)
@@ -1387,6 +1392,7 @@ impl StreamPlayer {
                                         last_progressive_data = None;
                                         active_track_id = Some(track_id);
                                         last_phase_error = None;
+                                        last_good_pos = 0.0;
                                         active_duration_secs = probed_dur
                                             .map(|d| d as u32)
                                             .filter(|&d| d > 0)
@@ -1804,6 +1810,12 @@ impl StreamPlayer {
     /// Play a track by `video_id`. Checks for offline downloaded file first for 0ms start, otherwise streams.
     pub async fn play_track(&self, video_id: &str) -> Result<ResolvedStream> {
         let generation = self.play_generation.fetch_add(1, Ordering::SeqCst) + 1;
+        if !self.recovery_active.load(Ordering::SeqCst) {
+            self.recovery_budget
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .remove(video_id);
+        }
         if let Some(prev) = self.active_progressive.lock().unwrap_or_else(|e| e.into_inner()).take() {
             prev.mark_failed("Playback request superseded".to_string());
         }
@@ -2567,6 +2579,13 @@ mod tests {
         let (phase, err) = super::resolve_empty_sink_phase(Some((false, true, None)), None);
         assert_eq!(phase, crate::PlayerPhase::Ended);
         assert!(err.is_none());
+    }
+
+    #[tokio::test]
+    async fn stop_clears_active_state_and_poll_returns_none() {
+        let player = super::StreamPlayer::new().expect("StreamPlayer::new");
+        player.stop().await;
+        assert!(player.poll_state().await.is_none());
     }
 }
 
