@@ -279,3 +279,178 @@ Batch pertama yang disarankan:
 Animasi baru, gamifikasi, visualizer, fitur AI, perluasan sosial, rewrite framework, dan framework multi-provider generik. Perbaikan fitur yang sudah ada tetap masuk bila mengganggu playback, lifecycle, atau penggunaan utama.
 
 Pertanyaan terbuka: perangkat Android acuan, versi OS minimum yang benar-benar didukung, bitrate/format yang paling sering dipilih, toleransi start yang diharapkan, dan contoh track gagal. Pertanyaan ini membantu kalibrasi; tidak menghalangi tahap reproduksi dan koreksi P0.
+
+## 10. Rencana implementasi lanjutan — Latensi, Android, dan kesiapan rilis
+
+### Tujuan
+
+RMusic harus:
+
+1. mulai memutar lagu secepat mungkin setelah intent play;
+2. membedakan proses menyiapkan sumber, menunggu buffer, memutar, recovery, dan gagal;
+3. tetap benar ketika jaringan, audio device, Activity Android, atau decoder bermasalah;
+4. dapat memainkan unduhan valid tanpa jaringan;
+5. memiliki bukti build dan uji perangkat sebelum disebut kandidat rilis.
+
+Target waktu di bawah adalah sasaran pengukuran, bukan janji hasil. Semua angka harus dilaporkan bersama perangkat, jaringan, codec, dan ukuran sampel.
+
+### Tahap 4A — Instrumentasi dan baseline latensi
+
+**Tujuan:** mengetahui bagian mana yang benar-benar menyebabkan jeda awal.
+
+**Perubahan:**
+
+- Tambahkan `playback_id` dan timestamp monotonic untuk fase:
+  `intent`, `play_command`, `url_cache_hit/miss`, `resolve_start/end`,
+  `chunk0_start/end`, `decoder_ready`, `output_started`, `first_error`, dan `ended`.
+- Simpan log lokal yang sudah disanitasi. Jangan menulis signed URL, cookie, token, atau header sensitif.
+- Tampilkan diagnosis developer-only yang menyebut fase lambat, bukan spinner generik.
+- Pertahankan warm-up `pre_resolve_stream` di `selectTrack`, lalu ukur apakah warm-up benar-benar selesai sebelum `play_track`.
+- Tambahkan fixture HTTP lokal untuk cache hit, cache miss, delay resolve, delay chunk 0, 403, 429, 5xx, disconnect, body pendek, dan Content-Range salah.
+- Tambahkan fixture audio pendek untuk decoder-ready, EOF normal, dan decode failure.
+
+**Acceptance criteria:**
+
+- Setiap percobaan memiliki urutan fase yang dapat dibaca.
+- Tidak ada secret di log.
+- Paling sedikit 30 sampel cold, warm, dan offline pada profil acuan.
+- Laporan memisahkan p50/p95 resolve, chunk 0, decoder, dan output device.
+
+### Tahap 4B — Jalur start cepat yang tetap benar
+
+**Tujuan:** mengurangi waktu menuju audio tanpa memutar data yang belum tervalidasi.
+
+**Urutan implementasi:**
+
+1. **Offline dahulu**: cek file unduhan valid sebelum resolve jaringan.
+2. **URL cache**: gunakan cache yang belum kedaluwarsa dan cocok dengan quality, format, codec, itag, serta identitas representasi.
+3. **Warm-up kandidat**: resolve satu track aktif dan maksimal satu track berikutnya berdasarkan queue generation.
+4. **Chunk 0 prioritas**: request header/chunk pertama mendapat prioritas di atas prefetch dan download.
+5. **Decoder start**: jangan menunggu seluruh lagu; mulai setelah header dan data minimum decoder tersedia.
+6. **Fallback**: jika chunk awal gagal, lakukan satu refresh URL dan satu reopen terkontrol. Setelah budget habis, tampilkan error dengan Retry dan Next.
+
+**Batas:** jangan prefetch semua hasil search atau seluruh queue. Itu meningkatkan konsumsi data dan belum terbukti memperbaiki p95.
+
+**Acceptance criteria:**
+
+- Warm network p95 menuju `decoder_ready` ≤1,5 detik pada profil acuan.
+- Cold network p95 menuju `decoder_ready` ≤4 detik pada profil acuan.
+- Offline local p95 menuju output ≤500 ms pada perangkat acuan.
+- Angka yang gagal tetap dilaporkan, bukan dikeluarkan dari sampel.
+
+### Tahap 4C — Validasi representasi dan recovery
+
+**Tujuan:** mencegah byte dari stream berbeda tercampur dan memastikan recovery tetap pada lagu yang sama.
+
+**Perubahan:**
+
+- Simpan identitas representasi pada metadata stream: track ID, itag/format, codec, ukuran jika tersedia, expiry, dan validator.
+- Saat URL refresh, lanjutkan partial buffer hanya jika identitas cocok.
+- Jika identitas berubah, buka stream baru dan seek ke posisi terakhir yang valid.
+- Bedakan error retryable, expired URL, rate limit, unavailable, cancellation, dan decode corruption.
+- Batalkan task generasi lama saat stop, next, track change, atau seek baru.
+- Pastikan recovery budget reset setelah playback stabil, bukan pada setiap retry loop.
+
+**Acceptance criteria:**
+
+- Gangguan sementara pulih pada track dan posisi yang sama dengan toleransi awal ±1 detik bila format mendukung seek.
+- Tidak ada task generasi lama yang mengubah state track baru.
+- Stream dengan representasi berbeda tidak pernah disambung diam-diam.
+
+### Tahap 4D — Android background dan audio lifecycle
+
+**Tujuan:** playback tetap konsisten saat UI tidak aktif.
+
+**Perubahan:**
+
+- Audit ownership `MediaSession`, audio focus, wake lock, receiver, dan callback.
+- Hilangkan ketergantungan service pada `MainActivity.instance` untuk state yang harus bertahan.
+- Uji transient focus loss, duck, permanent loss, headphone unplug, Bluetooth connect/disconnect, screen-off, Activity recreation, battery saver, dan process death.
+- Pastikan notification/headset mengirim command core yang sama dengan UI.
+- Restore queue dan posisi setelah process restart tanpa autoplay mengejutkan.
+- Pastikan wake lock dilepas setelah stop, error final, dan service shutdown.
+
+**Acceptance criteria:**
+
+- Satu aksi headset menghasilkan satu aksi playback.
+- Metadata notification mengikuti snapshot core.
+- Sesi screen-off minimal 60 menit pada perangkat fisik tanpa memory growth yang terus meningkat.
+- Tidak ada wake lock tertahan setelah playback berhenti.
+
+### Tahap 4E — Offline library dan storage recovery
+
+**Tujuan:** unduhan dapat ditemukan dan diputar tanpa jaringan, serta data pengguna aman.
+
+**Perubahan:**
+
+- Tambahkan manifest download yang menyimpan file path, ukuran, codec, quality, checksum bila tersedia, dan status validasi.
+- Saat startup, validasi manifest dan file secara bounded; tandai missing/corrupt sebagai unavailable, jangan selesai.
+- Tambahkan pencarian library offline tanpa memanggil extractor.
+- Uji disk penuh, file terpotong, file dipindah, metadata corrupt, database utama corrupt, dan backup valid.
+- Tambahkan migrasi schema hanya bila perubahan data benar-benar diperlukan.
+- Pastikan eviction streaming cache tidak menyentuh folder unduhan custom maupun default.
+
+**Acceptance criteria:**
+
+- Airplane mode dapat membuka, mencari, dan memainkan setiap unduhan valid.
+- Partial/corrupt download tidak muncul sebagai track siap diputar.
+- Playlist dan history tetap ada setelah pemulihan dari backup.
+
+### Tahap 4F — UI playback dan accessibility
+
+**Tujuan:** pengguna selalu tahu apa yang sedang terjadi dan dapat memperbaiki error.
+
+**Perubahan:**
+
+- Tampilkan state terpisah: `Menyiapkan sumber`, `Menunggu audio`, `Memutar`, `Dijeda`, `Menyambungkan ulang`, dan error final.
+- Error final menyediakan Retry, Next, dan posisi terakhir bila tersedia.
+- Nonaktifkan seek saat posisi belum dapat dilakukan; jangan tampilkan durasi palsu.
+- Pastikan retry tidak menambah queue entry.
+- Audit empty, loading, offline, partial-results, dan error pada library/search/queue.
+- Uji keyboard, focus indicator, screen reader announcement, safe area, keyboard Android, zoom 200%, teks panjang, dan layar kecil.
+- Hormati `prefers-reduced-motion`; kontrol utama memiliki target sentuh minimal 44 px.
+
+**Acceptance criteria:**
+
+- Semua kontrol utama dapat dipakai dengan keyboard dan sentuhan.
+- Loading tidak berlangsung tanpa pesan atau batas retry.
+- Informasi error tidak hanya dibedakan melalui warna.
+
+### Tahap 4G — Release candidate dan bukti artefak
+
+**Urutan wajib:**
+
+1. `npm run check`
+2. `npm run test -- --run`
+3. `npm run build`
+4. `cargo test --workspace`
+5. `cargo check --manifest-path src-tauri/Cargo.toml`
+6. Naikkan `versionCode` setelah kandidat siap.
+7. `cargo build --release --manifest-path src-tauri/Cargo.toml`
+8. Salin EXE ke direktori artefak dengan nama versi.
+9. `npx tauri android build --apk --target aarch64`
+10. Salin APK ke direktori artefak dengan nama versi.
+11. Verifikasi SHA-256, ukuran, versionName, versionCode, dan package ID.
+12. Simpan hasil uji Windows dan perangkat Android fisik di `HANDOFF.md`.
+
+**Acceptance criteria:**
+
+- Tidak ada P0 terbuka.
+- Setiap P1 yang ditunda memiliki dampak dan cara pemulihan.
+- APK terpasang dan dapat memutar online serta offline pada perangkat acuan.
+- EXE dapat dijalankan dan kontrol dasar teruji.
+- Hash artefak tercatat.
+
+### Urutan kerja yang dipilih
+
+| Tahap | Fokus | Dependensi | Estimasi |
+|---|---|---|---|
+| 4A | Instrumentasi + fixture | Tidak ada | 1–2 hari |
+| 4B | Start cepat | 4A | 2–4 hari |
+| 4C | Representasi + recovery | 4A | 2–4 hari |
+| 4D | Android lifecycle | Kontrak core 4C | 3–5 hari |
+| 4E | Offline library + storage | H yang sudah ada | 2–4 hari |
+| 4F | UI state + accessibility | Kontrak core 4B–4C | 2–4 hari |
+| 4G | Soak + release evidence | Semua tahap sebelumnya | 2–3 hari |
+
+Pekerjaan dimulai dari 4A. Jika pengukuran menunjukkan bottleneck bukan resolve URL, prefetch agresif tidak dikerjakan dan fokus dipindahkan ke decoder atau audio device.
