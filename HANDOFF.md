@@ -362,3 +362,12 @@ Belum disentuh (residual jujur): monolit `App.svelte`/`extractor.rs` belum dipec
 - **Smart queue** (`smartQueueManager.ts`): `isSameSong` tidak lagi mencocokkan placeholder `Unknown Artist`; logika dedup dipusatkan di `isSameSong`/`sameNormalizedArtist` di `tasteProfile.ts`; `getNextMultiSeedRadio` mencampur urutan relevansi radio + affinity terbatas (bukan affinity mentah).
 - **Home curator** (`homeCurator.ts`): dedup lintas upload (Official Video vs Audio) memakai `isSameSong` di Daily Mix, Top Picks, Because You Listened/Liked, dan Seasonal Anime; shelf "Because You Liked" tidak lagi kosong total di region JP saat liked track tidak match region; judul/tahun Seasonal Anime tidak lagi hardcode 2026.
 - **Test**: `searchRanker.test.ts` (4), `smartQueueManager.test.ts` (7), `homeCurator.test.ts` (+1). Total `vitest` **37/37**, `svelte-check` **0/0**, `npm run build` sukses. Belum ada perubahan Rust; `cargo test` tetap 54/54 dari commit sebelumnya.
+
+### Y. Rilis `0.6.1` build `6026` (`12/18/2026`, commit `cc34800` + `2626063`)
+
+- **Version**: Android `versionCode = 6026` (`src-tauri/gen/android/app/build.gradle.kts`), `versionName = 0.6.1`.
+- **Verifikasi**: `vitest` **37/37** (6 file), `svelte-check` **0/0**, `npm run build` sukses, `cargo build --release` sukses (14m09s).
+- **Artefak Windows** (`testing/RMusic-0.6.1-6026.exe`): 68,338,176 bytes, SHA-256 `C8B9CE00F2B9633869B447E6A7E6F67A1A25E7F7CA9F9E538A2DE71FCEBAF8EE` (dari `target/release/src-tauri.exe`).
+- **Artefak Android** (`testing/RMusic-0.6.1-6026.apk` dan `testing/RMusic.apk`): 23,803,538 bytes, SHA-256 `FA3AFA70BCEB96A22F28DCEE564930053D2065C346E6E11F91FAC68F3DFE0830`. `aapt dump badging`: `com.rmusic.stream`, versionCode `6026`, versionName `0.6.1`, label `RMusic`.
+- **Catatan**: build Android menjalankan `npm run build` ulang sehingga `dist/` sesuai; EXE release tidak ditimpa ke `testing/RMusic.exe` karena proses lama masih berjalan (file baru disimpan sebagai `-6026.exe`).
+- **Belum teruji**: instalasi + playback di perangkat fisik Windows/Android, latency p95, soak 60 menit, lifecycle Android.
