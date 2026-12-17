@@ -61,6 +61,28 @@ export function normalizeTitle(title?: string | null): string {
     .toLowerCase();
 }
 
+// Shared by queue dedup and home curation: "Official Video" vs "Audio" uploads of
+// the same song must collapse, but placeholder/unknown artists must never match.
+export function sameNormalizedArtist(aNorm: string, bNorm: string): boolean {
+  if (!aNorm || !bNorm) return false;
+  if (aNorm === 'unknown artist' || bNorm === 'unknown artist') return false;
+  return aNorm === bNorm || aNorm.includes(bNorm) || bNorm.includes(aNorm);
+}
+
+export function isSameSong(
+  a: Pick<TrackInfo, 'id' | 'title' | 'artist'>,
+  b: Pick<TrackInfo, 'id' | 'title' | 'artist'>
+): boolean {
+  if (a.id && a.id === b.id) return true;
+  const aTitle = normalizeTitle(a.title);
+  const bTitle = normalizeTitle(b.title);
+  if (!aTitle || aTitle !== bTitle) return false;
+  return sameNormalizedArtist(
+    normalizeArtist(a.artist).toLowerCase(),
+    normalizeArtist(b.artist).toLowerCase()
+  );
+}
+
 export function getTimeOfDayBucket(date: Date = new Date()): TimeOfDayBucket {
   const hour = date.getHours();
   if (hour >= 5 && hour < 12) return 'morning';
@@ -166,7 +188,7 @@ export class TasteProfileManager {
 
     t.lastPlayed = now;
     a.lastPlayed = now;
-    t.timeBuckets[timeBucket] = (t.timeBuckets[timeBucket] || 0) + 1;
+    let listened = false;
 
     switch (eventType) {
       case 'play_start':
@@ -198,6 +220,7 @@ export class TasteProfileManager {
         break;
 
       case 'valid_stream':
+        listened = true;
         t.score += 2;
         a.score += 2;
         if (t.playCount === 0) {
@@ -211,6 +234,7 @@ export class TasteProfileManager {
         break;
 
       case 'completion':
+        listened = true;
         t.score += 4;
         a.score += 4;
         t.completionCount++;
@@ -226,6 +250,7 @@ export class TasteProfileManager {
         break;
 
       case 'loop':
+        listened = true;
         t.score += 6;
         a.score += 6;
         t.playCount++;
@@ -254,15 +279,26 @@ export class TasteProfileManager {
         break;
     }
 
+    // Only engaged listening feeds the time-of-day profile; skips used to count too
+    // and seeded the contextual shelf with artists the user rejected.
+    if (listened) {
+      t.timeBuckets = t.timeBuckets || { morning: 0, afternoon: 0, evening: 0, lateNight: 0 };
+      t.timeBuckets[timeBucket] = (t.timeBuckets[timeBucket] || 0) + 1;
+    }
+
+    // Bound scores so endless repeat-loops cannot dominate affinity forever.
+    t.score = Math.max(-20, Math.min(120, t.score));
+    a.score = Math.max(-20, Math.min(120, a.score));
+
     this.save();
   }
 
   public isBuried(videoId: string): boolean {
     const t = this.data.tracks[videoId];
     if (!t) return false;
-    if (t.buriedUntil && t.buriedUntil > Date.now()) {
-      return true;
-    }
+    // Once a bury window was set, its expiry must actually lift the bury;
+    // consecutiveSkips alone kept the track buried forever.
+    if (t.buriedUntil) return t.buriedUntil > Date.now();
     return t.consecutiveSkips >= 3;
   }
 
@@ -335,9 +371,12 @@ export class TasteProfileManager {
     const artistScores: Record<string, number> = {};
 
     for (const t of Object.values(this.data.tracks)) {
+      if (this.isBuried(t.videoId)) continue;
       const bucketCount = t.timeBuckets?.[bucket] || 0;
       if (bucketCount > 0) {
-        artistScores[t.artist] = (artistScores[t.artist] || 0) + bucketCount;
+        const name = normalizeArtist(t.artist);
+        if (name === 'Unknown Artist') continue;
+        artistScores[name] = (artistScores[name] || 0) + bucketCount;
       }
     }
 

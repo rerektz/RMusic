@@ -7,6 +7,7 @@ import {
   getRegionQueries,
   getRegionConfig,
   matchesRegionFilter,
+  HomeCurator,
   type RegionCuratorConfig
 } from './homeCurator';
 import type { TrackInfo } from '../../types';
@@ -72,5 +73,23 @@ describe('matchesRegionFilter', () => {
 
   it('null track never matches', () => {
     expect(matchesRegionFilter(null, 'ID')).toBe(false);
+  });
+});
+
+describe('curation dedup', () => {
+  it('generateTopPicks collapses same song across uploads (Official Video vs Audio)', async () => {
+    const invokeFn = async <T>(cmd: string): Promise<T> => {
+      if (cmd === 'search_tracks') {
+        return [
+          track({ id: 'a', title: 'Yellow (Official Video)', artist: 'Coldplay' }),
+          track({ id: 'b', title: 'Yellow', artist: 'Coldplay' }),
+          track({ id: 'c', title: 'Fix You', artist: 'Coldplay' })
+        ] as unknown as T;
+      }
+      return [] as unknown as T;
+    };
+    const curator = new HomeCurator();
+    const picks = await curator.generateTopPicks(invokeFn, [], [], true, 'US');
+    expect(picks.map(p => p.id).sort()).toEqual(['a', 'c']);
   });
 });

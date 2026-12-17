@@ -1,5 +1,5 @@
 import type { TrackInfo, HomeShelf, HomeFeedData } from '../../types';
-import { tasteProfile, normalizeArtist, type ArtistAffinity } from './tasteProfile';
+import { tasteProfile, normalizeArtist, isSameSong, type ArtistAffinity } from './tasteProfile';
 import { loadJSON, saveJSON, removeKey } from '../storage';
 
 export interface DailyMix {
@@ -237,7 +237,13 @@ export class HomeCurator {
         try {
           const res = await invokeFn<TrackInfo[] | { tracks: TrackInfo[] }>('search_tracks', { query: queries[i] });
           const raw = Array.isArray(res) ? res : res?.tracks || [];
-          const clean = shuffleArray(raw.filter((t) => isCleanMusicTrack(t) && matchesRegionFilter(t, reg))).slice(0, 16);
+          const unique: TrackInfo[] = [];
+          for (const t of raw) {
+            if (!isCleanMusicTrack(t) || !matchesRegionFilter(t, reg)) continue;
+            if (unique.some(u => isSameSong(u, t))) continue;
+            unique.push(t);
+          }
+          const clean = shuffleArray(unique).slice(0, 16);
           if (clean.length > 0) {
             const names = Array.from(new Set(clean.slice(0, 3).map((t) => t.artist))).join(', ');
             mixes.push({
@@ -312,7 +318,7 @@ export class HomeCurator {
         try {
           const searchTracks = await invokeFn<TrackInfo[]>('search_tracks', { query: `${pickArtist} mix` });
           if (Array.isArray(searchTracks)) {
-            fresh.push(...shuffleArray(searchTracks.filter(r => isCleanMusicTrack(r) && matchesRegionFilter(r, reg) && !familiar.some(f => f.id === r.id))));
+            fresh.push(...shuffleArray(searchTracks.filter(r => isCleanMusicTrack(r) && matchesRegionFilter(r, reg) && !familiar.some(f => isSameSong(f, r)))));
           }
         } catch {}
       }
@@ -323,13 +329,13 @@ export class HomeCurator {
 
       while (combined.length < 20 && (fIdx < familiar.length || dIdx < fresh.length)) {
         for (let k = 0; k < 3 && fIdx < familiar.length && combined.length < 20; k++) {
-          if (!combined.some(c => c.id === familiar[fIdx].id)) {
+          if (!combined.some(c => isSameSong(c, familiar[fIdx]))) {
             combined.push(familiar[fIdx]);
           }
           fIdx++;
         }
         for (let k = 0; k < 2 && dIdx < fresh.length && combined.length < 20; k++) {
-          if (!combined.some(c => c.id === fresh[dIdx].id)) {
+          if (!combined.some(c => isSameSong(c, fresh[dIdx]))) {
             combined.push(fresh[dIdx]);
           }
           dIdx++;
@@ -339,11 +345,11 @@ export class HomeCurator {
       if (combined.length < 10) {
         for (const t of familiar) {
           if (combined.length >= 20) break;
-          if (!combined.some(c => c.id === t.id)) combined.push(t);
+          if (!combined.some(c => isSameSong(c, t))) combined.push(t);
         }
         for (const t of fresh) {
           if (combined.length >= 20) break;
-          if (!combined.some(c => c.id === t.id)) combined.push(t);
+          if (!combined.some(c => isSameSong(c, t))) combined.push(t);
         }
       }
 
@@ -408,8 +414,9 @@ export class HomeCurator {
       try {
         const radio = await invokeFn<TrackInfo[]>('fetch_radio', { videoId: item.videoId });
         if (Array.isArray(radio) && radio.length > 0) {
+          const seed = { id: item.videoId, title: item.title, artist: item.artist };
           const filtered = shuffleArray(radio.filter(r =>
-            r.id !== item.videoId &&
+            !isSameSong(r, seed) &&
             !currentSessionIds.has(r.id) &&
             isCleanMusicTrack(r) &&
             matchesRegionFilter(r, reg)
@@ -507,14 +514,12 @@ export class HomeCurator {
     const radioClean = shuffleArray(
       radioBatches
         .flat()
-        .filter((t) => isCleanMusicTrack(t) && matchesRegionFilter(t, reg) && !seenSeedIds.has(t.id))
+        .filter((t) => isCleanMusicTrack(t) && matchesRegionFilter(t, reg) && !seedPool.some(s => isSameSong(s, t)))
     );
 
     const picks: TrackInfo[] = [];
-    const usedIds = new Set<string>();
     const pushUnique = (t?: TrackInfo) => {
-      if (!t || usedIds.has(t.id)) return false;
-      usedIds.add(t.id);
+      if (!t || picks.some(p => isSameSong(p, t))) return false;
       picks.push(t);
       return true;
     };
@@ -545,23 +550,24 @@ export class HomeCurator {
     const baseEligible = likedTracks.filter(t => t?.id && !t.id.startsWith('local_') && !tasteProfile.isBuried(t.id));
     if (baseEligible.length === 0) return null;
     const regionEligible = baseEligible.filter(t => matchesRegionFilter(t, reg));
-    if (reg === 'JP' && regionEligible.length === 0) return null;
+    // Keep the radio region-consistent whenever a region-matching seed exists;
+    // fall back to any liked seed rather than hiding the shelf outside JP.
     const pool = regionEligible.length > 0 ? regionEligible : baseEligible;
     const seed = pool[Math.floor(Math.random() * Math.min(3, pool.length))];
     const enforceRegionOnRadio = regionEligible.length > 0;
     try {
       const radio = await invokeFn<TrackInfo[]>('fetch_radio', { videoId: seed.id });
       if (!Array.isArray(radio)) return null;
-      const seen = new Set<string>([seed.id]);
+      const seen: TrackInfo[] = [seed];
       const filtered: TrackInfo[] = [];
       for (const r of shuffleArray(radio)) {
         if (
           isCleanMusicTrack(r) &&
-          !seen.has(r.id) &&
+          !seen.some(s => isSameSong(s, r)) &&
           !currentSessionIds.has(r.id) &&
           (!enforceRegionOnRadio || matchesRegionFilter(r, reg))
         ) {
-          seen.add(r.id);
+          seen.push(r);
           filtered.push(r);
           if (filtered.length >= 10) break;
         }
@@ -600,15 +606,15 @@ export class HomeCurator {
 
     const queries = getRegionQueries('JP');
     const tracks: TrackInfo[] = [];
-    const seen = new Set<string>();
+    const seen: TrackInfo[] = [];
 
     for (const q of queries) {
       try {
         const res = await invokeFn<TrackInfo[] | { tracks: TrackInfo[] }>('search_tracks', { query: q });
         const list = Array.isArray(res) ? res : res?.tracks || [];
         for (const t of list) {
-          if (isCleanMusicTrack(t) && !seen.has(t.id)) {
-            seen.add(t.id);
+          if (isCleanMusicTrack(t) && !seen.some(s => isSameSong(s, t))) {
+            seen.push(t);
             tracks.push(t);
             if (tracks.length >= 12) break;
           }
@@ -620,10 +626,11 @@ export class HomeCurator {
     }
 
     if (tracks.length === 0) return null;
+    const year = chartYear();
     const shelf: HomeShelf = {
-      id: 'seasonal_anime_2026',
+      id: `seasonal_anime_${year}`,
       title: 'Seasonal Anime & OST',
-      subtitle: 'ANIME PICKS • 2026',
+      subtitle: `ANIME PICKS • ${year}`,
       shelf_type: 'tracks',
       tracks,
       albums: [],

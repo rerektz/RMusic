@@ -1,5 +1,5 @@
 import type { TrackInfo } from '../../types';
-import { tasteProfile, normalizeTitle, normalizeArtist } from './tasteProfile';
+import { tasteProfile, normalizeTitle, normalizeArtist, sameNormalizedArtist, isSameSong } from './tasteProfile';
 
 interface SessionTrackLog {
   id: string;
@@ -38,23 +38,8 @@ export class SmartQueueManager {
     return new Set(this.sessionHistory.map(s => s.id));
   }
 
-  /**
-   * Checks if two songs are essentially identical (e.g. Official Video vs Audio vs Lyric Video)
-   */
   public isSameSong(a: TrackInfo, b: TrackInfo): boolean {
-    if (a.id === b.id) return true;
-    const aNormTitle = normalizeTitle(a.title);
-    const bNormTitle = normalizeTitle(b.title);
-    const aNormArtist = normalizeArtist(a.artist).toLowerCase();
-    const bNormArtist = normalizeArtist(b.artist).toLowerCase();
-
-    if (aNormTitle && aNormTitle === bNormTitle) {
-      // If titles match and artists overlap or match
-      if (aNormArtist === bNormArtist || aNormArtist.includes(bNormArtist) || bNormArtist.includes(aNormArtist)) {
-        return true;
-      }
-    }
-    return false;
+    return isSameSong(a, b);
   }
 
   /**
@@ -89,7 +74,7 @@ export class SmartQueueManager {
       const candNormTitle = normalizeTitle(cand.title);
       const candNormArtist = normalizeArtist(cand.artist).toLowerCase();
       const playedRecently = recentPlayed.some(p =>
-        p.id === cand.id || (p.normalizedTitle === candNormTitle && p.normalizedArtist === candNormArtist)
+        p.id === cand.id || (p.normalizedTitle === candNormTitle && sameNormalizedArtist(p.normalizedArtist, candNormArtist))
       );
       if (playedRecently) continue;
 
@@ -151,12 +136,17 @@ export class SmartQueueManager {
       cleanList = fetchedPool.filter(f => !currentQueue.some(q => q.id === f.id));
     }
 
-    // Sort by affinity score + novelty
-    cleanList.sort((a, b) => {
-      const scoreA = tasteProfile.getAffinityScoreForTrack(a);
-      const scoreB = tasteProfile.getAffinityScoreForTrack(b);
-      return scoreB - scoreA;
-    });
+    // Blend: radio's own source order (relevance) + capped affinity.
+    // Pure affinity let one favorite artist monopolize the queue and buried
+    // the radio ranking the backend already computed.
+    const sourceIndex = new Map(fetchedPool.map((t, i) => [t.id, i]));
+    const blend = (t: TrackInfo): number => {
+      const idx = sourceIndex.get(t.id) ?? fetchedPool.length;
+      const rankBonus = fetchedPool.length > 0 ? (1 - idx / fetchedPool.length) * 10 : 0;
+      const affinityBonus = Math.min(20, Math.max(-10, tasteProfile.getAffinityScoreForTrack(t))) * 0.5;
+      return rankBonus + affinityBonus;
+    };
+    cleanList.sort((a, b) => blend(b) - blend(a));
 
     return cleanList.slice(0, 15);
   }
