@@ -338,3 +338,19 @@ Perubahan di `src/App.svelte`:
   - `testing/RMusic-0.6.1-6025.exe` — 68,841,984 bytes, SHA-256 `4777BB2900D2DF397CB3972A6D7DF2E9028E6823E5E6D971E3B26BC4E03DC679`. Catatan: `testing/RMusic.exe` lama sedang dipakai proses berjalan sehingga tidak ditimpa.
   - `testing/RMusic-0.6.1-6025.apk` dan `testing/RMusic.apk` — 24,563,650 bytes, SHA-256 `F81FBB1A4E7125F0C60C4D1D4A291A3738E886E5C2D20AB76947BFADCAEDC08D`. Metadata terverifikasi via `aapt dump badging`: `com.rmusic.stream`, versionCode `6025`, versionName `0.6.1`.
 - **Belum teruji (jangan diklaim)**: sampel latency p95, soak 60 menit screen-off, lifecycle Android (focus/Bluetooth/process death), keyboard/screen reader, dan instalasi APK di perangkat fisik. Status per tahap ada di `IMPLEMENTATION_PLAN.md` section 10.
+
+### W. Audit menyeluruh + perbaikan cacat (`12/18/2026`, sekitar 30 titik cek)
+
+Diperbaiki dan terverifikasi (`4e7fbba`, `b150776`):
+
+- **Data loss**: gagal decode file offline tidak lagi menghapus file unduhan user + entri DB; hanya fallback streaming. Sebelumnya error device sesaat ikut menghapus.
+- **Korupsi resume**: resume download kini wajib cocok identitas representasi (`itag:size` di sidecar `.meta`); beda kualitas/format restart dari 0, bukan append byte tak cocok. `.part` lama tanpa sidecar juga restart.
+- **Cache kualitas**: file cache URL disk kini dikunci kualitas (`{id}.{quality}.json`); invalidasi menghapus semua varian. Sebelumnya ganti kualitas resurrect URL lama setelah restart.
+- **Path traversal**: semua path cache (`stream_cache`, `stream_url_cache`, `lyrics_cache_v2`) memakai `sanitize_video_id`.
+- **Panic paths**: `lock().unwrap()` DSP dan dua `Regex::new().unwrap()` extractor diganti handler aman.
+- **Dibuang**: `MiniPipWidget.svelte` (dead, tidak pernah diimpor), `percent_decode` duplikat mati di `src-tauri/src/lib.rs`, branch mati di `queue.rs::remove_entry`, dependensi tak terpakai `thiserror`, `tracing`, `stream-download` (diganti `reqwest::header::CONTENT_RANGE`). Total -524/+58 baris pada 2 commit.
+- **Android**: `android:allowBackup="false"` (data library tidak ikut backup lintas perangkat).
+- **Bersih terkonfirmasi**: `npm audit` 0 vulnerabilities, permission Android semua terpakai, 4 interval frontend punya `clearInterval`, log error tidak membocorkan URL/token, `cargo check` 0 warning.
+- **Verifikasi**: `cargo test` **54/54**, `cargo check --workspace --all-targets` sukses, `svelte-check` **0/0**, `vitest` **25/25**, `npm run build` sukses. Clippy masih 166 warning gaya (bukan bug); bundle JS utama 992 kB belum dipecah.
+
+Belum disentuh (residual jujur): monolit `App.svelte`/`extractor.rs` belum dipecah (berisiko tanpa manfaat terukur), `rquickjs` direct dependency tidak terpakai di src desktop (dibiarkan untuk jalur iOS), uji perangkat fisik tetap belum dilakukan. Artefak rilis perlu dibangun ulang dengan versionCode baru sebelum distribusi karena perubahan di atas belum masuk EXE/APK 6025.
