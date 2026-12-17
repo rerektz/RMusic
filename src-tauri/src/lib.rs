@@ -1595,30 +1595,6 @@ async fn open_external_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
-#[allow(dead_code)]
-fn percent_decode(s: &str) -> String {
-    let mut bytes = Vec::new();
-    let mut chars = s.bytes();
-    while let Some(b) = chars.next() {
-        if b == b'%' {
-            if let (Some(h1), Some(h2)) = (chars.next(), chars.next()) {
-                let hex_str = [h1, h2];
-                if let Ok(s) = std::str::from_utf8(&hex_str) {
-                    if let Ok(val) = u8::from_str_radix(s, 16) {
-                        bytes.push(val);
-                        continue;
-                    }
-                }
-            }
-        } else if b == b'+' {
-            bytes.push(b' ');
-            continue;
-        }
-        bytes.push(b);
-    }
-    String::from_utf8_lossy(&bytes).to_string()
-}
-
 fn extract_yt_cookies(w: &tauri::WebviewWindow) -> Option<String> {
     let mut yt_cookies: std::collections::HashMap<String, String> = std::collections::HashMap::new();
 

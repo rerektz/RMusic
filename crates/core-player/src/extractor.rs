@@ -2546,8 +2546,8 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
         // Fetch fresh visitorData from YouTube sw.js_data or desktop HTML
         if let Ok(resp) = self.http.get("https://www.youtube.com/sw.js_data").send().await {
             if let Ok(text) = resp.text().await {
-                let re = regex::Regex::new(r#"Cg[A-Za-z0-9_%-]{40,}"#).unwrap();
-                if let Some(mat) = re.find(&text) {
+                let re = regex::Regex::new(r#"Cg[A-Za-z0-9_%-]{40,}"#).ok();
+                if let Some(mat) = re.and_then(|re| re.find(&text)) {
                     let v = mat.as_str().to_string();
                     write_atomic(&cache_file, &v);
                     *self.cached_visitor_data.write().await = Some(v.clone());
@@ -2558,8 +2558,8 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
 
         if let Ok(resp) = self.http.get("https://www.youtube.com/").send().await {
             if let Ok(text) = resp.text().await {
-                let re = regex::Regex::new(r#""visitorData"\s*:\s*"([^"]+)""#).unwrap();
-                if let Some(cap) = re.captures(&text) {
+                let re = regex::Regex::new(r#""visitorData"\s*:\s*"([^"]+)""#).ok();
+                if let Some(cap) = re.and_then(|re| re.captures(&text)) {
                     let v = cap[1].to_string();
                     write_atomic(&cache_file, &v);
                     *self.cached_visitor_data.write().await = Some(v.clone());
@@ -3318,7 +3318,7 @@ pub fn parse_clen_param(stream_url: &str) -> Option<u64> {
 
 pub async fn probe_content_length(client: &Client, url: &str) -> Option<u64> {
     let resp = client.get(url).header("Range", "bytes=0-0").send().await.ok()?;
-    let cr = resp.headers().get(stream_download::http::reqwest::header::CONTENT_RANGE)?;
+    let cr = resp.headers().get(reqwest::header::CONTENT_RANGE)?;
     let val = cr.to_str().ok()?;
     let (_, total) = val.split_once('/')?;
     total.trim().parse::<u64>().ok().filter(|&l| l > 0)

@@ -1929,10 +1929,10 @@ impl StreamPlayer {
                         return Err(anyhow!("Playback request superseded"));
                     }
                     _ => {
-                        // Corrupted or truncated local file! Delete it and seamlessly fall back to stream!
-                        eprintln!("[core-player] Failed to play offline file {:?}, deleting broken file and falling back to streaming...", offline_path);
-                        let _ = std::fs::remove_file(&offline_path);
-                        let _ = self.storage.remove_offline_track(video_id).await;
+                        // Fall back to streaming, but NEVER delete the user's download:
+                        // a decode/device error here can be transient (e.g. no output
+                        // device), which must not destroy a valid offline file.
+                        eprintln!("[core-player] Failed to play offline file {:?}, falling back to streaming (file kept)...", offline_path);
                     }
                 }
             }

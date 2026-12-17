@@ -392,10 +392,18 @@ impl DownloadManager {
         // 4. Download Stream (Fast Unthrottled Range Chunks with multi-tier fallback)
         // Resume: keep accumulating into an existing .part from a previous interrupted
         // attempt (startup no longer deletes .part), instead of restarting at byte 0.
+        // Resume only when the .part belongs to the SAME representation (itag:size).
+        // A quality/format change otherwise appends incompatible bytes and would
+        // promote a corrupt file. Legacy .part files without a sidecar restart.
+        let identity = format!("{}:{}", resolved.itag, resolved.content_length.unwrap_or(0));
+        let mut sidecar = PathBuf::from(format!("{}.meta", part_audio.to_string_lossy()));
         let mut downloaded: u64 = 0;
         if let Ok(meta) = tokio::fs::metadata(&part_audio).await {
             if meta.len() >= 32 * 1024 {
-                downloaded = meta.len();
+                let saved = tokio::fs::read_to_string(&sidecar).await.unwrap_or_default();
+                if saved.trim() == identity {
+                    downloaded = meta.len();
+                }
             }
         }
         let file_res = if downloaded > 0 {
@@ -409,10 +417,12 @@ impl DownloadManager {
                 // If custom path/SD card failed (e.g. read-only or full), gracefully fall back to internal audio_dir!
                 target_audio = self.audio_dir.join(format!("{safe_id}.{ext}"));
                 part_audio = self.audio_dir.join(format!("{safe_id}.{ext}.part"));
+                sidecar = PathBuf::from(format!("{}.meta", part_audio.to_string_lossy()));
                 downloaded = 0;
                 tokio::fs::File::create(&part_audio).await?
             }
         };
+        let _ = tokio::fs::write(&sidecar, &identity).await;
         use tokio::io::AsyncWriteExt;
 
         let start_time = SystemTime::now();
@@ -560,6 +570,7 @@ impl DownloadManager {
 
         if downloaded < 32 * 1024 {
             let _ = tokio::fs::remove_file(&part_audio).await;
+            let _ = tokio::fs::remove_file(&sidecar).await;
             return Err(anyhow!("Download incomplete: received only {} bytes", downloaded));
         }
 
@@ -567,6 +578,7 @@ impl DownloadManager {
         drop(file);
         // Atomic rename from .part to final audio file
         tokio::fs::rename(&part_audio, &target_audio).await?;
+        let _ = tokio::fs::remove_file(&sidecar).await;
 
         // Auto-save synced lyrics (.lrc) alongside the audio file
         let download_dir = target_audio.parent().unwrap_or(&effective_audio_dir);

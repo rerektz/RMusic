@@ -238,7 +238,7 @@ where
         let ch = (input.channels().get() as usize).max(1);
         let sr = input.sample_rate().get() as f32;
         let sr64 = sr.max(1.0) as f64;
-        let s = *dsp_settings.lock().unwrap();
+        let s = *dsp_settings.lock().unwrap_or_else(|e| e.into_inner());
         let (bass_coeffs, mid_coeffs, treble_coeffs) = eq_coeffs_for(&s, sr64);
         let graphic_coeffs = graphic_coeffs_for(&s, sr64);
         let rc = 1.0 / (2.0 * std::f64::consts::PI * 700.0);
