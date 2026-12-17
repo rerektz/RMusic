@@ -1755,14 +1755,10 @@
       tracks = [...contextTracks];
       const idx = contextTracks.findIndex(t => t.id === track.id);
       queueIndex = idx >= 0 ? idx : 0;
-      // Pre-resolve URL before selectTrack so open_stream is instant (cache warm).
-      void invoke('pre_resolve_stream', { videoId: track.id }).catch(() => {});
       selectTrack(queueIndex);
     } else {
       tracks = [track];
       queueIndex = 0;
-      // Pre-resolve URL before selectTrack so open_stream is instant (cache warm).
-      void invoke('pre_resolve_stream', { videoId: track.id }).catch(() => {});
       selectTrack(0);
       // Automatically generate endless radio queue in background with fallback
       invoke<TrackInfo[]>('fetch_radio', { videoId: track.id }).then(radio => {
@@ -2031,6 +2027,10 @@
     if (appSettings.crossfade_seconds > 0) {
       invoke('set_volume', { volume: 0 }).catch(() => {});
     }
+
+    // Warm the resolved CDN URL for every play entry point, not only playSingle.
+    // The actual playback request still owns errors and can refresh expired URLs.
+    void invoke('pre_resolve_stream', { videoId: selected.id }).catch(() => {});
 
     // Manual selection defines the queue's current slot for the next natural end.
     invoke('queue_mark_current', { videoId: selected.id }).catch(() => {});
