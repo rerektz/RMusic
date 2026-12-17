@@ -371,3 +371,5 @@ Belum disentuh (residual jujur): monolit `App.svelte`/`extractor.rs` belum dipec
 - **Artefak Android** (`testing/RMusic-0.6.1-6026.apk` dan `testing/RMusic.apk`): 23,803,538 bytes, SHA-256 `FA3AFA70BCEB96A22F28DCEE564930053D2065C346E6E11F91FAC68F3DFE0830`. `aapt dump badging`: `com.rmusic.stream`, versionCode `6026`, versionName `0.6.1`, label `RMusic`.
 - **Catatan**: build Android menjalankan `npm run build` ulang sehingga `dist/` sesuai; EXE release tidak ditimpa ke `testing/RMusic.exe` karena proses lama masih berjalan (file baru disimpan sebagai `-6026.exe`).
 - **Belum teruji**: instalasi + playback di perangkat fisik Windows/Android, latency p95, soak 60 menit, lifecycle Android.
+
+- **Catatan build 6026 (dirapikan)**: `testing/` kini hanya berisi `RMusic.exe` (6026, SHA `C8B9CE00…EBAF8EE`) dan `RMusic.apk` (6026, SHA `FA3AFA70…DFE0830`); file duplikat `-6025`/`-6026` dihapus. Proses RMusic yang berjalan (PID 3616) masih memakai image lama yang sudah dihapus dari disk — restart aplikasi agar memakai 6026.
