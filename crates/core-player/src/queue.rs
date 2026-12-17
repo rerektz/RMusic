@@ -154,14 +154,7 @@ impl PlayQueue {
             self.current = None;
             return self.play_order.get(pos).or_else(|| self.play_order.last()).copied();
         }
-        // Entry ids above us shifted down one position.
-        self.current = self.current.map(|c| {
-            if self.position_of(c).is_some() {
-                c
-            } else {
-                c
-            }
-        });
+        // current is an entry id, not a position, so shifting needs no fixup.
         None
     }
 

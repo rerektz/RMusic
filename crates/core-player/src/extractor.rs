@@ -412,9 +412,18 @@ impl YtMusicExtractor {
     pub async fn invalidate_stream_cache(&self, video_id: &str) {
         self.url_cache.write().await.remove(video_id);
         // Also purge the on-disk copy: the resolved URL is dead or replaced.
-        let cache_file = resolve_app_data_dir().join("stream_url_cache").join(format!("{video_id}.json"));
+        let cache_dir = resolve_app_data_dir().join("stream_url_cache");
+        let safe_id = crate::downloader::sanitize_video_id(video_id);
         let _ = tokio::task::spawn_blocking(move || {
-            let _ = std::fs::remove_file(&cache_file);
+            // Remove every quality variant plus the legacy unkeyed file.
+            if let Ok(entries) = std::fs::read_dir(&cache_dir) {
+                for entry in entries.flatten() {
+                    let name = entry.file_name().to_string_lossy().to_string();
+                    if name == format!("{safe_id}.json") || name.starts_with(&format!("{safe_id}.")) {
+                        let _ = std::fs::remove_file(entry.path());
+                    }
+                }
+            }
         })
         .await;
     }
@@ -422,7 +431,11 @@ impl YtMusicExtractor {
     /// Persistent URL metadata cache (video_id → resolved stream). Lets any previously
     /// resolved song start instantly on the next run, even before the in-memory map warms.
     async fn disk_url_file(&self, video_id: &str) -> std::path::PathBuf {
-        resolve_app_data_dir().join("stream_url_cache").join(format!("{video_id}.json"))
+        // Keyed by quality too: a preference change must not resurrect the old
+        // quality's URL from disk after restart (memory cache is cleared, disk wasn't).
+        let pref = self.quality_preference.read().await;
+        let q = normalize_quality(&pref);
+        resolve_app_data_dir().join("stream_url_cache").join(format!("{}.{q}.json", crate::downloader::sanitize_video_id(video_id)))
     }
 
     async fn store_disk_url(&self, video_id: &str, resolved: ResolvedStream) {
@@ -2409,7 +2422,7 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
                 if !fallback_tracks.is_empty() {
                     shelves.push(HomeShelf {
                         id: format!("{category}_fallback"),
-                        title: format!("{category_title}"),
+                        title: category_title.to_string(),
                         subtitle: Some(format!("Koleksi lagu {}", category_title)),
                         shelf_type: "tracks".into(),
                         tracks: fallback_tracks,
@@ -3047,7 +3060,7 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
     ) -> Result<TrackLyrics> {
         // v2: old cache may hold badly-interpolated (never-synced) results; ignore it.
         let cache_dir = resolve_app_data_dir().join("lyrics_cache_v2");
-        let cache_file = cache_dir.join(format!("{video_id}.json"));
+        let cache_file = cache_dir.join(format!("{}.json", crate::downloader::sanitize_video_id(video_id)));
         if let Ok(content) = std::fs::read_to_string(&cache_file) {
             if let Ok(cached) = serde_json::from_str::<TrackLyrics>(&content) {
                 if !cached.lines.is_empty() {

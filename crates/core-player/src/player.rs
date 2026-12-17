@@ -392,7 +392,7 @@ impl Preloader {
 
         // 0. Persistent Disk Stream Cache: instant <5ms startup for replayed tracks
         let cache_dir = resolve_app_data_dir().join("stream_cache");
-        let cache_file = cache_dir.join(format!("{video_id}.bin"));
+        let cache_file = cache_dir.join(format!("{}.bin", crate::downloader::sanitize_video_id(video_id)));
         if let Ok(cached_bytes) = std::fs::read(&cache_file) {
             // Discard legacy/unsupported WebM files (EBML header 1A 45 DF A3) or files smaller than 32KB
             if cached_bytes.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]) || cached_bytes.len() <= 32 * 1024 {
@@ -658,7 +658,7 @@ impl Preloader {
     /// Pre-buffers the next song directly into disk cache so transition is 0ms with zero RAM overhead.
     pub async fn prefetch_next_chunk(&self, next_video_id: &str) -> Result<ResolvedStream> {
         let cache_dir = resolve_app_data_dir().join("stream_cache");
-        let cache_file = cache_dir.join(format!("{next_video_id}.bin"));
+        let cache_file = cache_dir.join(format!("{}.bin", crate::downloader::sanitize_video_id(next_video_id)));
         if cache_file.exists() && std::fs::metadata(&cache_file).map(|m| m.len() > 32 * 1024).unwrap_or(false) {
             // Disk cache exists: use in-memory URL cache if warm, otherwise resolve without downloading bytes.
             if let Some(cached) = self.extractor.get_cached_stream_url(next_video_id).await {
@@ -737,7 +737,7 @@ impl Preloader {
             buf.push_chunk(0, chunk0.clone());
             buf.mark_finished();
             let cache_dir = resolve_app_data_dir().join("stream_cache");
-            let cache_file = cache_dir.join(format!("{video_id}.bin"));
+            let cache_file = cache_dir.join(format!("{}.bin", crate::downloader::sanitize_video_id(video_id)));
             tokio::task::spawn_blocking(move || {
                 write_and_enforce_stream_cache(&cache_dir, &cache_file, &chunk0);
             });
@@ -852,7 +852,7 @@ impl Preloader {
             if let Some(full) = bg_buf.assemble_if_complete() {
                 if full.len() as u64 >= total_size && total_size > 32 * 1024 {
                     let cache_dir = resolve_app_data_dir().join("stream_cache");
-                    let cache_file = cache_dir.join(format!("{bg_vid}.bin"));
+                    let cache_file = cache_dir.join(format!("{}.bin", crate::downloader::sanitize_video_id(&bg_vid)));
                     tokio::task::spawn_blocking(move || {
                         write_and_enforce_stream_cache(&cache_dir, &cache_file, &full);
                     });
@@ -1943,7 +1943,7 @@ impl StreamPlayer {
         }
 
         // 0. Zero-Copy Disk Stream Cache Hit: if already cached in stream_cache, play directly from disk!
-        let cache_file = resolve_app_data_dir().join("stream_cache").join(format!("{video_id}.bin"));
+        let cache_file = resolve_app_data_dir().join("stream_cache").join(format!("{}.bin", crate::downloader::sanitize_video_id(video_id)));
         if let Ok(m) = std::fs::metadata(&cache_file) {
             if m.len() > 32 * 1024 {
                 self.is_buffering.store(false, Ordering::SeqCst);
@@ -2118,7 +2118,7 @@ impl StreamPlayer {
                 prev.mark_failed("Retrying full stream".to_string());
             }
             // Corrupted cache or expired stream: purge cache, force fresh URL extraction, and retry once
-            let cache_file = resolve_app_data_dir().join("stream_cache").join(format!("{video_id}.bin"));
+            let cache_file = resolve_app_data_dir().join("stream_cache").join(format!("{}.bin", crate::downloader::sanitize_video_id(video_id)));
             let _ = std::fs::remove_file(&cache_file);
             let _ = self.extractor.extract_stream_url(video_id, true, None).await;
             if self.is_stale(generation) {
