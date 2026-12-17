@@ -325,3 +325,16 @@ Perubahan di `src/App.svelte`:
   - `extractor.rs`: `DESKTOP_BROWSER_UA` disatukan per `target_os`.
   - `.github/workflows/build-macos.yml` & `build-ios.yml`: `node-version` dinaikkan ke `22`.
 - **Verifikasi & Rilis**: `cargo test -p core-player` **52 passed, 0 failed**, `cargo check` **0 errors, 0 warnings**, `svelte-check` **0 errors, 0 warnings**, `vitest` **25 passed, 0 failed**. Build terbaru di `testing/`: `RMusic.exe` (`68,801,536` bytes), `RMusic.apk` (`24,543,098` bytes, `versionCode 6023`).
+
+### V. Tahap 4 — Latensi terinstrumentasi, guard representasi, rilis `0.6.1` (`12/18/2026`, `versionCode 6025`)
+
+- **Warm-up URL global** (`0717ad2`): `pre_resolve_stream` dipanggil dari `selectTrack()` untuk semua jalur play, bukan hanya `playSingle()`.
+- **4A Instrumentasi** (`cc825b4`): `latency_log()` di `crates/core-player/src/player.rs`, aktif hanya dengan env `RMUSIC_LATENCY_LOG=1`. Fase `resolve`, `chunk0`, `decoder_ready`; hanya video_id + ms, tanpa URL/token.
+- **4C Guard representasi**: `same_representation(expected_itag, expected_len, refreshed)` — refresh URL yang itag/ukurannya berbeda tidak boleh melanjutkan buffer parsial; buffer ditandai failed untuk reopen. Unit test `refreshed_url_must_match_representation`.
+- **4F UI error**: banner error kini punya Coba lagi (`selectTrack(queueIndex, forceRestart)`) dan Lewati (`handleNext`), tombol tutup ber-`aria-label`.
+- **4D/4E audit**: `RMusicPlaybackService.kt` sudah punya fallback notification saat `MainActivity.instance` null, jadi tidak dirombak tanpa perangkat uji. Manifest checksum + filter entri offline yatim belum dikerjakan.
+- **Verifikasi**: `cargo test -p core-player` **54/54**, `svelte-check` **0/0**, `vitest` **25/25**, `cargo check src-tauri` sukses, `npm run build` sukses.
+- **Artefak rilis** (urutan Windows → Android, versionCode `6024 → 6025` commit `0886248`):
+  - `testing/RMusic-0.6.1-6025.exe` — 68,841,984 bytes, SHA-256 `4777BB2900D2DF397CB3972A6D7DF2E9028E6823E5E6D971E3B26BC4E03DC679`. Catatan: `testing/RMusic.exe` lama sedang dipakai proses berjalan sehingga tidak ditimpa.
+  - `testing/RMusic-0.6.1-6025.apk` dan `testing/RMusic.apk` — 24,563,650 bytes, SHA-256 `F81FBB1A4E7125F0C60C4D1D4A291A3738E886E5C2D20AB76947BFADCAEDC08D`. Metadata terverifikasi via `aapt dump badging`: `com.rmusic.stream`, versionCode `6025`, versionName `0.6.1`.
+- **Belum teruji (jangan diklaim)**: sampel latency p95, soak 60 menit screen-off, lifecycle Android (focus/Bluetooth/process death), keyboard/screen reader, dan instalasi APK di perangkat fisik. Status per tahap ada di `IMPLEMENTATION_PLAN.md` section 10.

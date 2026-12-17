@@ -441,6 +441,18 @@ Target waktu di bawah adalah sasaran pengukuran, bukan janji hasil. Semua angka 
 - EXE dapat dijalankan dan kontrol dasar teruji.
 - Hash artefak tercatat.
 
+### Status pelaksanaan (18 Desember 2026)
+
+| Tahap | Status | Bukti / residual |
+|---|---|---|
+| 4A Instrumentasi | Sebagian lulus | Log sanitized `RMUSIC_LATENCY_LOG=1` (`resolve`, `chunk0`, `decoder_ready`) di core; belum ada sampel p95 ≥30 dan fixture HTTP lokal |
+| 4B Start cepat | Sebagian lulus | Offline-first, URL cache, warm-up `pre_resolve_stream` global (`0717ad2`), chunk 0 prioritas, prefetch 15 detik terakhir; target p95 belum diukur di perangkat |
+| 4C Representasi + recovery | Sebagian lulus | `same_representation()` menolak lanjut buffer parsial bila itag/ukuran berubah setelah refresh; recovery budget + single-flight sudah ada sejak Tahap 2 |
+| 4D Android lifecycle | Sebagian / audit | Service sudah punya fallback notification saat Activity hilang; ownership `MainActivity.instance` belum dirombak. Uji 60 menit screen-off, focus, Bluetooth, process death belum dilakukan pada perangkat fisik |
+| 4E Offline library | Sebagian lulus | Resume `.part`, validasi ukuran, eviction cache terpisah dari download (Tahap 3-H). Manifest checksum dan filter entri yatim belum dikerjakan |
+| 4F UI + accessibility | Sebagian lulus | State `playerPhase`, banner error kini dengan Coba lagi/Lewati; audit keyboard/screen reader/zoom belum dilakukan |
+| 4G Release candidate | Artefak terbangun, uji perangkat belum | EXE + APK `0.6.1` versionCode `6025` terbangun 18 Des 2026, metadata APK terverifikasi via aapt, SHA-256 tercatat di HANDOFF. Instalasi + playback di perangkat fisik belum teruji pada sesi ini |
+
 ### Urutan kerja yang dipilih
 
 | Tahap | Fokus | Dependensi | Estimasi |
