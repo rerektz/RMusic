@@ -22,7 +22,7 @@ android {
         applicationId = "com.rmusic.stream"
         minSdk = 26
         targetSdk = 37
-        versionCode = 6024
+        versionCode = 6025
         versionName = "0.6.1"
     }
 
