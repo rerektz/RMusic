@@ -19,6 +19,14 @@ impl<T: std::io::Read + std::io::Seek + Send + Sync> SeekableRead for T {}
 
 pub type BoxedAudioReader = Box<dyn SeekableRead>;
 
+/// Sanitized startup-latency log (4A). Enabled only with RMUSIC_LATENCY_LOG=1;
+/// logs video_id + phase + elapsed ms, never URLs/tokens.
+fn latency_log(video_id: &str, phase: &str, started: std::time::Instant) {
+    if std::env::var_os("RMUSIC_LATENCY_LOG").is_some() {
+        eprintln!("[latency] {video_id} {phase}={}ms", started.elapsed().as_millis());
+    }
+}
+
 /// Writes stream cache to disk and prunes oldest files if total exceeds `max_cache_mb`.
 fn write_and_enforce_stream_cache(
     cache_dir: &std::path::Path,
@@ -681,7 +689,9 @@ impl Preloader {
         const TAIL_CHUNK_BYTES: u64 = 512 * 1024;
         const MAX_PROGRESSIVE_SIZE: u64 = 30 * 1024 * 1024;
 
+        let latency_t0 = std::time::Instant::now();
         let mut meta = self.extractor.extract_stream_url(video_id, false, None).await?;
+        latency_log(video_id, "resolve", latency_t0);
         let ios_ua = "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)";
         let default_ua = crate::extractor::DESKTOP_BROWSER_UA;
         let client = self.extractor.http_client().clone();
@@ -712,6 +722,7 @@ impl Preloader {
                 .await?
             }
         };
+        latency_log(video_id, "chunk0", latency_t0);
         let url = meta.url.clone();
 
         let total_size = meta.content_length.or(detected_total).unwrap_or(0);
@@ -762,6 +773,8 @@ impl Preloader {
         let extractor = self.extractor.clone();
         let preloader = self.clone();
         let active_url = Arc::new(Mutex::new(url));
+        let expected_itag = meta.itag;
+        let expected_len = total_size;
         let client = client.clone();
         // Parallel tail fetch so the decoder is never starved: sequential 512KB pulls
         // with 20s timeouts let one slow chunk trip the reader's 15s wait and kill the
@@ -802,6 +815,10 @@ impl Preloader {
                         // same fresh URL instead of each hitting YouTube (C06).
                         extractor.invalidate_stream_cache(&bg_vid).await;
                         if let Ok(refreshed) = preloader.refresh_stream_url(&bg_vid).await {
+                            if !same_representation(expected_itag, expected_len, &refreshed) {
+                                bg_buf.mark_failed("Stream representation changed after URL refresh; reopening required".to_string());
+                                return;
+                            }
                             let new_url = refreshed.url.clone();
                             *active_url.lock().unwrap_or_else(|e| e.into_inner()) = new_url.clone();
                             res = fetch_range_chunk_with_len(&client, &new_url, default_ua, ios_ua, s, e).await;
@@ -927,6 +944,23 @@ enum AudioCommand {
 /// Final settlement of a tail fetch: claim finished ONLY when no task failed and
 /// the buffer never failed. Any failure must surface as Error, never as a clean
 /// end (C02: join results were discarded and mark_finished always ran).
+/// A refreshed URL may only continue an in-flight partial buffer when it is the
+/// same representation (etag/itag + total size when both known). Mixing bytes
+/// from a different encoding corrupts the stream, so callers must reopen instead.
+fn same_representation(expected_itag: u32, expected_len: u64, refreshed: &ResolvedStream) -> bool {
+    if expected_itag != 0 && refreshed.itag != 0 && refreshed.itag != expected_itag {
+        return false;
+    }
+    if expected_len > 0 {
+        if let Some(len) = refreshed.content_length {
+            if len != expected_len {
+                return false;
+            }
+        }
+    }
+    true
+}
+
 fn tail_final_state(buf_failed: Option<String>, task_failed: Option<String>) -> (bool, Option<String>) {
     let err = task_failed.or(buf_failed);
     if let Some(e) = err {
@@ -1809,6 +1843,7 @@ impl StreamPlayer {
 
     /// Play a track by `video_id`. Checks for offline downloaded file first for 0ms start, otherwise streams.
     pub async fn play_track(&self, video_id: &str) -> Result<ResolvedStream> {
+        let play_started = std::time::Instant::now();
         let generation = self.play_generation.fetch_add(1, Ordering::SeqCst) + 1;
         if !self.recovery_active.load(Ordering::SeqCst) {
             self.recovery_budget
@@ -2137,6 +2172,7 @@ impl StreamPlayer {
             }
         }
         *self.current_stream.write().await = Some(final_meta.clone());
+        latency_log(video_id, "decoder_ready", play_started);
         Ok(final_meta)
     }
 
@@ -2396,7 +2432,7 @@ impl StreamPlayer {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_content_range_total, prune_dir_lru, ProgressiveStreamBuffer, tail_final_state};
+    use super::{parse_content_range_total, prune_dir_lru, same_representation, ProgressiveStreamBuffer, tail_final_state};
     use bytes::Bytes;
     use std::io::{Read, Seek, SeekFrom};
 
@@ -2517,6 +2553,27 @@ mod tests {
         assert!(prog.is_failed());
         assert!(!player.is_buffering.load(std::sync::atomic::Ordering::SeqCst));
         assert!(player.current_stream().await.is_none());
+    }
+
+    #[test]
+    fn refreshed_url_must_match_representation() {
+        let base = crate::ResolvedStream {
+            video_id: "v".into(), url: "https://x".into(), itag: 140, mime_hint: "m4a".into(),
+            bitrate: 128000, content_length: Some(1000), expires_at: u64::MAX, duration_secs: 60,
+            title: String::new(), artist: String::new(), thumbnail_url: String::new(),
+            is_local: false, canvas_url: None,
+        };
+        assert!(same_representation(140, 1000, &base));
+        let mut other_itag = base.clone();
+        other_itag.itag = 251;
+        assert!(!same_representation(140, 1000, &other_itag), "different itag must not continue partial buffer");
+        let mut other_len = base.clone();
+        other_len.content_length = Some(2000);
+        assert!(!same_representation(140, 1000, &other_len), "different total size must not continue partial buffer");
+        let mut unknown = base.clone();
+        unknown.itag = 0;
+        unknown.content_length = None;
+        assert!(same_representation(140, 1000, &unknown), "unknown fields fall back to existing behavior");
     }
 
     #[tokio::test]

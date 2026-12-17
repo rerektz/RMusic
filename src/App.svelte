@@ -3486,7 +3486,13 @@
           {#if errorMsg}
             <div class="flex items-center justify-between rounded-2xl border border-rose-500/30 bg-rose-500/10 p-4 text-base text-rose-300">
               <span>{errorMsg}</span>
-              <button type="button" onclick={() => (errorMsg = null)} class="text-white/60 hover:text-white">✕</button>
+              <span class="flex items-center gap-2">
+                {#if currentTrack}
+                  <button type="button" onclick={() => { errorMsg = null; void selectTrack(queueIndex, undefined, true); }} class="rounded-lg px-3 py-1.5 text-sm font-semibold text-white/85 hover:bg-white/10">Coba lagi</button>
+                  <button type="button" onclick={() => { errorMsg = null; void handleNext(); }} class="rounded-lg px-3 py-1.5 text-sm font-semibold text-white/85 hover:bg-white/10">Lewati</button>
+                {/if}
+                <button type="button" aria-label="Tutup pesan error" onclick={() => (errorMsg = null)} class="text-white/60 hover:text-white">✕</button>
+              </span>
             </div>
           {/if}
 
