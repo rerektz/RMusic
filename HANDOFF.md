@@ -373,3 +373,12 @@ Belum disentuh (residual jujur): monolit `App.svelte`/`extractor.rs` belum dipec
 - **Belum teruji**: instalasi + playback di perangkat fisik Windows/Android, latency p95, soak 60 menit, lifecycle Android.
 
 - **Catatan build 6026 (dirapikan)**: `testing/` kini hanya berisi `RMusic.exe` (6026, SHA `C8B9CE00…EBAF8EE`) dan `RMusic.apk` (6026, SHA `FA3AFA70…DFE0830`); file duplikat `-6025`/`-6026` dihapus. Proses RMusic yang berjalan (PID 3616) masih memakai image lama yang sudah dihapus dari disk — restart aplikasi agar memakai 6026.
+
+### Z. UI Monokrom Instrumen + Jade Signal & rilis `0.6.1` build `6027` (`12/18/2026`, commit `7633e41`, `66e122f`, `290f1c5`)
+
+- **Arah final UI**: permukaan grayscale bersih (Monokrom Instrumen) + aksen default Jade Signal `#2dd4bf` milik sendiri menggantikan merah Apple `#fa233b` di `colorExtractor.ts` dan seluruh titik hardcoded `#FA2D48`. Bauhaus Cetak (`7633e41`) dan Deck Kaset (tidak ter-commit) ditinggalkan. Label mono `.inst-label`, angka tabular global, radius 4–24px.
+- **Verifikasi sebelum build (semua jalur)**: grep token yatim nihil (`bau-*`, `accent-red/blue`, `deck-*`, `fa2d48`); vitest **37/37**; svelte-check **0/0**; `cargo test -p core-player` **54/54**; `npm run build` sukses; CSS bundle mengandung `.inst-label`, `--font-mono`, dan jade; smoke-test `vite preview` HTTP 200.
+- **Rilis**: Android `versionCode = 6027`, `versionName = 0.6.1`.
+  - `testing/RMusic.exe` — 68,338,176 bytes, SHA-256 `C7AF1F2FB973E24BEAF52849DC8827FF4E04A299168F7639CE686EEE3194E834`.
+  - `testing/RMusic.apk` — 23,803,538 bytes, SHA-256 `0A5C3AC6D203270084500A05EA6A59E501634BEF9788A7E7F2748410A2A72B93`; aapt: `com.rmusic.stream`, versionCode `6027`, versionName `0.6.1`. Frontend tertanam di `librmusic_lib.so` (terbangun ulang sesi ini), jadi tidak ada file CSS terpisah di dalam APK.
+- **Belum teruji**: instalasi + playback di perangkat fisik, screenshot visual UI baru (preview hanya HTTP-level), latency p95, soak, lifecycle Android. Risiko lama yang tidak berubah: ikon hitam tombol play mobile di atas warna artwork sangat gelap (perilaku dinamis lama, bukan regresi UI ini).
