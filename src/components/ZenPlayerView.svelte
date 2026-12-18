@@ -340,7 +340,7 @@
 
   <!-- TOP BAR: MINIMAL GLASS CONTROLS (Auto-hides on idle) -->
   <div class="relative z-30 flex items-center justify-between px-6 lg:px-12 pt-6 transition-opacity duration-300 {showControls || showZenMenu ? 'opacity-100' : 'opacity-0 pointer-events-none'}">
-    <span class="bau-label select-none">Now Playing</span>
+    <span class="inst-label select-none">Now Playing</span>
 
     <div class="flex items-center gap-2 relative">
       {#if hasLyricsContent}
@@ -600,7 +600,7 @@
         <div
           class="flex-1 overflow-y-auto no-scrollbar py-20 px-6 text-center lg:text-left mask-fade space-y-3"
         >
-          <p class="bau-label mb-2">Lyrics</p>
+          <p class="inst-label mb-2">Lyrics</p>
           {#each lyrics.plain_lyrics.split('\n') as pLine, idx}
             {#if pLine.trim()}
               <div>

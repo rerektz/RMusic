@@ -62,7 +62,7 @@
         <button
           type="button"
           onclick={onToggleOfflineMode}
-          class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors {offlineModeOnly ? 'bg-[#f0c020]' : 'bg-[#39393d]'}"
+          class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors {offlineModeOnly ? 'bg-white' : 'bg-[#39393d]'}"
           aria-label="Toggle offline only mode"
           aria-pressed={offlineModeOnly}
         >

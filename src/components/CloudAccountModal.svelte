@@ -137,7 +137,7 @@
     <div class="space-y-5">
       <div class="flex items-center justify-between gap-3 p-4 rounded-2xl bg-white/[0.04] border border-white/[0.08]">
         <div class="flex items-center gap-3.5 min-w-0">
-          <div class="w-12 h-12 rounded-full bg-[#1040c0] flex items-center justify-center text-white font-bold text-lg shrink-0 shadow-[3px_3px_0_#f0c020]">
+          <div class="w-12 h-12 rounded-full bg-white flex items-center justify-center text-black font-bold text-lg shrink-0 shadow-lg">
             {(account.username || 'U')[0].toUpperCase()}
           </div>
           <div class="min-w-0">
@@ -170,7 +170,7 @@
           type="button"
           onclick={triggerSync}
           disabled={isSyncing}
-          class="w-full h-11 px-5 rounded-full text-sm font-bold bg-[#f0c020] hover:bg-[#ffd84d] disabled:opacity-60 text-[#171200] transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] shadow-[4px_4px_0_#d02020]"
+          class="w-full h-11 px-5 rounded-full text-sm font-bold bg-white hover:bg-zinc-200 disabled:opacity-60 text-black transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] shadow-lg"
         >
           <Icon name="refresh" size={16} class={isSyncing ? 'animate-spin' : ''} />
           {isSyncing ? 'Menyinkronkan...' : 'Sinkronkan Sekarang'}

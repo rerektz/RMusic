@@ -12,54 +12,50 @@
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
 
-  /* Bauhaus Cetak identity (adaptasi gelap): paper ink ramp, primary trio dipakai
-     disiplin — kuning = aksen utama, merah = liked/playing, biru = badge/info.
-     Blok kartu radius 0px; pill & lingkaran tetap untuk kontrol. */
-  --radius-sm: 0px;
-  --radius-md: 0px;
-  --radius-lg: 0px;
-  --radius-xl: 0px;
-  --radius-2xl: 2px;
-  --radius-3xl: 4px;
+  /* Monokrom Instrumen: grayscale murni ala panel alat (Braun/Teenage Engineering).
+     Warna hanya dari artwork; aksen UI = putih itu sendiri, status dibedakan
+     lewat isi/_motion, bukan hue. Radius kecil-presisi, hairline, tanpa shadow keras. */
+  --radius-sm: 3px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+  --radius-3xl: 20px;
 
   /* Dark surface ramp — satu kosakata warna, ganti hex acak di komponen */
-  --color-abyss: #141414;      /* app background */
-  --color-obsidian: #1a1a1a;   /* bottom sheets / float pills */
-  --color-modal: #1e1c1a;      /* modal solid surface */
-  --color-panel: #242220;      /* card / skeleton / chip */
-  --color-panel2: #2e2c29;     /* card hover */
-  --color-raise: #2b2926;      /* popup / dropdown elevated */
-  --color-dock: #201e1c;       /* sidebar tile / zen glass */
-  --color-muted-fg: #b8b2a4;   /* secondary text (≥4.5:1 on surfaces) */
+  --color-abyss: #0a0a0a;      /* app background */
+  --color-obsidian: #101010;   /* bottom sheets / float pills */
+  --color-modal: #141414;      /* modal solid surface */
+  --color-panel: #1a1a1a;      /* card / skeleton / chip */
+  --color-panel2: #222222;     /* card hover */
+  --color-raise: #242424;      /* popup / dropdown elevated */
+  --color-dock: #1c1c1c;       /* sidebar tile / zen glass */
+  --color-muted-fg: #a3a3a3;   /* secondary text (≥4.5:1 on surfaces) */
   --color-cast: #22c55e;       /* device/cast active green */
-  --color-bau-red: #d02020;
-  --color-bau-blue: #1040c0;
-  --color-bau-yellow: #f0c020;
 }
 
 /* Popup menu shell — dipakai popup PlayerBar, AppHeader, ContextMenu, dll.
    Satu sumber elevasi: ring tipis + soft drop shadow + top highlight halus. */
 .popup-shell {
   background: var(--color-raise);
-  border: 2px solid rgba(245, 241, 232, 0.85);
-  box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
 }
 
 @layer base {
   :root {
     color-scheme: dark;
-    --accent-primary: #f0c020;
-    --accent-on: #171200;
-    --accent-red: #d02020;
-    --accent-blue: #1040c0;
-    --bg-obsidian: #141414;
-    --text-primary: #f5f1e8;
-    --text-secondary: #a8a094;
-    --ambient-glow: rgba(240, 192, 32, 0.18);
+    --accent-primary: #f5f5f5;
+    --accent-on: #0a0a0a;
+    --bg-obsidian: #0a0a0a;
+    --text-primary: #f5f5f5;
+    --text-secondary: #a3a3a3;
+    --ambient-glow: rgba(255, 255, 255, 0.14);
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     font-size: 16px;
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -72,14 +68,13 @@
 
   h1, h2, h3 {
     text-rendering: optimizeLegibility;
-    letter-spacing: -0.02em;
-    font-weight: 800;
-    text-transform: uppercase;
+    letter-spacing: -0.01em;
+    font-weight: 700;
   }
 
   html, body {
-    color: #f5f1e8;
-    background-color: #141414;
+    color: #f5f5f5;
+    background-color: #0a0a0a;
   }
 
   button, a, [role="button"], input, select {
@@ -89,11 +84,12 @@
 }
 
 @layer components {
-  /* Bauhaus eyebrow label: uppercase heavy sans used for section markers. */
-  .bau-label {
+  /* Instrument eyebrow label: mono uppercase used for section markers. */
+  .inst-label {
+    font-family: var(--font-mono);
     font-size: 11px;
-    font-weight: 800;
-    letter-spacing: 0.14em;
+    font-weight: 500;
+    letter-spacing: 0.18em;
     text-transform: uppercase;
     color: var(--color-muted-fg);
   }
@@ -125,15 +121,16 @@
   }
 
   .am-toggle:checked {
-    background: #f0c020;
+    background: #f5f5f5;
   }
 
   .am-toggle:checked::after {
     transform: translateX(18px);
+    background: #0a0a0a;
   }
 
   .am-toggle:focus-visible {
-    outline: 2px solid #f0c020;
+    outline: 2px solid #f5f5f5;
   }
 
   .am-range {
@@ -141,7 +138,7 @@
     -webkit-appearance: none;
     height: 4px;
     border-radius: 9999px;
-    background: rgba(245, 241, 232, 0.16);
+    background: rgba(255, 255, 255, 0.16);
     cursor: pointer;
   }
 
@@ -151,7 +148,7 @@
     width: 14px;
     height: 14px;
     border-radius: 9999px;
-    background: #f0c020;
+    background: #f5f5f5;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
     cursor: pointer;
     transition: transform 120ms ease-out;
@@ -166,7 +163,7 @@
     height: 14px;
     border: none;
     border-radius: 9999px;
-    background: #f0c020;
+    background: #f5f5f5;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
     cursor: pointer;
   }
@@ -189,16 +186,16 @@ input {
 
 /* Selective GPU-safe frosted glass & blurred artwork for BitChord UI */
 .bc-glass {
-  background: rgba(20, 20, 20, 0.78);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
+  background: rgba(17, 17, 17, 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(120%);
+  backdrop-filter: blur(20px) saturate(120%);
 }
 
 .bc-glass-dock {
-  background: linear-gradient(180deg, rgba(38, 38, 38, 0.86) 0%, rgba(23, 23, 23, 0.92) 100%);
+  background: linear-gradient(180deg, rgba(31, 31, 31, 0.86) 0%, rgba(18, 18, 18, 0.92) 100%);
   -webkit-backdrop-filter: blur(16px) saturate(165%);
   backdrop-filter: blur(16px) saturate(165%);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(245, 241, 232, 0.14), inset 0 -1px 0 rgba(245, 241, 232, 0.04);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .bc-art-blur {
@@ -222,8 +219,8 @@ input {
   }
 
   .bc-glass {
-    background: linear-gradient(180deg, rgba(36, 34, 32, 0.94) 0%, rgba(22, 21, 20, 0.97) 100%);
-    box-shadow: inset 0 1px 0 rgba(245, 241, 232, 0.1);
+    background: linear-gradient(180deg, rgba(32, 32, 32, 0.94) 0%, rgba(19, 19, 19, 0.97) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   }
 
   [class*="blur-"]:not(.bc-art-blur) {
@@ -267,22 +264,22 @@ img[data-broken='true'] {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #2e2c29, #1d1b19);
-  border: 1px solid rgba(245, 241, 232, 0.08);
-  color: #8a8578;
+  background: linear-gradient(135deg, #2b2b2b, #1a1a1a);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #8a8a8a;
 }
 
 /* Consistent keyboard focus ring across the dark UI (browser defaults are nearly
    invisible on #08080a). Only shows for keyboard navigation, never mouse clicks. */
 :focus-visible {
-  outline: 3px solid #f0c020;
+  outline: 2px solid #f5f5f5;
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
 ::selection {
-  background: #f0c020;
-  color: #171200;
+  background: #f5f5f5;
+  color: #0a0a0a;
 }
 
 @keyframes eq-bar {
@@ -508,7 +505,7 @@ img[data-broken='true'] {
 /* Minimal translucent overlay scrollbar for desktop main viewport */
 .thin-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: rgba(245, 241, 232, 0.16) transparent;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
 }
 .thin-scrollbar::-webkit-scrollbar {
   width: 6px;
@@ -518,11 +515,11 @@ img[data-broken='true'] {
   background: transparent;
 }
 .thin-scrollbar::-webkit-scrollbar-thumb {
-  background-color: rgba(245, 241, 232, 0.16);
+  background-color: rgba(255, 255, 255, 0.16);
   border-radius: 9999px;
 }
 .thin-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(245, 241, 232, 0.3);
+  background-color: rgba(255, 255, 255, 0.3);
 }
 
 /* High Performance Mode: strip UI animation & glass blur cost on weak devices */
@@ -534,7 +531,7 @@ img[data-broken='true'] {
 
 .hp-mode .bc-glass,
 .hp-mode .bc-glass-dock {
-  background: rgba(22, 21, 20, 0.94);
+  background: rgba(22, 22, 22, 0.94);
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
