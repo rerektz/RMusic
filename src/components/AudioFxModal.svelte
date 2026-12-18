@@ -369,7 +369,7 @@
       <!-- Slim Signal Path Bar -->
       <div class="px-3.5 py-2 rounded-2xl bg-panel border border-white/[0.06] flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="w-1.5 h-1.5 rounded-full shrink-0 {isDspActive ? 'bg-[#fa2d48]' : 'bg-[#F5F5F7]/70'}"></span>
+          <span class="w-1.5 h-1.5 rounded-full shrink-0 {isDspActive ? 'bg-[#f0c020]' : 'bg-[#F5F5F7]/70'}"></span>
           <span class="text-[11px] font-mono text-zinc-300 truncate">
             {currentTrack ? `${audioInfo.codecLabel.split(' ')[0]} · ${audioInfo.sampleRate}` : 'Pipeline idle'}
           </span>
@@ -596,7 +596,7 @@
                   aria-checked={autoHeadroom}
                   aria-label="Auto-Headroom Guard"
                   onclick={toggleAutoHeadroom}
-                  class="w-10 h-5 rounded-full transition-colors p-0.5 flex items-center cursor-pointer {autoHeadroom ? 'bg-[#30d158] justify-end' : 'bg-[#39393d] justify-start'}"
+                  class="w-10 h-5 rounded-full transition-colors p-0.5 flex items-center cursor-pointer {autoHeadroom ? 'bg-[#f0c020] justify-end' : 'bg-[#39393d] justify-start'}"
                 >
                   <div class="w-4 h-4 rounded-full bg-white shadow"></div>
                 </button>
@@ -664,7 +664,7 @@
                 type="button"
                 aria-label="Volume Normalization"
                 onclick={toggleNormalize}
-                class="w-11 h-6 rounded-full transition-colors p-0.5 flex items-center cursor-pointer {normalize ? 'bg-[#30d158] justify-end' : 'bg-[#39393d] justify-start'}"
+                class="w-11 h-6 rounded-full transition-colors p-0.5 flex items-center cursor-pointer {normalize ? 'bg-[#f0c020] justify-end' : 'bg-[#39393d] justify-start'}"
               >
                 <div class="w-5 h-5 rounded-full bg-white shadow-md"></div>
               </button>

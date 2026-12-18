@@ -824,7 +824,7 @@
             class="inline-flex items-center gap-1.5 text-[10.5px] font-mono text-white/55 mt-1 cursor-default"
             title="Kualitas audio saat ini"
           >
-            <span class="w-1.5 h-1.5 rounded-full {isDspActive ? 'bg-[#fa2d48]' : 'bg-[#F5F5F7]/70'}"></span>
+            <span class="w-1.5 h-1.5 rounded-full {isDspActive ? 'bg-[#f0c020]' : 'bg-[#F5F5F7]/70'}"></span>
             <span>{audioInfo.isFlac ? 'FLAC 24-bit' : audioInfo.pillSubtext} · {isDspActive ? 'DSP' : 'Direct'}</span>
           </div>
         </div>
@@ -834,7 +834,7 @@
             type="button"
             onclick={onToggleLike}
             class="h-10 w-10 rounded-full flex items-center justify-center active:scale-90 transition-transform {isLiked ? '' : 'text-white/55 hover:text-white'}"
-            style={isLiked ? 'color: var(--accent-primary, #fa2d48)' : ''}
+            style={isLiked ? 'color: var(--accent-red, #d02020)' : ''}
             aria-label={isLiked ? 'Remove from Favorites' : 'Favorite'}
             title={isLiked ? 'Remove from Favorites' : 'Favorite'}
           >
@@ -876,7 +876,7 @@
             type="button"
             onclick={onToggleLike}
             class="h-8 w-8 rounded-full flex items-center justify-center active:scale-90 transition-transform {isLiked ? '' : 'text-white/55'}"
-            style={isLiked ? 'color: var(--accent-primary, #fa2d48)' : ''}
+            style={isLiked ? 'color: var(--accent-red, #d02020)' : ''}
             title={isLiked ? 'Remove from Favorites' : 'Favorite'}
           >
             <Icon name="heart" size={18} filled={isLiked} isPop={isLiked} />
@@ -943,8 +943,8 @@
       <button
         type="button"
         onclick={onTogglePlay}
-        class="h-14 w-14 rounded-full flex items-center justify-center text-black shadow-lg active:scale-90 transition-transform cursor-pointer"
-        style="background-color: var(--accent-primary, #ffffff);"
+        class="h-14 w-14 rounded-full flex items-center justify-center text-black shadow-[4px_4px_0_rgba(208,32,32,0.9)] active:scale-90 transition-transform cursor-pointer"
+        style="background-color: var(--accent-primary, #f0c020);"
         aria-label={isPlaying ? 'Pause' : 'Play'}
         title={isPlaying ? 'Pause' : 'Play'}
       >

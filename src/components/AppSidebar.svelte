@@ -102,7 +102,7 @@
     <div data-tauri-drag-region class="h-14 px-4 flex items-center justify-between shrink-0">
       <div class="flex items-center gap-2.5 overflow-hidden pointer-events-none">
         <img src="/logo.png" alt="RMusic" class="w-7 h-7 rounded-lg object-cover ring-1 ring-white/[0.1] shrink-0" />
-        <span class="text-base font-bold text-white tracking-tight truncate">RMusic</span>
+        <span class="text-[15px] font-black uppercase tracking-[0.08em] text-white truncate">RMusic<span class="text-[#f0c020]">.</span></span>
       </div>
       <button
         type="button"
@@ -155,7 +155,7 @@
   <!-- UNIFIED YOUR LIBRARY SECTION (Liked Songs, Downloads & Playlists) -->
   {#if !isCollapsed}
     <div class="px-4 pt-1.5 pb-1.5 flex items-center justify-between">
-      <span class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Your Library</span>
+      <span class="bau-label">Your Library</span>
       <div class="flex items-center gap-1">
         {#if localPlaylists.length >= 4}
           <button
@@ -202,7 +202,7 @@
       title="Liked Songs • {favoriteTracks.length} songs"
       class="group w-full flex items-center {isCollapsed ? 'justify-center p-1.5' : 'gap-3 px-2 py-2'} rounded-xl transition-all {activeNav === 'library' && librarySubTab === 'songs' && !viewingLocalPlaylist ? 'bg-white/[0.09] text-white' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}"
     >
-      <div class="w-11 h-11 rounded-lg bg-[#fa2d48]/15 ring-1 ring-inset ring-[#fa2d48]/25 flex items-center justify-center text-[#fa2d48] shrink-0 transition-transform group-hover:scale-[1.03]">
+      <div class="w-11 h-11 bg-[#d02020] flex items-center justify-center text-white shrink-0 shadow-[3px_3px_0_#f0c020]">
         <Icon name="heart" size={18} filled={true} />
       </div>
       {#if !isCollapsed}

@@ -177,9 +177,9 @@
           {#if isCurrent}
             <!-- Animated Accent 3-Bar Equalizer (bounces when playing, settles when paused) -->
             <span class="inline-flex items-end gap-[1.5px] h-3 shrink-0" title={isPlaying ? 'Now Playing' : 'Paused'}>
-              <span class="w-[2px] h-full rounded-full origin-bottom transition-transform duration-300 {isPlaying ? 'animate-eq-1' : 'scale-y-[0.25]'}" style="background-color: var(--accent-primary, #fa2d48);"></span>
-              <span class="w-[2px] h-2/3 rounded-full origin-bottom transition-transform duration-300 {isPlaying ? 'animate-eq-2' : 'scale-y-[0.25]'}" style="background-color: var(--accent-primary, #fa2d48);"></span>
-              <span class="w-[2px] h-4/5 rounded-full origin-bottom transition-transform duration-300 {isPlaying ? 'animate-eq-3' : 'scale-y-[0.25]'}" style="background-color: var(--accent-primary, #fa2d48);"></span>
+              <span class="w-[2px] h-full rounded-full origin-bottom transition-transform duration-300 {isPlaying ? 'animate-eq-1' : 'scale-y-[0.25]'}" style="background-color: var(--accent-red, #d02020);"></span>
+              <span class="w-[2px] h-2/3 rounded-full origin-bottom transition-transform duration-300 {isPlaying ? 'animate-eq-2' : 'scale-y-[0.25]'}" style="background-color: var(--accent-red, #d02020);"></span>
+              <span class="w-[2px] h-4/5 rounded-full origin-bottom transition-transform duration-300 {isPlaying ? 'animate-eq-3' : 'scale-y-[0.25]'}" style="background-color: var(--accent-red, #d02020);"></span>
             </span>
           {:else}
             <!-- Regular Track Number (Transforms to Play icon on desktop hover) -->
@@ -244,7 +244,7 @@
             onToggleLike(e);
           }}
           class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-zinc-400 hover:text-white active:scale-90 active:bg-white/10 transition-all shrink-0 {isLiked ? '' : 'md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100'}"
-          style={isLiked ? 'color: var(--accent-primary, #fa2d48)' : ''}
+          style={isLiked ? 'color: var(--accent-red, #d02020)' : ''}
         >
           <Icon name="heart" filled={isLiked} size={14} class={isLiked ? 'animate-heart-pop' : ''} />
         </button>

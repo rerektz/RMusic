@@ -233,7 +233,7 @@
       <button
         type="button"
         onclick={onTogglePlay}
-        class="w-9 h-9 rounded-full bg-white text-black hover:scale-105 active:scale-95 flex items-center justify-center shadow-lg shrink-0 cursor-pointer transition-all duration-150"
+        class="w-9 h-9 rounded-full bg-[#f0c020] text-[#171200] hover:scale-105 active:scale-95 flex items-center justify-center shadow-[3px_3px_0_rgba(208,32,32,0.9)] shrink-0 cursor-pointer transition-all duration-150"
         title={isPlaying ? 'Pause' : 'Play'}
       >
         {#if isBuffering}
