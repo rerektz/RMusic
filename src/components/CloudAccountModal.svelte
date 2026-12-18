@@ -130,7 +130,7 @@
 {#snippet modalBody()}
   {#if isLoading}
     <div class="flex flex-col items-center justify-center py-12 gap-3">
-      <div class="w-7 h-7 border-2 border-[#FA2D48] border-t-transparent rounded-full animate-spin"></div>
+      <div class="w-7 h-7 border-2 border-[#2dd4bf] border-t-transparent rounded-full animate-spin"></div>
       <p class="text-xs text-muted-fg">Memeriksa sesi RMusic Cloud...</p>
     </div>
   {:else if account.loggedIn}
@@ -260,10 +260,10 @@
         <button
           type="submit"
           disabled={isSubmitting}
-          class="w-full h-12 px-5 rounded-full text-sm font-bold bg-[#FA2D48] hover:bg-[#ff3b56] disabled:opacity-60 text-white transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] shadow-lg shadow-[#FA2D48]/25 mt-2"
+          class="w-full h-12 px-5 rounded-full text-sm font-bold bg-[#2dd4bf] hover:bg-[#5eead4] disabled:opacity-60 text-[#04211d] transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] shadow-lg mt-2"
         >
           {#if isSubmitting}
-            <span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+            <span class="w-4 h-4 border-2 border-[#04211d] border-t-transparent rounded-full animate-spin"></span>
             Memproses...
           {:else}
             {authMode === 'login' ? 'Masuk' : 'Buat Akun'}

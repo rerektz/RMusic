@@ -102,7 +102,7 @@
     <div data-tauri-drag-region class="h-14 px-4 flex items-center justify-between shrink-0">
       <div class="flex items-center gap-2.5 overflow-hidden pointer-events-none">
         <img src="/logo.png" alt="RMusic" class="w-7 h-7 rounded-lg object-cover ring-1 ring-white/[0.1] shrink-0" />
-        <span class="text-base font-bold tracking-tight text-white truncate">RMusic</span>
+        <span class="text-base font-bold tracking-tight text-white truncate">RMusic<span class="text-[#2dd4bf]">.</span></span>
       </div>
       <button
         type="button"
@@ -289,7 +289,7 @@
             {/if}
           </div>
           {#if !isCollapsed && isActive}
-            <span class="w-1.5 h-1.5 rounded-full shrink-0 mr-1" style="background-color: var(--accent-primary, #fa233b);"></span>
+            <span class="w-1.5 h-1.5 rounded-full shrink-0 mr-1" style="background-color: var(--accent-primary, #2dd4bf);"></span>
           {/if}
         </button>
       {/each}

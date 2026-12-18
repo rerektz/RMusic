@@ -185,7 +185,7 @@
         type="button"
         onclick={onToggleLike}
         class="w-7 h-7 rounded-full hover:bg-white/10 active:scale-90 flex items-center justify-center transition-all shrink-0 {isLiked ? '' : 'text-zinc-400 hover:text-white'}"
-        style={isLiked ? 'color: var(--accent-primary, #fa233b)' : ''}
+        style={isLiked ? 'color: var(--accent-primary, #2dd4bf)' : ''}
         title="Favorite"
       >
         <Icon name="heart" size={15} filled={isLiked} class="text-current" />

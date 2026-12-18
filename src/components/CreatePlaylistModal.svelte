@@ -68,7 +68,7 @@
 
       {#if isYtLoggedIn}
         <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-panel border border-white/[0.08] text-xs text-zinc-300">
-          <Icon name="user" size={14} class="text-[#FA2D48] shrink-0" />
+          <Icon name="user" size={14} class="text-[#2dd4bf] shrink-0" />
           <span>Otomatis tersinkron ke RMusic Cloud</span>
         </div>
       {/if}

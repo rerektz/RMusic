@@ -1,8 +1,8 @@
 // Dynamic Chameleon Theme Engine: Extracts vibrant dominant colors from album cover art
 // using a 32x32 offscreen <canvas> and injects them into :root as --accent-primary & --ambient-glow.
 
-const DEFAULT_ACCENT = '#fa233b'; // Apple Music crimson default
-const DEFAULT_GLOW = 'rgba(250, 35, 59, 0.35)';
+const DEFAULT_ACCENT = '#2dd4bf'; // RMusic Jade Signal default (bukan Apple crimson)
+const DEFAULT_GLOW = 'rgba(45, 212, 191, 0.35)';
 
 const colorCache = new Map<string, { accent: string; glow: string }>();
 
@@ -56,7 +56,7 @@ function hashStringToColor(str: string): { accent: string; glow: string } {
   for (let i = 0; i < str.length; i++) {
     hash = str.charCodeAt(i) + ((hash << 5) - hash);
   }
-  const palettes = ['#fa233b', '#e11d48', '#8b5cf6', '#3b82f6', '#ec4899', '#f97316', '#06b6d4'];
+  const palettes = ['#2dd4bf', '#38bdf8', '#a78bfa', '#f472b6', '#fbbf24', '#34d399', '#f97316'];
   const hex = palettes[Math.abs(hash) % palettes.length];
   return { accent: hex, glow: `${hex}66` };
 }
@@ -135,7 +135,7 @@ export async function extractColorsFromCover(imageUrl?: string | null): Promise<
           ctx.drawImage(img, 0, 0, 32, 32);
           const data = ctx.getImageData(0, 0, 32, 32).data;
 
-          let bestR = 250, bestG = 35, bestB = 59;
+          let bestR = 45, bestG = 212, bestB = 191;
           let maxScore = -1;
 
           for (let i = 0; i < data.length; i += 16) {

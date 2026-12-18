@@ -1048,7 +1048,7 @@
             >
               <Icon name="devices" size={19} />
               {#if remoteTargetDeviceId}
-                <span class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-primary, #fa233b);" aria-hidden="true"></span>
+                <span class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-primary, #2dd4bf);" aria-hidden="true"></span>
               {/if}
             </button>
           {/if}
@@ -1062,7 +1062,7 @@
           >
             <Icon name="sliders" size={19} />
             {#if isDspActive}
-              <span class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-primary, #fa233b);" aria-hidden="true"></span>
+              <span class="absolute top-2 right-2 w-1.5 h-1.5 rounded-full" style="background-color: var(--accent-primary, #2dd4bf);" aria-hidden="true"></span>
             {/if}
           </button>
 

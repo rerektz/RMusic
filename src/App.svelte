@@ -1541,7 +1541,7 @@
         amber: '#F59E0B',
         emerald: '#10B981'
       };
-      const hex = presets[newSt.accent_preset.toLowerCase()] || '#fa233b';
+      const hex = presets[newSt.accent_preset.toLowerCase()] || '#2dd4bf';
       setCustomAccent(hex);
     }
   }

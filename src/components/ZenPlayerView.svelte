@@ -744,7 +744,7 @@
             type="button"
             onclick={onToggleLike}
             class="h-9 w-9 rounded-full flex items-center justify-center transition-all {isLiked ? '' : 'text-white/50 hover:text-white'}"
-            style={isLiked ? 'color: var(--accent-primary, #fa233b)' : ''}
+            style={isLiked ? 'color: var(--accent-primary, #2dd4bf)' : ''}
             title="Like (2-way YouTube Sync)"
           >
             <Icon name="heart" size={18} filled={isLiked} />

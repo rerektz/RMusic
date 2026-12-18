@@ -90,7 +90,7 @@
     <!-- Header -->
     <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.08] shrink-0 bg-white/[0.02]">
       <div class="flex items-center gap-2.5">
-        <div class="h-8 w-8 rounded-xl bg-[#FA2D48]/15 border border-[#FA2D48]/25 text-[#FA2D48] flex items-center justify-center">
+        <div class="h-8 w-8 rounded-xl bg-[#2dd4bf]/15 border border-[#2dd4bf]/25 text-[#2dd4bf] flex items-center justify-center">
           <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
           </svg>
@@ -174,7 +174,7 @@
               <button
                 type="button"
                 onclick={() => { onClose(); onOpenCloudLogin?.(); }}
-                class="w-full py-2 rounded-full bg-[#FA2D48] hover:bg-[#ff3b56] text-white text-xs font-bold transition cursor-pointer"
+                class="w-full py-2 rounded-full bg-[#2dd4bf] hover:bg-[#5eead4] text-[#04211d] text-xs font-bold transition cursor-pointer"
               >
                 Masuk RMusic Cloud
               </button>

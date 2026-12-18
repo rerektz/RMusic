@@ -104,7 +104,7 @@
         <button
           type="button"
           onclick={() => finish(true)}
-          class="w-full py-3 px-4 rounded-full bg-[#FA2D48] hover:bg-[#ff3b56] active:scale-[0.98] text-white font-bold text-sm transition-all cursor-pointer shadow-lg shadow-[#FA2D48]/20"
+          class="w-full py-3 px-4 rounded-full bg-[#2dd4bf] hover:bg-[#5eead4] active:scale-[0.98] text-[#04211d] font-bold text-sm transition-all cursor-pointer shadow-lg"
         >
           Masuk atau Daftar Akun
         </button>

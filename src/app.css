@@ -14,13 +14,16 @@
 
   /* Monokrom Instrumen: grayscale murni ala panel alat (Braun/Teenage Engineering).
      Warna hanya dari artwork; aksen UI = putih itu sendiri, status dibedakan
-     lewat isi/_motion, bukan hue. Radius kecil-presisi, hairline, tanpa shadow keras. */
-  --radius-sm: 3px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-3xl: 20px;
+     lewat isi/_motion, bukan hue. Radius kecil-presisi, hairline, tanpa shadow keras.
+     Identitas RMusic: default accent Jade Signal #2dd4bf — saat lagu diputar,
+     colorExtractor menimpanya dengan warna dominan artwork (aksen chameleon),
+     sedangkan permukaan tetap monokrom bersih ala Apple. */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --radius-3xl: 24px;
 
   /* Dark surface ramp — satu kosakata warna, ganti hex acak di komponen */
   --color-abyss: #0a0a0a;      /* app background */
@@ -45,12 +48,12 @@
 @layer base {
   :root {
     color-scheme: dark;
-    --accent-primary: #f5f5f5;
-    --accent-on: #0a0a0a;
+    --accent-primary: #2dd4bf;
+    --accent-on: #04211d;
     --bg-obsidian: #0a0a0a;
     --text-primary: #f5f5f5;
     --text-secondary: #a3a3a3;
-    --ambient-glow: rgba(255, 255, 255, 0.14);
+    --ambient-glow: rgba(45, 212, 191, 0.18);
     --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -121,7 +124,7 @@
   }
 
   .am-toggle:checked {
-    background: #f5f5f5;
+    background: #2dd4bf;
   }
 
   .am-toggle:checked::after {
@@ -130,7 +133,7 @@
   }
 
   .am-toggle:focus-visible {
-    outline: 2px solid #f5f5f5;
+    outline: 2px solid #2dd4bf;
   }
 
   .am-range {
@@ -148,7 +151,7 @@
     width: 14px;
     height: 14px;
     border-radius: 9999px;
-    background: #f5f5f5;
+    background: #2dd4bf;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
     cursor: pointer;
     transition: transform 120ms ease-out;
@@ -163,7 +166,7 @@
     height: 14px;
     border: none;
     border-radius: 9999px;
-    background: #f5f5f5;
+    background: #2dd4bf;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
     cursor: pointer;
   }
@@ -187,8 +190,8 @@ input {
 /* Selective GPU-safe frosted glass & blurred artwork for BitChord UI */
 .bc-glass {
   background: rgba(17, 17, 17, 0.72);
-  -webkit-backdrop-filter: blur(20px) saturate(120%);
-  backdrop-filter: blur(20px) saturate(120%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
 }
 
 .bc-glass-dock {
@@ -272,14 +275,14 @@ img[data-broken='true'] {
 /* Consistent keyboard focus ring across the dark UI (browser defaults are nearly
    invisible on #08080a). Only shows for keyboard navigation, never mouse clicks. */
 :focus-visible {
-  outline: 2px solid #f5f5f5;
+  outline: 2px solid #2dd4bf;
   outline-offset: 2px;
   border-radius: 4px;
 }
 
 ::selection {
-  background: #f5f5f5;
-  color: #0a0a0a;
+  background: #2dd4bf;
+  color: #04211d;
 }
 
 @keyframes eq-bar {
