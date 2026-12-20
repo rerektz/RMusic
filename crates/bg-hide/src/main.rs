@@ -54,16 +54,20 @@ fn main() {
         let _ = si.write_all(&stdin_buf);
     }
 
+    // Drain stderr on a dedicated thread so a chatty child cannot deadlock stdout pipes.
+    let stderr_handle = child.stderr.take().map(|mut s| {
+        std::thread::spawn(move || {
+            let mut buf = Vec::new();
+            let _ = s.read_to_end(&mut buf);
+            buf
+        })
+    });
     let stdout = child.stdout.take().map(|mut s| {
         let mut buf = Vec::new();
         let _ = s.read_to_end(&mut buf);
         buf
     });
-    let stderr = child.stderr.take().map(|mut s| {
-        let mut buf = Vec::new();
-        let _ = s.read_to_end(&mut buf);
-        buf
-    });
+    let stderr = stderr_handle.and_then(|h| h.join().ok());
     let status = child.wait();
 
     if let Some(Some(out)) = stdout.map(|o| if o.is_empty() { None } else { Some(o) }) {

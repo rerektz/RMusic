@@ -193,13 +193,9 @@ impl DownloadManager {
                 return Some(lrc);
             }
             if let Some(parent) = p.parent() {
-                let candidate1 = parent.join(format!("{video_id}.lrc"));
-                if candidate1.is_file() {
-                    return Some(candidate1);
-                }
-                let candidate2 = parent.join(format!("{safe_id}.lrc"));
-                if candidate2.is_file() {
-                    return Some(candidate2);
+                let candidate = parent.join(format!("{safe_id}.lrc"));
+                if candidate.is_file() {
+                    return Some(candidate);
                 }
             }
         }
@@ -207,37 +203,25 @@ impl DownloadManager {
         // 1. Check custom audio dir if set
         if let Ok(guard) = self.custom_audio_dir.try_read() {
             if let Some(ref custom) = *guard {
-                let candidate1 = custom.join(format!("{video_id}.lrc"));
-                if candidate1.is_file() {
-                    return Some(candidate1);
-                }
-                let candidate2 = custom.join(format!("{safe_id}.lrc"));
-                if candidate2.is_file() {
-                    return Some(candidate2);
+                let candidate = custom.join(format!("{safe_id}.lrc"));
+                if candidate.is_file() {
+                    return Some(candidate);
                 }
             }
         }
 
         // Fallback: check storage settings
         if let Some(custom) = self.storage.get_settings_sync().and_then(|s| s.custom_download_dir).map(PathBuf::from) {
-            let candidate1 = custom.join(format!("{video_id}.lrc"));
-            if candidate1.is_file() {
-                return Some(candidate1);
-            }
-            let candidate2 = custom.join(format!("{safe_id}.lrc"));
-            if candidate2.is_file() {
-                return Some(candidate2);
+            let candidate = custom.join(format!("{safe_id}.lrc"));
+            if candidate.is_file() {
+                return Some(candidate);
             }
         }
 
         // 2. Check default audio dir
-        let candidate1 = self.audio_dir.join(format!("{video_id}.lrc"));
-        if candidate1.is_file() {
-            return Some(candidate1);
-        }
-        let candidate2 = self.audio_dir.join(format!("{safe_id}.lrc"));
-        if candidate2.is_file() {
-            return Some(candidate2);
+        let candidate = self.audio_dir.join(format!("{safe_id}.lrc"));
+        if candidate.is_file() {
+            return Some(candidate);
         }
 
         None

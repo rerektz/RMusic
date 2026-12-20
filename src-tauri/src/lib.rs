@@ -226,14 +226,15 @@ async fn open_download_dir(state: State<'_, AppState>) -> Result<(), String> {
 
 #[tauri::command]
 async fn list_downloaded_tracks(state: State<'_, AppState>) -> Result<Vec<DownloadedTrackInfo>, String> {
+    let covers_dir = state.player.downloader().covers_dir().clone();
+    let offline = state.player.storage().get_offline_tracks().await;
+    tokio::task::spawn_blocking(move || {
     let mut tracks = Vec::new();
     let stale_part_limit = std::time::SystemTime::now()
         .checked_sub(std::time::Duration::from_secs(24 * 60 * 60));
     let mut seen_ids = std::collections::HashSet::new();
 
     // 1. Retrieve all downloaded tracks recorded in storage
-    let covers_dir = state.player.downloader().covers_dir().clone();
-    let offline = state.player.storage().get_offline_tracks().await;
     for ot in offline {
         if !ot.video_id.is_empty() {
             seen_ids.insert(ot.video_id.clone());
@@ -352,17 +353,24 @@ async fn list_downloaded_tracks(state: State<'_, AppState>) -> Result<Vec<Downlo
             }
         }
     }
-    Ok(tracks)
+    tracks
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
 async fn clear_cache() -> Result<(), String> {
-    let temp_cache = std::env::temp_dir().join("rmusic_stream_cache");
-    let _ = std::fs::remove_dir_all(&temp_cache);
-    let _ = std::fs::create_dir_all(&temp_cache);
-    let app_cache = core_player::resolve_app_data_dir().join("stream_cache");
-    let _ = std::fs::remove_dir_all(&app_cache);
-    let _ = std::fs::create_dir_all(&app_cache);
+    tokio::task::spawn_blocking(|| {
+        let temp_cache = std::env::temp_dir().join("rmusic_stream_cache");
+        let _ = std::fs::remove_dir_all(&temp_cache);
+        let _ = std::fs::create_dir_all(&temp_cache);
+        let app_cache = core_player::resolve_app_data_dir().join("stream_cache");
+        let _ = std::fs::remove_dir_all(&app_cache);
+        let _ = std::fs::create_dir_all(&app_cache);
+    })
+    .await
+    .map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -620,11 +628,13 @@ async fn detect_storage_volumes() -> Result<Vec<StorageLocation>, String> {
 
 #[tauri::command]
 async fn test_download_dir(path: String) -> Result<String, String> {
-    let trimmed = path.trim();
+    let trimmed = path.trim().to_string();
     if trimmed.is_empty() {
         return Ok(String::new());
     }
-    let resolved = resolve_writable_storage_path(trimmed)?;
+    let resolved = tokio::task::spawn_blocking(move || resolve_writable_storage_path(&trimmed))
+        .await
+        .map_err(|e| e.to_string())??;
     Ok(resolved.to_string_lossy().to_string())
 }
 
@@ -649,11 +659,13 @@ async fn pick_folder() -> Result<Option<String>, String> {
 
 #[tauri::command]
 async fn set_download_dir(path: String, state: State<'_, AppState>) -> Result<String, String> {
-    let trimmed = path.trim();
+    let trimmed = path.trim().to_string();
     let target = if trimmed.is_empty() {
         None
     } else {
-        let p = resolve_writable_storage_path(trimmed)?;
+        let p = tokio::task::spawn_blocking(move || resolve_writable_storage_path(&trimmed))
+            .await
+            .map_err(|e| e.to_string())??;
         Some(p)
     };
 
@@ -1342,24 +1354,23 @@ async fn get_local_lyrics(
         }
 
         let legacy_dir = resolve_download_dir();
-        for name in [format!("{vid}.lrc"), format!("{}.lrc", core_player::downloader::sanitize_video_id(vid))] {
-            let lrc_candidate = legacy_dir.join(name);
-            if lrc_candidate.is_file() {
-                if let Ok(content) = tokio::fs::read_to_string(&lrc_candidate).await {
-                    let lines = core_player::parse_lrc_timestamps(&content);
-                    let (synced, lines) = if !lines.is_empty() {
-                        (true, lines)
-                    } else {
-                        (false, core_player::parse_or_interpolate_lyrics(&content, dur))
-                    };
-                    if !lines.is_empty() {
-                        return Ok(TrackLyrics {
-                            video_id: vid.clone(),
-                            synced,
-                            lines,
-                            source_footer: "Offline LRC (Local)".to_string(),
-                        });
-                    }
+        let safe_id = core_player::downloader::sanitize_video_id(vid);
+        let lrc_candidate = legacy_dir.join(format!("{safe_id}.lrc"));
+        if lrc_candidate.is_file() {
+            if let Ok(content) = tokio::fs::read_to_string(&lrc_candidate).await {
+                let lines = core_player::parse_lrc_timestamps(&content);
+                let (synced, lines) = if !lines.is_empty() {
+                    (true, lines)
+                } else {
+                    (false, core_player::parse_or_interpolate_lyrics(&content, dur))
+                };
+                if !lines.is_empty() {
+                    return Ok(TrackLyrics {
+                        video_id: vid.clone(),
+                        synced,
+                        lines,
+                        source_footer: "Offline LRC (Local)".to_string(),
+                    });
                 }
             }
         }
@@ -1571,26 +1582,31 @@ async fn romanize_lyrics(lines: Vec<String>) -> Result<Vec<String>, String> {
 
 #[tauri::command]
 async fn open_external_url(url: String) -> Result<(), String> {
-    if !url.starts_with("https://") && !url.starts_with("http://") {
+    if url.chars().any(|c| c.is_control()) {
+        return Err("Disallowed control characters in URL".into());
+    }
+    let parsed = tauri::Url::parse(&url).map_err(|_| "Invalid URL".to_string())?;
+    if !matches!(parsed.scheme(), "https" | "http") {
         return Err("Invalid URL scheme".into());
     }
-    // Prevent shell metacharacter command injection
-    if url.contains('&') || url.contains('|') || url.contains('^') || url.contains('"') || url.contains('\'') {
+    // Prevent shell metacharacter command injection on Windows rundll32
+    let safe_url = parsed.as_str().to_string();
+    if safe_url.contains('&') || safe_url.contains('|') || safe_url.contains('^') || safe_url.contains('"') || safe_url.contains('\'') {
         return Err("Disallowed characters in URL".into());
     }
     #[cfg(target_os = "windows")]
     {
         let _ = std::process::Command::new("rundll32")
-            .args(["url.dll,FileProtocolHandler", &url])
+            .args(["url.dll,FileProtocolHandler", &safe_url])
             .spawn();
     }
     #[cfg(target_os = "linux")]
     {
-        let _ = std::process::Command::new("xdg-open").arg(&url).spawn();
+        let _ = std::process::Command::new("xdg-open").arg(&safe_url).spawn();
     }
     #[cfg(target_os = "macos")]
     {
-        let _ = std::process::Command::new("open").arg(&url).spawn();
+        let _ = std::process::Command::new("open").arg(&safe_url).spawn();
     }
     Ok(())
 }
@@ -1688,19 +1704,38 @@ async fn open_yt_login_window(app: tauri::AppHandle) -> Result<(), String> {
 #[tauri::command]
 // Frontend error sink: appends JS errors to logs/js_errors.log (crash log companion).
 async fn append_crash_log(message: String) -> Result<(), String> {
-    let dir = core_player::resolve_app_data_dir().join("logs");
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    let ts = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
-    use std::io::Write;
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(dir.join("js_errors.log"))
-        .map_err(|e| e.to_string())?;
-    writeln!(f, "[{ts}] {message}").map_err(|e| e.to_string())
+    const MAX_MSG_BYTES: usize = 4096;
+    const MAX_LOG_BYTES: u64 = 1024 * 1024;
+    let clipped = if message.len() > MAX_MSG_BYTES {
+        let mut end = MAX_MSG_BYTES;
+        while !message.is_char_boundary(end) {
+            end -= 1;
+        }
+        message[..end].to_string()
+    } else {
+        message
+    };
+    tokio::task::spawn_blocking(move || {
+        let dir = core_player::resolve_app_data_dir().join("logs");
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let log_path = dir.join("js_errors.log");
+        if std::fs::metadata(&log_path).is_ok_and(|m| m.len() > MAX_LOG_BYTES) {
+            let _ = std::fs::rename(&log_path, dir.join("js_errors.log.old"));
+        }
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        use std::io::Write;
+        let mut f = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(log_path)
+            .map_err(|e| e.to_string())?;
+        writeln!(f, "[{ts}] {clipped}").map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]

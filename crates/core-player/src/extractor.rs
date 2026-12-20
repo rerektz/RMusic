@@ -1,5 +1,5 @@
 use std::collections::{HashMap, HashSet};
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, anyhow};
@@ -1388,24 +1388,27 @@ impl YtMusicExtractor {
     }
 
     pub fn clean_video_track_title(raw_title: &str, channel_name: &str) -> (String, String) {
+    static NOISE_REGEXES: LazyLock<Vec<regex::Regex>> = LazyLock::new(|| {
+        [
+            r"(?i)\s*[\(\[]\s*(official\s*)?(music\s*)?video\s*[\)\]]",
+            r"(?i)\s*[\(\[]\s*official\s*audio\s*[\)\]]",
+            r"(?i)\s*[\(\[]\s*(official\s*)?lyric(s)?\s*(video)?\s*[\)\]]",
+            r"(?i)\s*[\(\[]\s*video\s*klip\s*[\)\]]",
+            r"(?i)\s*[\(\[]\s*clip\s*officiel\s*[\)\]]",
+            r"(?i)\s*[\(\[]\s*visualizer\s*[\)\]]",
+            r"(?i)\s*[\(\[]\s*audio\s*[\)\]]",
+            r"(?i)\s*[\(\[]\s*mv\s*[\)\]]",
+            r"(?i)\s*[\(\[]\s*hd\s*[\)\]]",
+            r"(?i)\s*[\(\[]\s*4k\s*[\)\]]",
+            r"(?i)\s*[\(\[]\s*hq\s*[\)\]]",
+        ]
+        .iter()
+        .filter_map(|p| regex::Regex::new(p).ok())
+        .collect()
+    });
     let mut title = raw_title.to_string();
-    let noise = [
-        r"(?i)\s*[\(\[]\s*(official\s*)?(music\s*)?video\s*[\)\]]",
-        r"(?i)\s*[\(\[]\s*official\s*audio\s*[\)\]]",
-        r"(?i)\s*[\(\[]\s*(official\s*)?lyric(s)?\s*(video)?\s*[\)\]]",
-        r"(?i)\s*[\(\[]\s*video\s*klip\s*[\)\]]",
-        r"(?i)\s*[\(\[]\s*clip\s*officiel\s*[\)\]]",
-        r"(?i)\s*[\(\[]\s*visualizer\s*[\)\]]",
-        r"(?i)\s*[\(\[]\s*audio\s*[\)\]]",
-        r"(?i)\s*[\(\[]\s*mv\s*[\)\]]",
-        r"(?i)\s*[\(\[]\s*hd\s*[\)\]]",
-        r"(?i)\s*[\(\[]\s*4k\s*[\)\]]",
-        r"(?i)\s*[\(\[]\s*hq\s*[\)\]]",
-    ];
-    for p in &noise {
-        if let Ok(re) = regex::Regex::new(p) {
-            title = re.replace_all(&title, "").to_string();
-        }
+    for re in NOISE_REGEXES.iter() {
+        title = re.replace_all(&title, "").to_string();
     }
     let title = title.trim().to_string();
 
@@ -2524,10 +2527,17 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
     async fn invalidate_visitor_data(&self) {
         *self.cached_visitor_data.write().await = None;
         let cache_file = resolve_app_data_dir().join("visitor_id.txt");
-        let _ = std::fs::remove_file(&cache_file);
+        let _ = tokio::task::spawn_blocking(move || {
+            let _ = std::fs::remove_file(&cache_file);
+        })
+        .await;
     }
 
     async fn get_visitor_data(&self) -> String {
+        static SW_VISITOR_RE: LazyLock<Option<regex::Regex>> =
+            LazyLock::new(|| regex::Regex::new(r#"Cg[A-Za-z0-9_%-]{40,}"#).ok());
+        static HTML_VISITOR_RE: LazyLock<Option<regex::Regex>> =
+            LazyLock::new(|| regex::Regex::new(r#""visitorData"\s*:\s*"([^"]+)""#).ok());
         {
             let guard = self.cached_visitor_data.read().await;
             if let Some(ref v) = *guard {
@@ -2538,31 +2548,39 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
         }
 
         // Check cached visitor data on disk first (valid for max 2 hours so stale tokens never block playback)
-        let app_dir = resolve_app_data_dir();
-        let cache_file = app_dir.join("visitor_id.txt");
-        let is_fresh = std::fs::metadata(&cache_file)
-            .and_then(|m| m.modified())
-            .ok()
-            .and_then(|t| t.elapsed().ok())
-            .map(|age| age.as_secs() < 7200)
-            .unwrap_or(false);
-        if is_fresh {
-            if let Ok(saved) = std::fs::read_to_string(&cache_file) {
-                let s = saved.trim().to_string();
-                if !s.is_empty() {
-                    *self.cached_visitor_data.write().await = Some(s.clone());
-                    return s;
-                }
+        let cache_file = resolve_app_data_dir().join("visitor_id.txt");
+        let read_path = cache_file.clone();
+        let disk_cached = tokio::task::spawn_blocking(move || {
+            let is_fresh = std::fs::metadata(&read_path)
+                .and_then(|m| m.modified())
+                .ok()
+                .and_then(|t| t.elapsed().ok())
+                .map(|age| age.as_secs() < 7200)
+                .unwrap_or(false);
+            if !is_fresh {
+                return None;
             }
+            std::fs::read_to_string(&read_path)
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+        })
+        .await
+        .ok()
+        .flatten();
+        if let Some(s) = disk_cached {
+            *self.cached_visitor_data.write().await = Some(s.clone());
+            return s;
         }
 
         // Fetch fresh visitorData from YouTube sw.js_data or desktop HTML
         if let Ok(resp) = self.http.get("https://www.youtube.com/sw.js_data").send().await {
             if let Ok(text) = resp.text().await {
-                let re = regex::Regex::new(r#"Cg[A-Za-z0-9_%-]{40,}"#).ok();
-                if let Some(mat) = re.and_then(|re| re.find(&text)) {
+                if let Some(mat) = SW_VISITOR_RE.as_ref().and_then(|re| re.find(&text)) {
                     let v = mat.as_str().to_string();
-                    write_atomic(&cache_file, &v);
+                    let v_disk = v.clone();
+                    let cf = cache_file.clone();
+                    let _ = tokio::task::spawn_blocking(move || write_atomic(&cf, &v_disk)).await;
                     *self.cached_visitor_data.write().await = Some(v.clone());
                     return v;
                 }
@@ -2571,10 +2589,11 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
 
         if let Ok(resp) = self.http.get("https://www.youtube.com/").send().await {
             if let Ok(text) = resp.text().await {
-                let re = regex::Regex::new(r#""visitorData"\s*:\s*"([^"]+)""#).ok();
-                if let Some(cap) = re.and_then(|re| re.captures(&text)) {
+                if let Some(cap) = HTML_VISITOR_RE.as_ref().and_then(|re| re.captures(&text)) {
                     let v = cap[1].to_string();
-                    write_atomic(&cache_file, &v);
+                    let v_disk = v.clone();
+                    let cf = cache_file;
+                    let _ = tokio::task::spawn_blocking(move || write_atomic(&cf, &v_disk)).await;
                     *self.cached_visitor_data.write().await = Some(v.clone());
                     return v;
                 }
@@ -3641,7 +3660,9 @@ pub fn parse_tagged_translation_lines(translated_text: &str, total: usize) -> Ve
     if total == 0 || translated_text.trim().is_empty() {
         return out;
     }
-    let re = regex::Regex::new(r"(?:^|\s)\[(\d+)\]\s*").expect("valid tag regex");
+    static TAG_RE: LazyLock<regex::Regex> =
+        LazyLock::new(|| regex::Regex::new(r"(?:^|\s)\[(\d+)\]\s*").expect("valid tag regex"));
+    let re = &*TAG_RE;
     let matches: Vec<(usize, usize, usize)> = re
         .captures_iter(translated_text)
         .filter_map(|cap| {

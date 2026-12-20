@@ -61,9 +61,12 @@ class RMusicAppWidgetProvider : AppWidgetProvider() {
                 MainActivity.instance?.dispatchToJs("previous")
             }
             MainActivity.ACTION_LIKE -> {
-                isLiked = !isLiked
-                MainActivity.instance?.dispatchToJs("like")
-                updateAllWidgets(context)
+                val act = MainActivity.instance
+                if (act != null) {
+                    isLiked = !isLiked
+                    act.dispatchToJs("like")
+                    updateAllWidgets(context)
+                }
             }
         }
     }
