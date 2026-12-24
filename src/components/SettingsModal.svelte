@@ -344,7 +344,7 @@
             <button
               type="button"
               onclick={() => (mobileSubPage = null)}
-              class="md:hidden h-9 w-9 rounded-full bg-[#18181a] ring-1 ring-white/[0.08] flex items-center justify-center text-white active:scale-95 transition-all shrink-0"
+              class="md:hidden h-9 w-9 rounded-full bg-[#18181a] ring-1 ring-white/[0.08] flex items-center justify-center text-white active:scale-95 transition-[background-color,color,transform,opacity,width,height] shrink-0"
               title="Back"
             >
               <Icon name="chevron-left" size={18} />
@@ -356,7 +356,7 @@
           <button
             type="button"
             onclick={onClose}
-            class="h-8 w-8 rounded-full bg-white/[0.08] hover:bg-white/[0.14] flex items-center justify-center text-zinc-300 hover:text-white transition-all active:scale-95 shrink-0"
+            class="h-8 w-8 rounded-full bg-white/[0.08] hover:bg-white/[0.14] flex items-center justify-center text-white/75 hover:text-white transition-[background-color,color,transform,opacity,width,height] active:scale-95 shrink-0"
             title="Close"
           >
             <Icon name="x" size={15} />
@@ -367,7 +367,7 @@
           <button
             type="button"
             onclick={onClose}
-            class="md:hidden h-9 w-9 rounded-full bg-[#18181a] ring-1 ring-white/[0.08] flex items-center justify-center text-white active:scale-95 transition-all shrink-0"
+            class="md:hidden h-9 w-9 rounded-full bg-[#18181a] ring-1 ring-white/[0.08] flex items-center justify-center text-white active:scale-95 transition-[background-color,color,transform,opacity,width,height] shrink-0"
             title="Back"
           >
             <Icon name="chevron-left" size={18} />
@@ -376,7 +376,7 @@
           <button
             type="button"
             onclick={onClose}
-            class="hidden md:flex h-8 w-8 rounded-full bg-white/[0.08] hover:bg-white/[0.14] items-center justify-center text-zinc-300 hover:text-white transition-all active:scale-95 shrink-0"
+            class="hidden md:flex h-8 w-8 rounded-full bg-white/[0.08] hover:bg-white/[0.14] items-center justify-center text-white/75 hover:text-white transition-[background-color,color,transform,opacity,width,height] active:scale-95 shrink-0"
             title="Close"
           >
             <Icon name="x" size={15} />
@@ -409,9 +409,9 @@
               mobileSubPage = item.id;
               if (item.id === 'downloads' || item.id === 'storage') loadStorageInfo();
             }}
-            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors {(mobileSubPage ?? null) === item.id ? 'bg-white/[0.12] text-white font-semibold' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors {(mobileSubPage ?? null) === item.id ? 'bg-white/[0.12] text-white font-semibold' : 'text-muted-fg hover:text-white hover:bg-white/[0.05]'}"
           >
-            <Icon name={item.icon} size={15} class={(mobileSubPage ?? null) === item.id ? 'text-white' : 'text-zinc-400'} />
+            <Icon name={item.icon} size={15} class={(mobileSubPage ?? null) === item.id ? 'text-white' : 'text-muted-fg'} />
             <span class="truncate">{item.label}</span>
           </button>
         {/each}
@@ -422,9 +422,9 @@
           <button
             type="button"
             onclick={() => onOpenYtSync?.()}
-            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.05] transition-colors"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-muted-fg hover:text-white hover:bg-white/[0.05] transition-colors"
           >
-            <Icon name="user" size={15} class="text-zinc-400" />
+            <Icon name="user" size={15} class="text-muted-fg" />
             <span class="truncate">Account</span>
           </button>
         {/if}
@@ -432,9 +432,9 @@
           <button
             type="button"
             onclick={() => onOpenListenTogether?.()}
-            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.05] transition-colors"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-muted-fg hover:text-white hover:bg-white/[0.05] transition-colors"
           >
-            <Icon name="users" size={15} class="text-zinc-400" />
+            <Icon name="users" size={15} class="text-muted-fg" />
             <span class="truncate">Listen Together</span>
           </button>
         {/if}
@@ -442,9 +442,9 @@
           <button
             type="button"
             onclick={() => onOpenAudioFx?.()}
-            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-400 hover:text-white hover:bg-white/[0.05] transition-colors"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-muted-fg hover:text-white hover:bg-white/[0.05] transition-colors"
           >
-            <Icon name="sliders" size={15} class="text-zinc-400" />
+            <Icon name="sliders" size={15} class="text-muted-fg" />
             <span class="truncate">Equalizer &amp; DSP</span>
           </button>
         {/if}
@@ -464,14 +464,14 @@
                 type="text"
                 bind:value={searchQuery}
                 placeholder="Search settings"
-                class="w-full h-11 pl-10 pr-9 rounded-2xl bg-[#18181a] border border-white/[0.06] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/25 transition-colors"
+                class="w-full h-11 pl-10 pr-9 rounded-2xl bg-[#18181a] border border-white/[0.06] text-sm text-white placeholder-muted-fg/80 focus:outline-none focus:border-white/25 transition-colors"
               />
-              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400"><Icon name="search" size={16} /></span>
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-fg"><Icon name="search" size={16} /></span>
               {#if searchQuery}
                 <button
                   type="button"
                   onclick={() => (searchQuery = '')}
-                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white p-1"
+                  class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-fg hover:text-white p-1"
                   aria-label="Clear search"
                 >
                   <Icon name="x" size={14} />
@@ -493,7 +493,7 @@
                       <h4 class="text-sm font-semibold text-white truncate">
                         {userDisplayName || 'Display Name'}
                       </h4>
-                      <p class="text-xs text-zinc-400 truncate mt-0.5">
+                      <p class="text-xs text-muted-fg truncate mt-0.5">
                         Shown in greeting, avatar &amp; Listen Together
                       </p>
                     </div>
@@ -522,19 +522,19 @@
                         if (e.key === 'Enter') saveDisplayName();
                         else if (e.key === 'Escape') { e.stopPropagation(); editingName = false; }
                       }}
-                      class="flex-1 px-3 py-1.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/35"
+                      class="flex-1 px-3 py-1.5 rounded-xl bg-black/50 border border-white/15 text-xs text-white placeholder-muted-fg/80 focus:outline-none focus:border-white/35"
                     />
                     <button
                       type="button"
                       onclick={saveDisplayName}
-                      class="px-3 py-1.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-zinc-200 transition-colors cursor-pointer shrink-0"
+                      class="px-3 py-1.5 rounded-xl bg-white text-black font-semibold text-xs hover:bg-white/85 transition-colors cursor-pointer shrink-0"
                     >
                       Save
                     </button>
                     <button
                       type="button"
                       onclick={() => (editingName = false)}
-                      class="px-2.5 py-1.5 rounded-xl bg-white/[0.07] text-zinc-300 hover:text-white text-xs font-medium transition-colors cursor-pointer shrink-0"
+                      class="px-2.5 py-1.5 rounded-xl bg-white/[0.07] text-white/75 hover:text-white text-xs font-medium transition-colors cursor-pointer shrink-0"
                     >
                       Cancel
                     </button>
@@ -559,12 +559,12 @@
                   </div>
                   <div class="min-w-0 flex-1">
                     <h4 class="text-sm font-semibold text-white truncate">Akun RMusic Cloud</h4>
-                    <p class="text-xs text-zinc-400 truncate mt-0.5">
+                    <p class="text-xs text-muted-fg truncate mt-0.5">
                       {isYtLoggedIn ? (ytAccountInfo?.name ? `@${ytAccountInfo.name} • Cloud Sync Aktif` : 'Cloud Sync Aktif') : 'Belum masuk • Sinkronkan PC & HP'}
                     </p>
                   </div>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
 
@@ -580,10 +580,10 @@
                   </div>
                   <div class="min-w-0 flex-1">
                     <h4 class="text-sm font-semibold text-white truncate">Listen together</h4>
-                    <p class="text-xs text-zinc-400 truncate mt-0.5">Share a code and play the same music in real-time</p>
+                    <p class="text-xs text-muted-fg truncate mt-0.5">Share a code and play the same music in real-time</p>
                   </div>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
             </div>
@@ -591,7 +591,7 @@
 
             <!-- AUDIO QUALITY HEADER -->
             {#if matches(KW.sources) || matches(KW.wifi) || matches(KW.mobile) || matches(KW.eq)}
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 px-1 pt-1">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-muted-fg/80 px-1 pt-1">
               AUDIO QUALITY
             </div>
 
@@ -605,9 +605,9 @@
               >
                 <div class="min-w-0 flex-1">
                   <h4 class="text-sm font-semibold text-white truncate">Sources</h4>
-                  <p class="text-xs text-zinc-400 truncate mt-0.5">Where audio comes from (YouTube Music Master)</p>
+                  <p class="text-xs text-muted-fg truncate mt-0.5">Where audio comes from (YouTube Music Master)</p>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
 
@@ -621,14 +621,14 @@
                   <div class="flex items-center gap-2">
                     <h4 class="text-sm font-semibold text-white">On Wi-Fi</h4>
                     {#if !isCellularNetwork()}
-                      <span class="text-[10px] font-semibold tracking-wider px-2 py-0.5 rounded-full bg-white/[0.12] text-zinc-200">IN USE</span>
+                      <span class="text-[10px] font-semibold tracking-wider px-2 py-0.5 rounded-full bg-white/[0.12] text-white/85">IN USE</span>
                     {/if}
                   </div>
-                  <p class="text-xs text-zinc-400 mt-0.5">
+                  <p class="text-xs text-muted-fg mt-0.5">
                     {currentSettings.streaming_quality === 'high' ? 'High Quality (256 kbps AAC/Opus)' : currentSettings.streaming_quality === 'medium' ? 'Standard (128 kbps)' : 'Data Saver (64 kbps)'}
                   </p>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
 
@@ -642,14 +642,14 @@
                   <div class="flex items-center gap-2">
                     <h4 class="text-sm font-semibold text-white">On mobile data</h4>
                     {#if isCellularNetwork()}
-                      <span class="text-[10px] font-semibold tracking-wider px-2 py-0.5 rounded-full bg-white/[0.12] text-zinc-200">IN USE</span>
+                      <span class="text-[10px] font-semibold tracking-wider px-2 py-0.5 rounded-full bg-white/[0.12] text-white/85">IN USE</span>
                     {/if}
                   </div>
-                  <p class="text-xs text-zinc-400 mt-0.5">
+                  <p class="text-xs text-muted-fg mt-0.5">
                     {(currentSettings.mobile_streaming_quality || 'medium') === 'high' ? 'High Quality (256 kbps AAC/Opus)' : (currentSettings.mobile_streaming_quality || 'medium') === 'medium' ? 'Standard (128 kbps)' : 'Data Saver (64 kbps)'}
                   </p>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
 
@@ -664,9 +664,9 @@
                     <h4 class="text-sm font-semibold text-white">Equalizer &amp; DSP</h4>
                     <span class="w-1.5 h-1.5 rounded-full bg-white/75"></span>
                   </div>
-                  <p class="text-xs text-zinc-400 mt-0.5">10-Band Graphic EQ, Preamp &amp; Presets (Preset: {eqPreset})</p>
+                  <p class="text-xs text-muted-fg mt-0.5">10-Band Graphic EQ, Preamp &amp; Presets (Preset: {eqPreset})</p>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
 
@@ -681,9 +681,9 @@
                     <h4 class="text-sm font-semibold text-white">Speaker &amp; Output</h4>
                     <Icon name="devices" size={14} class="text-white/70" />
                   </div>
-                  <p class="text-xs text-zinc-400 mt-0.5">Pilih output speaker &amp; kontrol antar perangkat</p>
+                  <p class="text-xs text-muted-fg mt-0.5">Pilih output speaker &amp; kontrol antar perangkat</p>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
             </div>
@@ -691,7 +691,7 @@
 
             <!-- PREFERENCES & SYSTEM HEADER -->
             {#if matches(KW.downloads) || matches(KW.playback) || matches(KW.content) || matches(KW.appearance) || matches(KW.performance) || matches(KW.storage) || matches(KW.backup) || matches(KW.about)}
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 px-1 pt-1">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-muted-fg/80 px-1 pt-1">
               PREFERENCES &amp; SYSTEM
             </div>
 
@@ -709,10 +709,10 @@
                   </div>
                   <div class="min-w-0 flex-1">
                     <h4 class="text-sm font-semibold text-white">Downloads</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Download quality &amp; storage location</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Download quality &amp; storage location</p>
                   </div>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
 
@@ -728,10 +728,10 @@
                   </div>
                   <div class="min-w-0 flex-1">
                     <h4 class="text-sm font-semibold text-white">Playback</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Crossfade ({currentSettings.crossfade_seconds || 0}s), gapless, normalization</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Crossfade ({currentSettings.crossfade_seconds || 0}s), gapless, normalization</p>
                   </div>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
 
@@ -747,10 +747,10 @@
                   </div>
                   <div class="min-w-0 flex-1">
                     <h4 class="text-sm font-semibold text-white">Content Preferences</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Region ({currentSettings.music_region || 'ID'}), charts &amp; recommendations</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Region ({currentSettings.music_region || 'ID'}), charts &amp; recommendations</p>
                   </div>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
 
@@ -766,10 +766,10 @@
                   </div>
                   <div class="min-w-0 flex-1">
                     <h4 class="text-sm font-semibold text-white">Appearance</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">OLED black theme, background glow, UI scale</p>
+                    <p class="text-xs text-muted-fg mt-0.5">OLED black theme, background glow, UI scale</p>
                   </div>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
 
@@ -785,10 +785,10 @@
                   </div>
                   <div class="min-w-0 flex-1">
                     <h4 class="text-sm font-semibold text-white">Performance</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">LRU cache ({currentSettings.max_cache_mb || 1024} MB), high performance mode</p>
+                    <p class="text-xs text-muted-fg mt-0.5">LRU cache ({currentSettings.max_cache_mb || 1024} MB), high performance mode</p>
                   </div>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
 
@@ -804,10 +804,10 @@
                   </div>
                   <div class="min-w-0 flex-1">
                     <h4 class="text-sm font-semibold text-white">Storage</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Stream cache &amp; offline storage management</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Stream cache &amp; offline storage management</p>
                   </div>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
 
@@ -823,10 +823,10 @@
                   </div>
                   <div class="min-w-0 flex-1">
                     <h4 class="text-sm font-semibold text-white">Your data</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Backup &amp; restore playlists (JSON)</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Backup &amp; restore playlists (JSON)</p>
                   </div>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
 
@@ -842,17 +842,17 @@
                   </div>
                   <div class="min-w-0 flex-1">
                     <h4 class="text-sm font-semibold text-white">Miscellaneous</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">RMusic v0.6.0, licenses, open source</p>
+                    <p class="text-xs text-muted-fg mt-0.5">RMusic v0.6.0, licenses, open source</p>
                   </div>
                 </div>
-                <Icon name="chevron-right" size={15} class="text-zinc-500 shrink-0 ml-2" />
+                <Icon name="chevron-right" size={15} class="text-muted-fg/80 shrink-0 ml-2" />
               </button>
               {/if}
             </div>
             {/if}
 
             {#if searchQuery.trim() && !Object.values(KW).some((k) => matches(k))}
-              <div class="rounded-2xl bg-panel sm:bg-white/[0.045] p-6 text-center text-xs text-zinc-400">
+              <div class="rounded-2xl bg-panel sm:bg-white/[0.045] p-6 text-center text-xs text-muted-fg">
                 No settings match "{searchQuery.trim()}"
               </div>
             {/if}
@@ -863,13 +863,13 @@
                 <div class="flex items-start justify-between gap-3">
                   <div>
                     <h4 class="text-sm font-semibold text-white">Offline Storage Location</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Save downloaded music to Internal Storage, SD Card, or a custom folder</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Save downloaded music to Internal Storage, SD Card, or a custom folder</p>
                   </div>
                   <button
                     type="button"
                     onclick={() => loadStorageInfo()}
                     disabled={isScanningStorage}
-                    class="px-2.5 py-1 rounded-full bg-white/[0.07] hover:bg-white/[0.12] text-zinc-200 text-[11px] font-medium transition-all active:scale-95 shrink-0 flex items-center gap-1.5 disabled:opacity-50"
+                    class="px-2.5 py-1 rounded-full bg-white/[0.07] hover:bg-white/[0.12] text-white/85 text-[11px] font-medium transition-[background-color,color,transform,opacity,width,height] active:scale-95 shrink-0 flex items-center gap-1.5 disabled:opacity-50"
                   >
                     <Icon name="refresh" size={12} class={isScanningStorage ? 'animate-spin' : ''} />
                     <span>{isScanningStorage ? 'Scanning...' : 'Rescan'}</span>
@@ -879,13 +879,13 @@
                 <!-- Detected Storage Volumes (Internal + SD Card 1-Tap Cards) -->
                 {#if detectedLocations.length > 0}
                   <div class="space-y-2">
-                    <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">Storage Volumes</div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-muted-fg/80">Storage Volumes</div>
                     {#each detectedLocations as loc}
                       {@const selected = isLocationSelected(loc)}
                       <button
                         type="button"
                         onclick={() => setCustomDownloadDir(loc.path)}
-                        class="w-full flex items-center justify-between p-3 rounded-xl text-left transition-all {selected ? 'bg-white/[0.1] ring-1 ring-inset ring-white/30 text-white' : 'bg-white/[0.04] text-white/80 hover:bg-white/[0.07]'}"
+                        class="w-full flex items-center justify-between p-3 rounded-xl text-left transition-[background-color,color,transform,opacity,width,height] {selected ? 'bg-white/[0.1] ring-1 ring-inset ring-white/30 text-white' : 'bg-white/[0.04] text-white/80 hover:bg-white/[0.07]'}"
                       >
                         <div class="flex items-center gap-3 min-w-0">
                           <div class="w-9 h-9 rounded-lg bg-white/[0.07] text-white flex items-center justify-center shrink-0">
@@ -898,7 +898,7 @@
                                 <span class="text-[10px] bg-white/[0.14] text-white px-2 py-0.5 rounded-full font-semibold">Active</span>
                               {/if}
                             </div>
-                            <p class="text-[11px] text-zinc-400 truncate mt-0.5">{loc.path}</p>
+                            <p class="text-[11px] text-muted-fg truncate mt-0.5">{loc.path}</p>
                           </div>
                         </div>
                         <div class="h-4 w-4 rounded-full border flex items-center justify-center shrink-0 ml-2 {selected ? 'border-white bg-white text-black' : 'border-white/30'}">
@@ -913,9 +913,9 @@
 
                 <!-- Active Folder Summary -->
                 <div class="p-3 rounded-xl bg-white/[0.035] space-y-1">
-                  <div class="text-[11px] font-semibold text-zinc-400 flex items-center justify-between">
+                  <div class="text-[11px] font-semibold text-muted-fg flex items-center justify-between">
                     <span>Active Folder</span>
-                    <span class="text-zinc-200 font-mono text-[10px] bg-white/[0.1] px-2 py-0.5 rounded-full">Writable</span>
+                    <span class="text-white/85 font-mono text-[10px] bg-white/[0.1] px-2 py-0.5 rounded-full">Writable</span>
                   </div>
                   <div class="text-xs font-mono text-white break-all select-all">
                     {downloadStats.download_dir || currentSettings.custom_download_dir || 'Default App Storage'}
@@ -927,7 +927,7 @@
                   <button
                     type="button"
                     onclick={handlePickFolder}
-                    class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl bg-white/[0.09] hover:bg-white/[0.14] text-white font-semibold text-xs flex items-center justify-center gap-2 transition-all active:scale-95"
+                    class="flex-1 min-w-[140px] py-2.5 px-3 rounded-xl bg-white/[0.09] hover:bg-white/[0.14] text-white font-semibold text-xs flex items-center justify-center gap-2 transition-[background-color,color,transform,opacity,width,height] active:scale-95"
                   >
                     <Icon name="folder" size={14} />
                     <span>Choose Folder...</span>
@@ -935,14 +935,14 @@
                   <button
                     type="button"
                     onclick={() => setCustomDownloadDir('')}
-                    class="py-2.5 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 font-semibold text-xs transition-all active:scale-95"
+                    class="py-2.5 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-white/75 font-semibold text-xs transition-[background-color,color,transform,opacity,width,height] active:scale-95"
                   >
                     Reset Default
                   </button>
                   <button
                     type="button"
                     onclick={() => handleOpenDownloadFolder()}
-                    class="py-2.5 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-zinc-300 font-semibold text-xs flex items-center gap-1.5 transition-all active:scale-95"
+                    class="py-2.5 px-3 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-white/75 font-semibold text-xs flex items-center gap-1.5 transition-[background-color,color,transform,opacity,width,height] active:scale-95"
                     title="Open Folder in File Manager"
                   >
                     <Icon name="external-link" size={13} />
@@ -955,7 +955,7 @@
                   <button
                     type="button"
                     onclick={() => (showManualPath = !showManualPath)}
-                    class="text-[11px] font-medium text-zinc-400 hover:text-white transition-colors"
+                    class="text-[11px] font-medium text-muted-fg hover:text-white transition-colors"
                   >
                     {showManualPath ? 'Hide manual folder path' : 'Enter custom folder path manually...'}
                   </button>
@@ -965,12 +965,12 @@
                         type="text"
                         bind:value={customDirInput}
                         placeholder="e.g. D:\Music or /storage/XXXX-XXXX/Music"
-                        class="flex-1 px-3 py-2 rounded-xl bg-white/[0.05] border border-white/[0.08] text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-white/30"
+                        class="flex-1 px-3 py-2 rounded-xl bg-white/[0.05] border border-white/[0.08] text-white text-xs placeholder-muted-fg/80 focus:outline-none focus:border-white/30"
                       />
                       <button
                         type="button"
                         onclick={() => setCustomDownloadDir(customDirInput)}
-                        class="px-3.5 py-2 rounded-xl bg-white text-zinc-950 font-semibold text-xs hover:bg-zinc-200 transition-all shrink-0 active:scale-95"
+                        class="px-3.5 py-2 rounded-xl bg-white text-abyss font-semibold text-xs hover:bg-white/85 transition-[background-color,color,transform,opacity,width,height] shrink-0 active:scale-95"
                       >
                         Apply
                       </button>
@@ -988,9 +988,9 @@
                 <div class="p-4 flex items-center justify-between">
                   <div>
                     <h4 class="font-semibold text-white text-sm">YouTube Music Master</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Direct 256k AAC / Opus Master Audio Stream</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Direct 256k AAC / Opus Master Audio Stream</p>
                   </div>
-                  <span class="text-xs font-semibold text-zinc-200 bg-white/[0.12] px-2.5 py-1 rounded-full">Active</span>
+                  <span class="text-xs font-semibold text-white/85 bg-white/[0.12] px-2.5 py-1 rounded-full">Active</span>
                 </div>
                 <button
                   type="button"
@@ -999,7 +999,7 @@
                 >
                   <div>
                     <h4 class="font-semibold text-white text-sm">Local Storage File Scanner</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Scan &amp; play local FLAC/MP3 files on your device</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Scan &amp; play local FLAC/MP3 files on your device</p>
                   </div>
                   <span class="text-xs font-semibold text-white bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full transition-colors flex items-center gap-1.5">
                     <span>Open Scanner</span>
@@ -1030,7 +1030,7 @@
                   >
                     <div>
                       <h4 class="font-semibold text-sm text-white">{opt.label}</h4>
-                      <p class="text-xs text-zinc-400 mt-0.5">{opt.desc}</p>
+                      <p class="text-xs text-muted-fg mt-0.5">{opt.desc}</p>
                     </div>
                     {#if (mobileSubPage === 'wifi_quality' ? currentSettings.streaming_quality : currentSettings.mobile_streaming_quality) === opt.id}
                       <span class="text-white"><Icon name="check" size={16} /></span>
@@ -1042,7 +1042,7 @@
             {:else if mobileSubPage === 'downloads'}
               <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
                 <div class="p-4 space-y-2">
-                  <div class="text-[11px] font-semibold text-zinc-400">Download Quality</div>
+                  <div class="text-[11px] font-semibold text-muted-fg">Download Quality</div>
                   <div class="grid grid-cols-3 gap-2">
                     {#each [
                       { id: 'high', label: 'High' },
@@ -1056,7 +1056,7 @@
                           await save();
                           onShowToast(`Download quality: ${opt.label}`);
                         }}
-                        class="py-2 rounded-xl text-xs font-semibold transition-all active:scale-95 {currentSettings.download_quality === opt.id ? 'bg-white text-black shadow' : 'bg-white/[0.07] text-zinc-300 hover:bg-white/[0.12]'}"
+                        class="py-2 rounded-xl text-xs font-semibold transition-[background-color,color,transform,opacity,width,height] active:scale-95 {currentSettings.download_quality === opt.id ? 'bg-white text-black shadow' : 'bg-white/[0.07] text-white/75 hover:bg-white/[0.12]'}"
                       >
                         {opt.label}
                       </button>
@@ -1069,12 +1069,12 @@
                 <div class="p-4 flex items-center justify-between">
                   <div>
                     <h4 class="text-sm font-semibold text-white">Download Manager</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">{downloadStats.count} saved tracks ({((downloadStats.total_bytes || 0) / 1024 / 1024).toFixed(1)} MB)</p>
+                    <p class="text-xs text-muted-fg mt-0.5">{downloadStats.count} saved tracks ({((downloadStats.total_bytes || 0) / 1024 / 1024).toFixed(1)} MB)</p>
                   </div>
                   <button
                     type="button"
                     onclick={() => { onClose(); onOpenDownloadsManager(); }}
-                    class="px-3.5 py-1.5 rounded-full bg-white text-black font-semibold text-xs hover:bg-zinc-200 transition-colors cursor-pointer"
+                    class="px-3.5 py-1.5 rounded-full bg-white text-black font-semibold text-xs hover:bg-white/85 transition-colors cursor-pointer"
                   >
                     Open
                   </button>
@@ -1086,7 +1086,7 @@
                 <div class="p-4 space-y-2.5">
                   <div class="flex items-center justify-between">
                     <h4 class="text-sm font-semibold text-white">Crossfade</h4>
-                    <span class="text-xs font-mono tabular-nums text-zinc-400">{currentSettings.crossfade_seconds || 0}s</span>
+                    <span class="text-xs font-mono tabular-nums text-muted-fg">{currentSettings.crossfade_seconds || 0}s</span>
                   </div>
                   <input
                     type="range"
@@ -1097,13 +1097,13 @@
                     onchange={save}
                     class="am-range w-full"
                   />
-                  <p class="text-xs text-zinc-400">Smooth gapless transitions between tracks</p>
+                  <p class="text-xs text-muted-fg">Smooth gapless transitions between tracks</p>
                 </div>
 
                 <div class="p-4 flex items-center justify-between gap-3">
                   <div>
                     <h4 class="text-sm font-semibold text-white">Gapless Audio Prefetch</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Preloads 15 seconds of the next track for instant playback</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Preloads 15 seconds of the next track for instant playback</p>
                   </div>
                   <input
                     type="checkbox"
@@ -1116,7 +1116,7 @@
                 <div class="p-4 flex items-center justify-between gap-3">
                   <div>
                     <h4 class="text-sm font-semibold text-white">Audio Normalization</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Balances volume levels across all tracks</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Balances volume levels across all tracks</p>
                   </div>
                   <input
                     type="checkbox"
@@ -1130,7 +1130,7 @@
             {:else if mobileSubPage === 'content'}
               <div class="rounded-2xl bg-panel sm:bg-white/[0.045] divide-y divide-white/[0.06] overflow-hidden">
                 <div class="px-4 py-3 bg-white/[0.02]">
-                  <p class="text-xs text-zinc-400">Choose your music region for home recommendations:</p>
+                  <p class="text-xs text-muted-fg">Choose your music region for home recommendations:</p>
                 </div>
                 {#each [
                   { id: 'ID', name: 'Indonesia', desc: 'Top Indo Hits, Local Pop, Viral Charts' },
@@ -1149,10 +1149,10 @@
                     class="w-full p-4 flex items-center justify-between text-left hover:bg-white/[0.04] active:bg-white/[0.06] transition-colors cursor-pointer"
                   >
                     <div class="flex items-center gap-3.5">
-                      <span class="w-9 h-9 rounded-xl bg-white/[0.07] text-xs font-mono font-bold tracking-wide text-zinc-200 flex items-center justify-center shrink-0">{reg.id}</span>
+                      <span class="w-9 h-9 rounded-xl bg-white/[0.07] text-xs font-mono font-bold tracking-wide text-white/85 flex items-center justify-center shrink-0">{reg.id}</span>
                       <div>
                         <h4 class="text-sm font-semibold text-white">{reg.name}</h4>
-                        <p class="text-xs text-zinc-400 mt-0.5">{reg.desc}</p>
+                        <p class="text-xs text-muted-fg mt-0.5">{reg.desc}</p>
                       </div>
                     </div>
                     {#if (currentSettings.music_region || 'ID') === reg.id}
@@ -1167,7 +1167,7 @@
                 <div class="p-4 flex items-center justify-between gap-3">
                   <div>
                     <h4 class="text-sm font-semibold text-white">Adaptive Artwork Tint</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Match player ambient glow to active track artwork</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Match player ambient glow to active track artwork</p>
                   </div>
                   <input
                     type="checkbox"
@@ -1183,21 +1183,21 @@
                     <button
                       type="button"
                       onclick={() => { currentSettings.ambient_mesh_mode = 'oled'; save(); }}
-                      class="p-2.5 rounded-xl text-xs text-center transition-all cursor-pointer {currentSettings.ambient_mesh_mode === 'oled' ? 'bg-white/[0.12] ring-1 ring-inset ring-white/40 text-white font-semibold' : 'bg-white/[0.04] text-zinc-400 hover:text-white'}"
+                      class="p-2.5 rounded-xl text-xs text-center transition-[background-color,color,transform,opacity,width,height] cursor-pointer {currentSettings.ambient_mesh_mode === 'oled' ? 'bg-white/[0.12] ring-1 ring-inset ring-white/40 text-white font-semibold' : 'bg-white/[0.04] text-muted-fg hover:text-white'}"
                     >
                       OLED Black
                     </button>
                     <button
                       type="button"
                       onclick={() => { currentSettings.ambient_mesh_mode = 'fluid'; save(); }}
-                      class="p-2.5 rounded-xl text-xs text-center transition-all cursor-pointer {currentSettings.ambient_mesh_mode === 'fluid' ? 'bg-white/[0.12] ring-1 ring-inset ring-white/40 text-white font-semibold' : 'bg-white/[0.04] text-zinc-400 hover:text-white'}"
+                      class="p-2.5 rounded-xl text-xs text-center transition-[background-color,color,transform,opacity,width,height] cursor-pointer {currentSettings.ambient_mesh_mode === 'fluid' ? 'bg-white/[0.12] ring-1 ring-inset ring-white/40 text-white font-semibold' : 'bg-white/[0.04] text-muted-fg hover:text-white'}"
                     >
                       Fluid Mesh
                     </button>
                     <button
                       type="button"
                       onclick={() => { currentSettings.ambient_mesh_mode = 'vibrant'; save(); }}
-                      class="p-2.5 rounded-xl text-xs text-center transition-all cursor-pointer {currentSettings.ambient_mesh_mode === 'vibrant' ? 'bg-white/[0.12] ring-1 ring-inset ring-white/40 text-white font-semibold' : 'bg-white/[0.04] text-zinc-400 hover:text-white'}"
+                      class="p-2.5 rounded-xl text-xs text-center transition-[background-color,color,transform,opacity,width,height] cursor-pointer {currentSettings.ambient_mesh_mode === 'vibrant' ? 'bg-white/[0.12] ring-1 ring-inset ring-white/40 text-white font-semibold' : 'bg-white/[0.04] text-muted-fg hover:text-white'}"
                     >
                       Vibrant Glow
                     </button>
@@ -1207,7 +1207,7 @@
                 <div class="p-4 space-y-2.5">
                   <div class="flex items-center justify-between">
                     <h4 class="text-sm font-semibold text-white">Text UI Scale</h4>
-                    <span class="text-xs font-mono tabular-nums text-zinc-400">{currentSettings.ui_scale || 100}%</span>
+                    <span class="text-xs font-mono tabular-nums text-muted-fg">{currentSettings.ui_scale || 100}%</span>
                   </div>
                   <input
                     type="range"
@@ -1231,7 +1231,7 @@
                 <div class="p-4 flex items-center justify-between">
                   <div>
                     <h4 class="text-sm font-semibold text-white">Stream Cache</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Current audio cache: {cacheSizeMb !== null ? `${cacheSizeMb.toFixed(1)} MB` : 'Calculating...'}</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Current audio cache: {cacheSizeMb !== null ? `${cacheSizeMb.toFixed(1)} MB` : 'Calculating...'}</p>
                   </div>
                   <button
                     type="button"
@@ -1244,7 +1244,7 @@
                 <div class="p-4 flex items-center justify-between">
                   <div>
                     <h4 class="text-sm font-semibold text-rose-400">Delete All Offline Songs</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Removes all downloaded MP3/FLAC files</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Removes all downloaded MP3/FLAC files</p>
                   </div>
                   <button
                     type="button"
@@ -1261,12 +1261,12 @@
                 <div class="p-4 flex items-center justify-between">
                   <div>
                     <h4 class="text-sm font-semibold text-white">Export Library Backup</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Save playlists &amp; liked songs to JSON</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Save playlists &amp; liked songs to JSON</p>
                   </div>
                   <button
                     type="button"
                     onclick={handleExportBackup}
-                    class="px-3.5 py-1.5 rounded-full bg-white text-black font-semibold text-xs hover:bg-zinc-200 transition-colors cursor-pointer"
+                    class="px-3.5 py-1.5 rounded-full bg-white text-black font-semibold text-xs hover:bg-white/85 transition-colors cursor-pointer"
                   >
                     Export
                   </button>
@@ -1274,7 +1274,7 @@
                 <div class="p-4 flex items-center justify-between">
                   <div>
                     <h4 class="text-sm font-semibold text-white">Import Library Backup</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Restore playlists from a JSON backup file</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Restore playlists from a JSON backup file</p>
                   </div>
                   <button
                     type="button"
@@ -1302,12 +1302,12 @@
                     onchange={save}
                     class="am-range w-full"
                   />
-                  <p class="text-xs text-zinc-400">Caches recently streamed tracks for instant offline replay.</p>
+                  <p class="text-xs text-muted-fg">Caches recently streamed tracks for instant offline replay.</p>
                 </div>
                 <div class="p-4 flex items-center justify-between gap-3">
                   <div class="min-w-0 pr-3">
                     <h4 class="text-sm font-semibold text-white">High Performance Mode</h4>
-                    <p class="text-xs text-zinc-400 mt-0.5">Disable heavy blur &amp; UI transitions for smoother frame rates</p>
+                    <p class="text-xs text-muted-fg mt-0.5">Disable heavy blur &amp; UI transitions for smoother frame rates</p>
                   </div>
                   <input
                     type="checkbox"
@@ -1325,8 +1325,8 @@
                   <img src="/logo.png" alt="RMusic" class="h-full w-full object-contain" />
                 </div>
                 <h3 class="text-base font-bold text-white">RMusic v0.6.0</h3>
-                <p class="text-xs text-zinc-400">Zero-Copy Rust Audio Engine • Zero Ads</p>
-                <div class="pt-1 text-xs text-zinc-400">
+                <p class="text-xs text-muted-fg">Zero-Copy Rust Audio Engine • Zero Ads</p>
+                <div class="pt-1 text-xs text-muted-fg">
                   High-Performance Music Streaming Client
                 </div>
               </div>

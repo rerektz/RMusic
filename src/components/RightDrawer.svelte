@@ -19,6 +19,7 @@
     isRomanizeEnabled,
     toggleRomanize,
     getLyricsOffset,
+    adjustLyricsOffset,
     subscribeLyricsOffset,
     type TranslationLang
   } from '../lib/lyricsTranslate';
@@ -29,6 +30,7 @@
     lyricsLines: LyricLine[];
     lyricsSynced: boolean;
     positionSecs: number;
+    lyricPos?: number;
     lyricsFooter: string;
     lyricsLoading: boolean;
     realRecentlyPlayed: TrackInfo[];
@@ -58,6 +60,7 @@
     lyricsLines,
     lyricsSynced,
     positionSecs,
+    lyricPos = positionSecs,
     lyricsFooter,
     lyricsLoading,
     realRecentlyPlayed,
@@ -175,6 +178,10 @@
     });
   });
 
+  function adjustOffset(delta: number) {
+    if (currentTrack?.id) lyricsOffset = adjustLyricsOffset(currentTrack.id, delta);
+  }
+
   $effect(() => {
     return subscribeTranslation((val) => {
       showTranslation = val;
@@ -227,7 +234,7 @@
 </script>
 
 {#if showLyricsPanel}
-  <aside class="fixed inset-0 z-50 md:static md:z-10 md:w-[300px] lg:w-[340px] xl:w-[370px] md:border-l md:border-white/[0.08] bg-[#08080A] md:bg-zinc-950/60 md:backdrop-blur-2xl p-3.5 sm:p-4 flex flex-col shrink-0 overflow-hidden transition-all duration-300 animate-drawer-slide-in">
+  <aside class="fixed inset-0 z-50 md:static md:z-10 md:w-[300px] lg:w-[340px] xl:w-[370px] md:border-l md:border-white/[0.08] bg-[#08080A] md:bg-abyss/60 md:backdrop-blur-2xl p-3.5 sm:p-4 flex flex-col shrink-0 overflow-hidden transition-[background-color,color,transform,opacity,width,height] duration-300 animate-drawer-slide-in">
     <div class="flex items-center justify-between gap-2 pb-3 border-b border-white/[0.06]">
       <!-- Segmented Control: Lyrics | Up Next -->
       <div class="grid grid-cols-2 flex-1 min-w-0 rounded-lg bg-white/[0.06] p-0.5 gap-0.5">
@@ -271,7 +278,7 @@
                   <button
                     type="button"
                     onclick={() => selectTranslationLang('id')}
-                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer {showTranslation && effectiveLang === 'id' ? 'bg-white text-black shadow-sm' : 'text-white/70 hover:text-white'}"
+                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] cursor-pointer {showTranslation && effectiveLang === 'id' ? 'bg-white text-black shadow-sm' : 'text-white/70 hover:text-white'}"
                     title="Translate to Indonesian"
                   >
                     {isTranslating && showTranslation && effectiveLang === 'id' ? '...' : 'ID'}
@@ -279,7 +286,7 @@
                   <button
                     type="button"
                     onclick={() => selectTranslationLang('en')}
-                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer {showTranslation && effectiveLang === 'en' ? 'bg-white text-black shadow-sm' : 'text-white/70 hover:text-white'}"
+                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] cursor-pointer {showTranslation && effectiveLang === 'en' ? 'bg-white text-black shadow-sm' : 'text-white/70 hover:text-white'}"
                     title="Translate to English"
                   >
                     {isTranslating && showTranslation && effectiveLang === 'en' ? '...' : 'EN'}
@@ -290,7 +297,7 @@
                       romanizeOn = toggleRomanize();
                       if (!romanizeOn) romanLines = [];
                     }}
-                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer {romanizeOn ? 'bg-white text-black shadow-sm' : 'text-white/70 hover:text-white'}"
+                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] cursor-pointer {romanizeOn ? 'bg-white text-black shadow-sm' : 'text-white/70 hover:text-white'}"
                     title="Romanize (Latin)"
                   >
                     ROM
@@ -303,7 +310,7 @@
                     setTranslationLang('id');
                     toggleTranslation();
                   }}
-                  class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer {showTranslation ? 'bg-white text-black shadow-sm' : 'bg-white/[0.06] text-white/70 border border-white/10 hover:text-white hover:bg-white/10'}"
+                  class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] cursor-pointer {showTranslation ? 'bg-white text-black shadow-sm' : 'bg-white/[0.06] text-white/70 border border-white/10 hover:text-white hover:bg-white/10'}"
                   title="Indonesian Translation"
                 >
                   {isTranslating && showTranslation ? '...' : 'ID'}
@@ -315,11 +322,12 @@
             <LyricsView
               lines={lyricsLines}
               synced={lyricsSynced}
-              {positionSecs}
+              positionSecs={lyricPos}
               {lyricsOffset}
               footer={lyricsFooter}
               loading={lyricsLoading}
               {onSeek}
+              onAdjustOffset={adjustOffset}
               translations={currentTranslations}
               {showTranslation}
               romanizations={romanLines}
@@ -334,14 +342,14 @@
             <button
               type="button"
               onclick={() => onSetTab('queue')}
-              class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors {rightDrawerTab === 'queue' ? 'bg-white text-zinc-950' : 'bg-white/[0.06] text-zinc-400 hover:text-white'}"
+              class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors {rightDrawerTab === 'queue' ? 'bg-white text-abyss' : 'bg-white/[0.06] text-muted-fg hover:text-white'}"
             >
               Up Next
             </button>
             <button
               type="button"
               onclick={() => onSetTab('history')}
-              class="px-2.5 py-1 rounded-full text-[11px] font-semibold tabular-nums transition-colors {rightDrawerTab === 'history' ? 'bg-white text-zinc-950' : 'bg-white/[0.06] text-zinc-400 hover:text-white'}"
+              class="px-2.5 py-1 rounded-full text-[11px] font-semibold tabular-nums transition-colors {rightDrawerTab === 'history' ? 'bg-white text-abyss' : 'bg-white/[0.06] text-muted-fg hover:text-white'}"
             >
               History ({realRecentlyPlayed.length})
             </button>
@@ -361,7 +369,7 @@
                     onclick={() => onPlaySingle(rt, realRecentlyPlayed)}
                     oncontextmenu={(e) => onTrackMenu(rt, e)}
                     onkeydown={(e) => e.key === 'Enter' && onPlaySingle(rt, realRecentlyPlayed)}
-                    class="group flex items-center justify-between p-2 rounded-xl hover:bg-white/[0.06] transition-all cursor-pointer"
+                    class="group flex items-center justify-between p-2 rounded-xl hover:bg-white/[0.06] transition-[background-color,color,transform,opacity,width,height] cursor-pointer"
                   >
                     <div class="flex items-center gap-2.5 min-w-0 flex-1 mr-2">
                       <div class="relative h-8 w-8 rounded-lg overflow-hidden bg-neutral-900 shrink-0 shadow-inner">
@@ -377,7 +385,7 @@
                     <button
                       type="button"
                       onclick={(e) => { e.stopPropagation(); onPlayNext(rt); }}
-                      class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] font-semibold text-zinc-300 opacity-0 group-hover:opacity-100 transition-opacity"
+                      class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] font-semibold text-white/75 opacity-0 group-hover:opacity-100 transition-opacity"
                       title="Play Next"
                     >
                       + Next
@@ -390,7 +398,7 @@
             <div class="flex-1 overflow-y-auto no-scrollbar space-y-4 pr-1">
               {#if currentTrack}
                 <div class="p-3 rounded-xl bg-panel ring-1 ring-inset ring-white/[0.08] space-y-2.5">
-                  <span class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 block">Now Playing</span>
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-muted-fg block">Now Playing</span>
                   <div class="flex items-center gap-3">
                     <div class="relative h-11 w-11 rounded-lg overflow-hidden bg-neutral-900 shrink-0 shadow-inner">
                       {#if currentTrack.thumbnail_url}
@@ -401,7 +409,7 @@
                           class="h-full w-full object-cover"
                         />
                       {/if}
-                      <div class="absolute inset-0 bg-neutral-900 flex items-center justify-center text-zinc-600 -z-10">
+                      <div class="absolute inset-0 bg-neutral-900 flex items-center justify-center text-muted-fg/60 -z-10">
                         <Icon name="music" size={16} />
                       </div>
                     </div>
@@ -421,14 +429,14 @@
                   <button
                     type="button"
                     onclick={() => onNavigateToArtist(currentTrack!.artist, currentTrack!.artist_id)}
-                    class="flex-1 py-1 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-semibold text-zinc-300 hover:text-white text-center transition-colors"
+                    class="flex-1 py-1 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-semibold text-white/75 hover:text-white text-center transition-colors"
                   >
                     Artist Profile
                   </button>
                   <button
                     type="button"
                     onclick={(e) => onStartRadio(currentTrack!, e)}
-                    class="flex-1 py-1 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-semibold text-zinc-300 hover:text-white text-center transition-colors"
+                    class="flex-1 py-1 px-2 rounded-lg bg-white/5 hover:bg-white/10 text-[11px] font-semibold text-white/75 hover:text-white text-center transition-colors"
                   >
                     Song Radio (∞)
                   </button>
@@ -495,10 +503,10 @@
                     onclick={() => onSelectTrack(actualIdx)}
                     oncontextmenu={(e) => onTrackMenu(t, e)}
                     onkeydown={(e) => e.key === 'Enter' && onSelectTrack(actualIdx)}
-                    class="group flex items-center justify-between p-2 rounded-xl transition-all cursor-pointer {dragOverQueueIdx === actualIdx ? 'ring-1 ring-white/50 bg-white/[0.12]' : 'hover:bg-white/[0.06]'}"
+                    class="group flex items-center justify-between p-2 rounded-xl transition-[background-color,color,transform,opacity,width,height] cursor-pointer {dragOverQueueIdx === actualIdx ? 'ring-1 ring-white/50 bg-white/[0.12]' : 'hover:bg-white/[0.06]'}"
                   >
                     <div class="flex items-center gap-2.5 min-w-0 flex-1 mr-2">
-                      <span class="w-4 text-[11px] text-zinc-500 font-mono shrink-0 text-center">{offset + 1}</span>
+                      <span class="w-4 text-[11px] text-muted-fg/80 font-mono shrink-0 text-center">{offset + 1}</span>
                       <div class="relative h-8 w-8 rounded-lg overflow-hidden bg-neutral-900 shrink-0 shadow-inner">
                         {#if t.thumbnail_url}
                           <img
@@ -508,7 +516,7 @@
                             class="h-full w-full object-cover"
                           />
                         {/if}
-                        <div class="absolute inset-0 bg-neutral-900 flex items-center justify-center text-zinc-600 -z-10">
+                        <div class="absolute inset-0 bg-neutral-900 flex items-center justify-center text-muted-fg/60 -z-10">
                           <Icon name="music" size={16} />
                         </div>
                       </div>
@@ -541,7 +549,7 @@
                       <button
                         type="button"
                         onclick={(e) => { e.stopPropagation(); onRemoveQueueTrack(actualIdx); }}
-                        class="p-1 text-zinc-400 hover:text-red-400"
+                        class="p-1 text-muted-fg hover:text-red-400"
                         title="Remove"
                       >
                         <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>

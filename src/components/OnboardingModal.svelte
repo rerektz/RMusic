@@ -49,8 +49,14 @@
       </div>
 
       <div class="flex items-center gap-1.5" aria-hidden="true">
-        <span class="h-1.5 rounded-full transition-all duration-300 {step === 1 ? 'w-6 bg-white' : 'w-1.5 bg-white/25'}"></span>
-        <span class="h-1.5 rounded-full transition-all duration-300 {step === 2 ? 'w-6 bg-white' : 'w-1.5 bg-white/25'}"></span>
+        <span
+          class="h-1.5 rounded-full transition-[background-color,width] duration-300 {step === 1 ? 'w-6' : 'w-1.5 bg-white/25'}"
+          style={step === 1 ? 'background-color: var(--accent-primary, #2dd4bf);' : ''}
+        ></span>
+        <span
+          class="h-1.5 rounded-full transition-[background-color,width] duration-300 {step === 2 ? 'w-6' : 'w-1.5 bg-white/25'}"
+          style={step === 2 ? 'background-color: var(--accent-primary, #2dd4bf);' : ''}
+        ></span>
       </div>
 
       {#if step === 1}
@@ -58,7 +64,7 @@
           <h1 class="text-3xl font-bold tracking-tight text-white leading-tight">
             Millions of songs,<br />stream on RMusic
           </h1>
-          <p class="text-xs text-zinc-400">
+          <p class="text-xs text-muted-fg">
             Zero ads. Clean audio on PC &amp; mobile.
           </p>
         </div>
@@ -67,7 +73,7 @@
           <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
             Masuk ke RMusic Cloud
           </h1>
-          <p class="text-xs text-zinc-400 max-w-xs mx-auto leading-relaxed">
+          <p class="text-xs text-muted-fg max-w-xs mx-auto leading-relaxed">
             Sinkronkan playlist, lagu disukai, dan riwayat putar antar PC &amp; HP dengan username &amp; password.
           </p>
         </div>
@@ -77,7 +83,7 @@
     {#if step === 1}
       <div class="rounded-3xl bg-modal border border-white/[0.08] p-5 space-y-4 shadow-2xl">
         <div class="space-y-2">
-          <label for="onboarding-name" class="block text-xs font-medium text-zinc-400">
+          <label for="onboarding-name" class="block text-xs font-medium text-muted-fg">
             What should we call you?
           </label>
           <input
@@ -87,14 +93,14 @@
             maxlength={32}
             placeholder="Your name (optional)"
             onkeydown={(e) => e.key === 'Enter' && goNext()}
-            class="w-full h-11 px-4 rounded-2xl bg-panel border border-white/[0.08] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-white/30 transition-colors"
+            class="w-full h-11 px-4 rounded-2xl bg-panel border border-white/[0.08] text-sm text-white placeholder-muted-fg/80 focus:outline-none focus:border-white/30 transition-colors"
           />
         </div>
 
         <button
           type="button"
           onclick={goNext}
-          class="w-full py-3 rounded-full bg-white hover:bg-zinc-200 active:scale-[0.98] text-black font-semibold text-sm transition-all cursor-pointer"
+          class="rm-btn-primary w-full py-3 rounded-full font-semibold text-sm cursor-pointer"
         >
           Next
         </button>
@@ -104,7 +110,7 @@
         <button
           type="button"
           onclick={() => finish(true)}
-          class="w-full py-3 px-4 rounded-full bg-[#2dd4bf] hover:bg-[#5eead4] active:scale-[0.98] text-[#04211d] font-bold text-sm transition-all cursor-pointer shadow-lg"
+          class="rm-btn-accent w-full py-3 px-4 rounded-full font-bold text-sm cursor-pointer"
         >
           Masuk atau Daftar Akun
         </button>
@@ -112,7 +118,7 @@
         <button
           type="button"
           onclick={() => finish(false)}
-          class="w-full py-3 px-4 rounded-full bg-panel hover:bg-white/[0.08] border border-white/[0.08] text-zinc-300 hover:text-white font-semibold text-xs transition-all cursor-pointer"
+          class="rm-btn-ghost w-full py-3 px-4 rounded-full font-semibold text-xs cursor-pointer"
         >
           Lewati dulu
         </button>

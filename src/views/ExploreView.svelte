@@ -81,7 +81,7 @@
   <!-- DISPLAY TITLE HEADER (desktop only; mobile uses AppHeader) -->
   <div class="hidden md:block space-y-1">
     <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Explore</h2>
-    <p class="text-xs sm:text-sm text-zinc-400">Algorithmic picks, seasonal anime, charts &amp; new releases</p>
+    <p class="text-xs sm:text-sm text-muted-fg">Algorithmic picks, seasonal anime, charts &amp; new releases</p>
   </div>
 
   <!-- SECTION 1: ALGORITHMIC PICKS FOR YOU (Daily Mixes + Because You Listened + Seasonal Anime) -->
@@ -101,9 +101,9 @@
                 onkeydown={(e) => e.key === 'Enter' && onOpenLocalPlaylist?.({ id: mix.id, name: mix.title, tracks: mix.tracks, created_at: Date.now() })}
                 class="w-[152px] sm:w-auto shrink-0 snap-start group flex flex-col cursor-pointer active:scale-[0.98] transition-transform"
               >
-                <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08] flex items-end justify-start p-3.5">
+                <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.08] flex items-end justify-start p-3.5">
                   {#if mix.tracks?.[0]?.thumbnail_url}
-                    <img src={getHighResCoverUrl(mix.tracks[0].thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover opacity-100 group-hover:scale-[1.03] transition-transform duration-300" />
+                    <img src={getHighResCoverUrl(mix.tracks[0].thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover opacity-100 transition-transform duration-300" />
                   {/if}
                   <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none"></div>
                   <div class="relative z-10 text-left space-y-1">
@@ -120,14 +120,14 @@
                         e.stopPropagation();
                         onPlaySingle(mix.tracks[0], mix.tracks);
                       }}
-                      class="hidden sm:flex absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-white text-black items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-all translate-y-1 group-hover:translate-y-0 hover:scale-105 active:scale-95 z-10"
+                      class="hidden sm:flex absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-white text-black items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-[background-color,color,transform,opacity,width,height] translate-y-1 group-hover:translate-y-0 hover:scale-105 active:scale-95 z-10"
                     >
                       <Icon name="play" size={14} filled={true} />
                     </button>
                   {/if}
                 </div>
                 <h4 class="mt-2 font-semibold text-white text-xs sm:text-[13px] truncate">{mix.title}</h4>
-                <p class="text-[11px] text-zinc-400 truncate mt-0.5">{mix.subtitle}</p>
+                <p class="text-[11px] text-muted-fg truncate mt-0.5">{mix.subtitle}</p>
               </div>
             {/each}
           </div>
@@ -139,7 +139,7 @@
           <div class="space-y-3">
             <div>
               {#if shelf.subtitle}
-                <p class="text-xs font-medium text-zinc-400">{shelf.subtitle}</p>
+                <p class="text-xs font-medium text-muted-fg">{shelf.subtitle}</p>
               {/if}
               <h3 class="text-[17px] sm:text-[19px] md:text-[21px] leading-snug font-bold text-white tracking-tight mt-0.5">{shelf.title}</h3>
             </div>
@@ -153,8 +153,8 @@
                   onkeydown={(e) => e.key === 'Enter' && onPlaySingle?.(t, shelf.tracks)}
                   class="w-[152px] sm:w-auto shrink-0 snap-start group flex flex-col cursor-pointer active:scale-[0.98] transition-transform"
                 >
-                  <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] {currentTrack?.id === t.id && isPlaying ? 'ring-2 ring-white/80' : 'ring-1 ring-inset ring-white/[0.08]'} transition-all">
-                    <img src={getHighResCoverUrl(t.thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+                  <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 {currentTrack?.id === t.id && isPlaying ? 'ring-2 ring-white/80' : 'ring-1 ring-inset ring-white/[0.08]'} transition-[background-color,color,transform,opacity,width,height]">
+                    <img src={getHighResCoverUrl(t.thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300" />
                     {#if currentTrack?.id === t.id && isPlaying}
                       <div class="absolute inset-0 bg-black/50 flex items-center justify-center">
                         <Icon name="equalizer" size={20} class="text-white" />
@@ -165,7 +165,7 @@
                   <button
                     type="button"
                     onclick={(e) => { e.stopPropagation(); onNavigateToArtist?.(t.artist, t.artist_id); }}
-                    class="truncate text-[11px] sm:text-xs text-zinc-400 hover:text-white transition-colors block text-left w-full mt-0.5"
+                    class="truncate text-[11px] sm:text-xs text-muted-fg hover:text-white transition-colors block text-left w-full mt-0.5"
                   >
                     {t.artist}
                   </button>
@@ -183,7 +183,7 @@
     <div class="flex items-center justify-between">
       <div>
         <h3 class="text-[17px] sm:text-[19px] md:text-[21px] leading-snug font-bold text-white tracking-tight">Charts</h3>
-        <p class="text-xs text-zinc-400 mt-0.5">Top global &amp; regional music charts</p>
+        <p class="text-xs text-muted-fg mt-0.5">Top global &amp; regional music charts</p>
       </div>
     </div>
 
@@ -192,15 +192,15 @@
         <button
           type="button"
           onclick={() => onSelectBrowseCategory(chart)}
-          class="relative overflow-hidden rounded-2xl bg-panel hover:bg-[#1c1c1f] p-4 text-left ring-1 ring-inset ring-white/[0.08] active:scale-[0.98] transition-all flex flex-col justify-between h-24 sm:h-28 group"
+          class="relative overflow-hidden rounded-2xl bg-panel hover:bg-[#1c1c1f] p-4 text-left ring-1 ring-inset ring-white/[0.08] active:scale-[0.98] transition-[background-color,color,transform,opacity,width,height] flex flex-col justify-between h-24 sm:h-28 group"
         >
           <div class="flex items-center justify-between">
-            <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-400">Chart</span>
+            <span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-fg">Chart</span>
             <Icon name="brand-wave" size={15} class="text-white/40 group-hover:text-white transition-colors" />
           </div>
           <div>
             <h4 class="text-sm sm:text-base font-bold text-white leading-tight">{chart.title}</h4>
-            <p class="text-[11px] sm:text-xs text-zinc-400 mt-0.5 truncate">{chart.subtitle}</p>
+            <p class="text-[11px] sm:text-xs text-muted-fg mt-0.5 truncate">{chart.subtitle}</p>
           </div>
         </button>
       {/each}
@@ -212,7 +212,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h3 class="text-[17px] sm:text-[19px] md:text-[21px] leading-snug font-bold text-white tracking-tight">New Releases &amp; Albums</h3>
-          <p class="text-xs text-zinc-400 mt-0.5">Latest albums and singles</p>
+          <p class="text-xs text-muted-fg mt-0.5">Latest albums and singles</p>
         </div>
       </div>
 
@@ -225,13 +225,13 @@
             onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onNavigateToCollection(alb.id)}
             class="w-[152px] sm:w-auto shrink-0 snap-start flex flex-col justify-between transition-transform cursor-pointer group active:scale-[0.98]"
           >
-            <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08]">
+            <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.08]">
               <img
                 src={getHighResCoverUrl(alb.cover_url, 'card')}
                 alt=""
                 loading="lazy"
                 decoding="async"
-                class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                class="w-full h-full object-cover transition-transform duration-300"
               />
               <button
                 type="button"
@@ -240,14 +240,14 @@
                   e.stopPropagation();
                   onPlayCollection?.(alb.id);
                 }}
-                class="hidden sm:flex absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-white text-black items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-all hover:scale-105 active:scale-95 z-10"
+                class="hidden sm:flex absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-white text-black items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-[background-color,color,transform,opacity,width,height] hover:scale-105 active:scale-95 z-10"
               >
                 <Icon name="play" size={14} filled={true} />
               </button>
             </div>
             <div class="min-w-0 pt-2">
               <div class="text-xs sm:text-[13px] font-semibold text-white truncate">{alb.name}</div>
-              <div class="text-[11px] sm:text-xs text-zinc-400 truncate mt-0.5">{alb.artist}</div>
+              <div class="text-[11px] sm:text-xs text-muted-fg truncate mt-0.5">{alb.artist}</div>
             </div>
           </div>
         {/each}
@@ -260,7 +260,7 @@
     <div class="flex items-center justify-between">
       <div>
         <h3 class="text-[17px] sm:text-[19px] md:text-[21px] leading-snug font-bold text-white tracking-tight">Moods &amp; Stations</h3>
-        <p class="text-xs text-zinc-400 mt-0.5">Music stations tailored to your mood</p>
+        <p class="text-xs text-muted-fg mt-0.5">Music stations tailored to your mood</p>
       </div>
     </div>
 
@@ -273,7 +273,7 @@
           onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (onOpenMoodStation ? onOpenMoodStation(mood.key, mood.title) : onPlayMoodStation?.(mood.key, mood.title))}
           class="group cursor-pointer active:scale-[0.98] transition-transform flex flex-col select-none"
         >
-          <div class="aspect-[1.2/1] w-full rounded-2xl {mood.bg} p-3 flex items-center justify-center relative overflow-hidden ring-1 ring-inset ring-white/[0.08] group-hover:ring-white/[0.16] transition-all">
+          <div class="aspect-[1.2/1] w-full rounded-2xl {mood.bg} p-3 flex items-center justify-center relative overflow-hidden ring-1 ring-inset ring-white/[0.08] group-hover:ring-white/[0.16] transition-[background-color,color,transform,opacity,width,height]">
             {#if activeMood === mood.key && isPlaying}
               <span class="absolute left-2.5 top-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/45 text-[10px] font-semibold text-white">
                 <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
@@ -281,7 +281,7 @@
               </span>
             {/if}
 
-            <div class="text-white/75 group-hover:text-white group-hover:scale-105 transition-all duration-300 pointer-events-none">
+            <div class="text-white/75 group-hover:text-white transition-[background-color,color,transform,opacity,width,height] duration-300 pointer-events-none">
               {#if mood.icon === 'lightning'}
                 <svg class="w-11 h-11 sm:w-12 sm:h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
                   <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
@@ -333,7 +333,7 @@
                 e.stopPropagation();
                 onPlayMoodStation?.(mood.key, mood.title);
               }}
-              class="hidden sm:flex absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-white text-black shadow-lg items-center justify-center opacity-0 group-hover:opacity-100 hover:scale-105 active:scale-95 transition-all z-10"
+              class="hidden sm:flex absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-white text-black shadow-lg items-center justify-center opacity-0 group-hover:opacity-100 hover:scale-105 active:scale-95 transition-[background-color,color,transform,opacity,width,height] z-10"
             >
               {#if loadingMood === mood.key}
                 <div class="w-3.5 h-3.5 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
@@ -346,7 +346,7 @@
           </div>
 
           <h4 class="mt-2 text-sm font-semibold text-white truncate">{mood.title}</h4>
-          <p class="text-[11px] text-zinc-400 truncate">{mood.subtitle}</p>
+          <p class="text-[11px] text-muted-fg truncate">{mood.subtitle}</p>
         </div>
       {/each}
     </div>
@@ -356,7 +356,7 @@
     <div class="flex items-center justify-between">
       <div>
         <h3 class="text-[17px] sm:text-[19px] md:text-[21px] leading-snug font-bold text-white tracking-tight">Genres &amp; Categories</h3>
-        <p class="text-xs text-zinc-400 mt-0.5">Browse tracks by your favorite music genre</p>
+        <p class="text-xs text-muted-fg mt-0.5">Browse tracks by your favorite music genre</p>
       </div>
     </div>
 
@@ -365,10 +365,10 @@
         <button
           type="button"
           onclick={() => onSelectBrowseCategory(g)}
-          class="h-20 rounded-2xl bg-panel hover:bg-[#1c1c1f] p-4 flex items-center justify-between ring-1 ring-inset ring-white/[0.08] active:scale-[0.98] transition-all text-left group"
+          class="h-20 rounded-2xl bg-panel hover:bg-[#1c1c1f] p-4 flex items-center justify-between ring-1 ring-inset ring-white/[0.08] active:scale-[0.98] transition-[background-color,color,transform,opacity,width,height] text-left group"
         >
           <span class="text-sm sm:text-base font-bold text-white tracking-tight">{g.title}</span>
-          <Icon name="compass" size={18} class="text-zinc-500 group-hover:text-white group-hover:rotate-45 transition-all shrink-0" />
+          <Icon name="compass" size={18} class="text-muted-fg/80 group-hover:text-white group-hover:rotate-45 transition-[background-color,color,transform,opacity,width,height] shrink-0" />
         </button>
       {/each}
     </div>

@@ -90,10 +90,11 @@
     <!-- Header -->
     <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.08] shrink-0 bg-white/[0.02]">
       <div class="flex items-center gap-2.5">
-        <div class="h-8 w-8 rounded-xl bg-[#2dd4bf]/15 border border-[#2dd4bf]/25 text-[#2dd4bf] flex items-center justify-center">
-          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-          </svg>
+        <div
+          class="h-8 w-8 rounded-xl flex items-center justify-center shrink-0"
+          style="background-color: color-mix(in oklab, var(--accent-primary, #2dd4bf) 15%, transparent); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-primary, #2dd4bf) 30%, transparent); color: var(--accent-primary, #2dd4bf);"
+        >
+          <Icon name="devices" size={16} />
         </div>
         <div>
           <h2 class="font-bold text-sm text-[#F5F5F7]">RMusic Connect</h2>
@@ -103,11 +104,11 @@
       <button
         type="button"
         onclick={onClose}
-        class="h-9 w-9 rounded-full bg-white/10 flex items-center justify-center text-zinc-300 hover:text-white transition-colors cursor-pointer"
+        class="rm-icon-btn h-8 w-8 rounded-full flex items-center justify-center cursor-pointer"
         title="Tutup"
         aria-label="Tutup"
       >
-        <Icon name="x" size={16} />
+        <Icon name="x" size={15} />
       </button>
     </div>
 
@@ -119,8 +120,8 @@
           <span class="text-[10px] font-bold uppercase tracking-wider text-muted-fg">Perangkat Akun Ini</span>
           {#if isCloudLoggedIn}
             {#if connectStatus === 'connected'}
-              <span class="text-[10px] text-emerald-400 font-medium flex items-center gap-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span class="text-[10px] font-medium flex items-center gap-1" style="color: var(--accent-primary, #2dd4bf);">
+                <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background-color: var(--accent-primary, #2dd4bf);"></span>
                 Realtime Aktif
               </span>
             {:else if connectStatus === 'connecting'}
@@ -141,10 +142,14 @@
         <button
           type="button"
           onclick={() => { onSelectLocalDevice?.(); onClose(); }}
-          class="w-full p-3 rounded-2xl flex items-center justify-between text-left transition-all border cursor-pointer {!remoteTargetDeviceId ? 'bg-emerald-500/10 border-emerald-400/35 text-white' : 'bg-panel border-white/[0.06] text-zinc-300 hover:bg-white/[0.08]'}"
+          class="w-full p-3 rounded-2xl flex items-center justify-between text-left transition-[background-color,box-shadow,transform] active:scale-[0.985] cursor-pointer {!remoteTargetDeviceId ? 'text-white' : 'rm-surface text-white/75 hover:text-white'}"
+          style={!remoteTargetDeviceId ? 'background-color: color-mix(in oklab, var(--accent-primary, #2dd4bf) 11%, transparent); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px color-mix(in oklab, var(--accent-primary, #2dd4bf) 38%, transparent);' : ''}
         >
           <div class="flex items-center gap-3 min-w-0 pr-2">
-            <div class="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 {!remoteTargetDeviceId ? 'bg-emerald-500 text-black' : 'bg-white/10 text-zinc-300'}">
+            <div
+              class="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 {!remoteTargetDeviceId ? '' : 'bg-white/[0.08] text-white/75'}"
+              style={!remoteTargetDeviceId ? 'background-color: var(--accent-primary, #2dd4bf); color: var(--accent-on, #04211d);' : ''}
+            >
               {#if myDevice?.deviceType === 'mobile'}
                 <Icon name="smartphone" size={16} />
               {:else}
@@ -155,26 +160,31 @@
               <div class="font-bold text-xs truncate text-[#F5F5F7]">
                 {myDevice?.deviceName || 'Perangkat Ini'} (Perangkat Ini)
               </div>
-              <div class="text-[10px] mt-0.5 {!remoteTargetDeviceId ? 'text-emerald-300 font-medium' : 'text-muted-fg'}">
+              <div
+                class="text-[10px] mt-0.5 {!remoteTargetDeviceId ? 'font-medium' : 'text-muted-fg'}"
+                style={!remoteTargetDeviceId ? 'color: var(--accent-primary, #2dd4bf);' : ''}
+              >
                 {!remoteTargetDeviceId ? 'Aktif memutar di sini' : 'Klik untuk pindah putar ke sini'}
               </div>
             </div>
           </div>
           {#if !remoteTargetDeviceId}
-            <Icon name="check" size={14} class="text-emerald-400 shrink-0" />
+            <span style="color: var(--accent-primary, #2dd4bf);" class="shrink-0 flex items-center">
+              <Icon name="check" size={14} />
+            </span>
           {/if}
         </button>
 
         {#if !isCloudLoggedIn}
           <div class="p-3.5 rounded-2xl bg-white/[0.03] border border-white/[0.07] space-y-2.5">
-            <p class="text-xs text-zinc-300 leading-relaxed">
+            <p class="text-xs text-white/75 leading-relaxed">
               Masuk ke akun RMusic Cloud di PC &amp; HP dengan username yang sama untuk menyalakan dan mengontrol musik antar perangkat.
             </p>
             {#if onOpenCloudLogin}
               <button
                 type="button"
                 onclick={() => { onClose(); onOpenCloudLogin?.(); }}
-                class="w-full py-2 rounded-full bg-[#2dd4bf] hover:bg-[#5eead4] text-[#04211d] text-xs font-bold transition cursor-pointer"
+                class="rm-btn-accent w-full py-2.5 rounded-full text-xs font-semibold cursor-pointer"
               >
                 Masuk RMusic Cloud
               </button>
@@ -190,10 +200,14 @@
             <button
               type="button"
               onclick={() => { onSelectRemoteDevice?.(dev); onClose(); }}
-              class="w-full p-3 rounded-2xl flex items-center justify-between text-left transition-all border cursor-pointer {isTarget ? 'bg-emerald-500/10 border-emerald-400/35 text-white' : 'bg-panel border-white/[0.06] text-zinc-300 hover:bg-white/[0.08] hover:text-white'}"
+              class="w-full p-3 rounded-2xl flex items-center justify-between text-left transition-[background-color,box-shadow,transform] active:scale-[0.985] cursor-pointer {isTarget ? 'text-white' : 'rm-surface text-white/75 hover:text-white'}"
+              style={isTarget ? 'background-color: color-mix(in oklab, var(--accent-primary, #2dd4bf) 11%, transparent); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px color-mix(in oklab, var(--accent-primary, #2dd4bf) 38%, transparent);' : ''}
             >
               <div class="flex items-center gap-3 min-w-0 pr-2">
-                <div class="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 {isTarget ? 'bg-emerald-500 text-black' : 'bg-white/10 text-zinc-300'}">
+                <div
+                  class="h-9 w-9 rounded-xl flex items-center justify-center shrink-0 {isTarget ? '' : 'bg-white/[0.08] text-white/75'}"
+                  style={isTarget ? 'background-color: var(--accent-primary, #2dd4bf); color: var(--accent-on, #04211d);' : ''}
+                >
                   {#if dev.deviceType === 'mobile'}
                     <Icon name="smartphone" size={16} />
                   {:else}
@@ -202,7 +216,10 @@
                 </div>
                 <div class="min-w-0 flex-1">
                   <div class="font-bold text-xs truncate text-[#F5F5F7]">{dev.deviceName}</div>
-                  <div class="text-[10px] truncate mt-0.5 {isTarget ? 'text-emerald-300 font-medium' : 'text-muted-fg'}">
+                  <div
+                    class="text-[10px] truncate mt-0.5 {isTarget ? 'font-medium' : 'text-muted-fg'}"
+                    style={isTarget ? 'color: var(--accent-primary, #2dd4bf);' : ''}
+                  >
                     {#if dev.trackTitle}
                       {dev.isPlaying ? 'Memutar' : 'Dijeda'}: {dev.trackTitle}
                     {:else}
@@ -212,7 +229,9 @@
                 </div>
               </div>
               {#if isTarget}
-                <Icon name="check" size={14} class="text-emerald-400 shrink-0" />
+                <span style="color: var(--accent-primary, #2dd4bf);" class="shrink-0 flex items-center">
+                  <Icon name="check" size={14} />
+                </span>
               {/if}
             </button>
           {/each}
@@ -226,12 +245,12 @@
         </div>
 
         {#if isLoading}
-          <div class="py-5 flex flex-col items-center justify-center gap-2 text-zinc-400 text-xs">
+          <div class="py-5 flex flex-col items-center justify-center gap-2 text-muted-fg text-xs">
             <div class="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
             <span>Mendeteksi perangkat audio...</span>
           </div>
         {:else if devices.length === 0}
-          <div class="py-4 text-center text-xs text-zinc-400">
+          <div class="py-4 text-center text-xs text-muted-fg">
             Tidak ada perangkat audio terdeteksi.
           </div>
         {:else}
@@ -240,20 +259,19 @@
             <button
               type="button"
               onclick={() => selectDevice(dev)}
-              class="w-full p-3 rounded-2xl flex items-center justify-between text-left transition-all border cursor-pointer {isActive ? 'bg-white/[0.12] border-white/25 text-white' : 'bg-panel border-white/[0.06] text-zinc-300 hover:bg-white/[0.08] hover:text-white'}"
+              class="w-full p-3 rounded-2xl flex items-center justify-between text-left transition-[background-color,box-shadow,transform] active:scale-[0.985] cursor-pointer rm-surface {isActive ? 'text-white' : 'text-white/75 hover:text-white'}"
+              style={isActive ? 'box-shadow: inset 0 1px 0 rgba(255,255,255,0.16), inset 0 0 0 1px rgba(255,255,255,0.22); background-color: rgba(255,255,255,0.09);' : ''}
             >
               <div class="flex items-center gap-3 min-w-0 pr-2">
-                <div class="h-8 w-8 rounded-xl flex items-center justify-center shrink-0 {isActive ? 'bg-white text-black shadow-lg' : 'bg-white/10 text-zinc-300'}">
-                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-                  </svg>
+                <div class="h-8 w-8 rounded-xl flex items-center justify-center shrink-0 {isActive ? 'rm-btn-primary' : 'bg-white/[0.08] text-white/70'}">
+                  <Icon name="speaker" size={16} />
                 </div>
                 <div class="min-w-0">
                   <div class="font-bold text-xs truncate text-white">{dev.name}</div>
-                  <div class="text-[10px] text-zinc-400 flex items-center gap-1.5 mt-0.5">
+                  <div class="text-[10px] text-muted-fg flex items-center gap-1.5 mt-0.5">
                     {#if isActive}
-                      <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
-                      <span class="text-white/85 font-medium">Output aktif</span>
+                      <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background-color: var(--accent-primary, #2dd4bf);"></span>
+                      <span class="text-white/90 font-medium">Output aktif</span>
                     {:else if dev.is_default}
                       <span>Default System Device</span>
                     {:else}
@@ -278,9 +296,10 @@
       <button
         type="button"
         onclick={() => { onRefreshConnect?.(); loadDevices(); }}
-        class="w-full py-2.5 rounded-full bg-white hover:bg-zinc-200 text-black text-xs font-semibold transition-colors cursor-pointer"
+        class="rm-btn-primary w-full py-2.5 rounded-full text-xs font-semibold cursor-pointer inline-flex items-center justify-center gap-2"
       >
-        Rescan Perangkat &amp; Speaker
+        <Icon name="refresh-cw" size={13} />
+        <span>Rescan Perangkat &amp; Speaker</span>
       </button>
     </div>
   </div>

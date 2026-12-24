@@ -74,7 +74,14 @@
       | 'hard-drive'
       | 'archive'
       | 'smartphone'
-      | 'mic';
+      | 'mic'
+      | 'window-min'
+      | 'window-max'
+      | 'window-close'
+      | 'handoff'
+      | 'link'
+      | 'speaker'
+      | 'infinity';
     size?: number | string;
     class?: string;
     filled?: boolean;
@@ -105,7 +112,7 @@
     viewBox="0 0 24 24"
     fill={filled ? 'currentColor' : 'none'}
     stroke="currentColor"
-    stroke-width={filled ? '0' : '2'}
+    stroke-width={filled ? '0' : '1.6'}
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -125,7 +132,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width={filled ? '0' : '2'}
+    stroke-width={filled ? '0' : '1.6'}
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -141,7 +148,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -153,39 +160,39 @@
 
 {:else if name === 'download' || name === 'download-badge' || name === 'download-check'}
   {#if downloadState === 'downloaded' || name === 'download-check'}
-    <!-- Downloaded Offline: Clean monochrome checkmark circle -->
+    <!-- Downloaded Offline: Crisp accent-tinted checkmark badge -->
     <div
-      class="inline-flex items-center justify-center rounded-full bg-white/[0.14] text-white shrink-0 {className}"
-      style="width: {px}; height: {px};"
+      class="inline-flex items-center justify-center rounded-full shrink-0 {className}"
+      style="width: {px}; height: {px}; background-color: color-mix(in oklab, var(--accent-primary, #2dd4bf) 18%, transparent); color: var(--accent-primary, #2dd4bf); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--accent-primary, #2dd4bf) 35%, transparent);"
       title="Downloaded Offline"
     >
-      <svg class="w-3/5 h-3/5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="w-3/5 h-3/5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
         <polyline points="20 6 9 17 4 12" />
       </svg>
     </div>
   {:else if downloadState === 'downloading'}
-    <!-- Downloading: Animated SVG circular progress ring with pulsing arrow -->
+    <!-- Downloading: Animated SVG circular progress ring with accent stroke -->
     <div
       class="relative inline-flex items-center justify-center shrink-0 {className}"
       style="width: {px}; height: {px};"
       title="Downloading {downloadPercent}%"
     >
       <svg class="w-full h-full -rotate-90" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="2.5" />
+        <circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="2" />
         <circle
           cx="12"
           cy="12"
           r="9"
           fill="none"
-          stroke="#ffffff"
-          stroke-width="2.5"
+          stroke="var(--accent-primary, #2dd4bf)"
+          stroke-width="2"
           stroke-linecap="round"
           stroke-dasharray="56.54"
           stroke-dashoffset={56.54 - (56.54 * Math.min(100, Math.max(0, downloadPercent))) / 100}
-          class="transition-all duration-200"
+          class="transition-[stroke-dashoffset] duration-200"
         />
       </svg>
-      <svg class="w-1/2 h-1/2 absolute inset-0 m-auto text-white animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <svg class="w-1/2 h-1/2 absolute inset-0 m-auto text-white animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 5v14m0 0-4-4m4 4 4-4" />
       </svg>
     </div>
@@ -197,7 +204,7 @@
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="2"
+      stroke-width="1.6"
       stroke-linecap="round"
       stroke-linejoin="round"
       class={className}
@@ -215,7 +222,7 @@
     viewBox="0 0 24 24"
     fill={filled ? 'currentColor' : 'none'}
     stroke="currentColor"
-    stroke-width={filled ? '0' : '2'}
+    stroke-width={filled ? '0' : '1.6'}
     stroke-linecap="round"
     stroke-linejoin="round"
     class="{className} {isPop ? 'animate-heart-pop' : ''}"
@@ -232,7 +239,7 @@
     stroke="none"
     class={className}
   >
-    <polygon points="6 4 19 12 6 20 6 4" />
+    <path d="M7.2 5.45c0-1.08 1.18-1.74 2.1-1.18l10.2 6.23a1.6 1.6 0 0 1 0 3l-10.2 6.23c-.92.56-2.1-.1-2.1-1.18V5.45Z" />
   </svg>
 
 {:else if name === 'pause'}
@@ -244,8 +251,8 @@
     stroke="none"
     class={className}
   >
-    <rect x="6" y="4" width="4" height="16" rx="1.5" />
-    <rect x="14" y="4" width="4" height="16" rx="1.5" />
+    <rect x="6.5" y="4.5" width="3.8" height="15" rx="1.9" />
+    <rect x="13.7" y="4.5" width="3.8" height="15" rx="1.9" />
   </svg>
 
 {:else if name === 'skip-back'}
@@ -257,8 +264,8 @@
     stroke="none"
     class={className}
   >
-    <polygon points="19 20 9 12 19 4 19 20" />
-    <line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M19 6.2c0-.96-1.06-1.54-1.88-1.02l-8.2 5.8a1.25 1.25 0 0 0 0 2.04l8.2 5.8c.82.52 1.88-.06 1.88-1.02V6.2Z" />
+    <rect x="4.8" y="5.5" width="2.2" height="13" rx="1.1" />
   </svg>
 
 {:else if name === 'skip-forward' || name === 'next'}
@@ -270,8 +277,8 @@
     stroke="none"
     class={className}
   >
-    <polygon points="5 4 15 12 5 20 5 4" />
-    <line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M5 6.2c0-.96 1.06-1.54 1.88-1.02l8.2 5.8a1.25 1.25 0 0 1 0 2.04l-8.2 5.8C6.06 19.34 5 18.76 5 17.8V6.2Z" />
+    <rect x="17" y="5.5" width="2.2" height="13" rx="1.1" />
   </svg>
 
 {:else if name === 'shuffle'}
@@ -281,7 +288,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -300,7 +307,7 @@
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="2"
+      stroke-width="1.6"
       stroke-linecap="round"
       stroke-linejoin="round"
     >
@@ -310,7 +317,10 @@
       <path d="M21 13v1a4 4 0 0 1-4 4H3" />
     </svg>
     {#if repeatMode === 'one'}
-      <span class="absolute text-[9px] font-black leading-none bg-white text-black px-1 py-0.5 rounded-full -top-1 -right-1">1</span>
+      <span
+        class="absolute text-[8.5px] font-black leading-none w-3.5 h-3.5 flex items-center justify-center rounded-full -top-1 -right-1 shadow-sm"
+        style="background-color: var(--accent-primary, #2dd4bf); color: var(--accent-on, #04211d);"
+      >1</span>
     {/if}
   </div>
 
@@ -357,7 +367,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -373,7 +383,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -396,7 +406,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -412,7 +422,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -429,7 +439,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -444,7 +454,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -459,7 +469,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -474,7 +484,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -490,7 +500,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -506,7 +516,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -525,7 +535,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -540,17 +550,17 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
   >
-    <line x1="8" x2="21" y1="6" y2="6" />
-    <line x1="8" x2="21" y1="12" y2="12" />
-    <line x1="8" x2="21" y1="18" y2="18" />
-    <line x1="3" x2="3.01" y1="6" y2="6" stroke-width="3" />
-    <line x1="3" x2="3.01" y1="12" y2="12" stroke-width="3" />
-    <line x1="3" x2="3.01" y1="18" y2="18" stroke-width="3" />
+    <line x1="8.5" x2="20.5" y1="6.5" y2="6.5" />
+    <line x1="8.5" x2="20.5" y1="12" y2="12" />
+    <line x1="8.5" x2="16.5" y1="17.5" y2="17.5" />
+    <circle cx="4.25" cy="6.5" r="1.2" fill="currentColor" stroke="none" />
+    <circle cx="4.25" cy="12" r="1.2" fill="currentColor" stroke="none" />
+    <circle cx="4.25" cy="17.5" r="1.2" fill="currentColor" stroke="none" />
   </svg>
 
 {:else if name === 'music'}
@@ -560,7 +570,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -577,7 +587,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -594,7 +604,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -613,7 +623,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -628,7 +638,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -643,7 +653,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -658,7 +668,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -674,7 +684,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -690,7 +700,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -706,7 +716,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -724,7 +734,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -741,7 +751,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -759,7 +769,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -793,7 +803,7 @@
     viewBox="0 0 24 24"
     fill={filled ? 'currentColor' : 'none'}
     stroke="currentColor"
-    stroke-width={filled ? '0' : '2'}
+    stroke-width={filled ? '0' : '1.6'}
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -811,7 +821,7 @@
     viewBox="0 0 24 24"
     fill={filled ? 'currentColor' : 'none'}
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -827,7 +837,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -856,14 +866,16 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
   >
-    <path d="M9 18V5l12-2v13" />
-    <circle cx="6" cy="18" r="3" />
-    <circle cx="18" cy="16" r="3" />
+    <path d="M21 15V6" />
+    <path d="M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
+    <path d="M12 12H3" />
+    <path d="M16 6H3" />
+    <path d="M12 18H3" />
   </svg>
 
 {:else if name === 'album' || name === 'disc'}
@@ -873,12 +885,14 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
   >
-    <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />
+    <circle cx="12" cy="12" r="9.5" />
+    <circle cx="12" cy="12" r="3" />
+    <path d="M6.8 6.8a7.3 7.3 0 0 1 3.4-1.9" opacity="0.6" />
   </svg>
 
 {:else if name === 'log' || name === 'activity'}
@@ -888,14 +902,12 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
   >
-    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-    <polyline points="16 17 21 12 16 7" />
-    <line x1="21" y1="12" x2="9" y2="12" />
+    <path d="M22 12h-4l-3 8.5L9 3.5 6 12H2" />
   </svg>
 
 {:else if name === 'key'}
@@ -905,7 +917,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -922,7 +934,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -938,7 +950,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -956,7 +968,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -973,7 +985,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -989,7 +1001,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -1005,7 +1017,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -1022,7 +1034,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -1039,7 +1051,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -1054,7 +1066,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -1069,7 +1081,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -1087,7 +1099,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -1104,7 +1116,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -1121,7 +1133,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -1140,7 +1152,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -1158,7 +1170,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -1175,7 +1187,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -1191,7 +1203,7 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="2"
+    stroke-width="1.6"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
@@ -1199,5 +1211,112 @@
     <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
     <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
     <line x1="12" x2="12" y1="19" y2="22" />
+  </svg>
+
+{:else if name === 'window-min'}
+  <svg
+    width={px}
+    height={px}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    class={className}
+  >
+    <line x1="6" y1="12" x2="18" y2="12" />
+  </svg>
+
+{:else if name === 'window-max'}
+  <svg
+    width={px}
+    height={px}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class={className}
+  >
+    <rect x="6" y="6" width="12" height="12" rx="2" />
+  </svg>
+
+{:else if name === 'window-close'}
+  <svg
+    width={px}
+    height={px}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    class={className}
+  >
+    <path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" />
+  </svg>
+
+{:else if name === 'handoff'}
+  <svg
+    width={px}
+    height={px}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class={className}
+  >
+    <path d="M7 7h12m0 0-3.5-3.5M19 7l-3.5 3.5" />
+    <path d="M17 17H5m0 0 3.5 3.5M5 17l3.5-3.5" />
+  </svg>
+
+{:else if name === 'link'}
+  <svg
+    width={px}
+    height={px}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class={className}
+  >
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+  </svg>
+
+{:else if name === 'speaker'}
+  <svg
+    width={px}
+    height={px}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class={className}
+  >
+    <rect width="14" height="18" x="5" y="3" rx="3" />
+    <circle cx="12" cy="14" r="3.5" />
+    <circle cx="12" cy="7.5" r="0.75" fill="currentColor" stroke="none" />
+  </svg>
+
+{:else if name === 'infinity'}
+  <svg
+    width={px}
+    height={px}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.6"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class={className}
+  >
+    <path d="M12 12c-2-2.67-4-4-6-4a4 4 0 1 0 0 8c2 0 4-1.33 6-4Zm0 0c2 2.67 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.33-6 4Z" />
   </svg>
 {/if}

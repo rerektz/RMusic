@@ -40,7 +40,7 @@
     decoding="async"
   />
 {:else}
-  <div class="{rounded} bg-gradient-to-br from-zinc-800 to-zinc-900 border border-white/5 flex items-center justify-center text-zinc-500 shadow-inner {finalClass}">
+  <div class="{rounded} bg-gradient-to-br from-panel to-panel border border-white/5 flex items-center justify-center text-muted-fg/80 shadow-inner {finalClass}">
     <Icon name="music" size={iconSize} />
   </div>
 {/if}

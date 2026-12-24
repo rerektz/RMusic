@@ -124,16 +124,17 @@
   }
 
   .am-toggle:checked {
-    background: #2dd4bf;
+    background: var(--accent-primary, #2dd4bf);
   }
 
   .am-toggle:checked::after {
     transform: translateX(18px);
-    background: #0a0a0a;
+    background: var(--accent-on, #04211d);
   }
 
   .am-toggle:focus-visible {
-    outline: 2px solid #2dd4bf;
+    outline: 2px solid var(--accent-primary, #2dd4bf);
+    outline-offset: 2px;
   }
 
   .am-range {
@@ -151,8 +152,8 @@
     width: 14px;
     height: 14px;
     border-radius: 9999px;
-    background: #2dd4bf;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    background: var(--accent-primary, #2dd4bf);
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 255, 255, 0.12);
     cursor: pointer;
     transition: transform 120ms ease-out;
   }
@@ -166,9 +167,113 @@
     height: 14px;
     border: none;
     border-radius: 9999px;
-    background: #2dd4bf;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    background: var(--accent-primary, #2dd4bf);
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.5), 0 0 0 2px rgba(255, 255, 255, 0.12);
     cursor: pointer;
+  }
+
+  /* Elevated studio surface: subtle top sheen without cheap heavy outlines. */
+  .rm-surface {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.025) 100%), var(--color-panel);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+
+  .rm-surface:hover {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.035) 100%), var(--color-panel2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.11), 0 10px 28px rgba(0, 0, 0, 0.36);
+  }
+
+  .rm-hero-scrim {
+    background:
+      linear-gradient(95deg, rgba(10, 10, 10, 0.92) 0%, rgba(10, 10, 10, 0.72) 48%, rgba(10, 10, 10, 0.34) 100%),
+      linear-gradient(180deg, rgba(10, 10, 10, 0.12) 0%, rgba(10, 10, 10, 0.65) 100%);
+  }
+
+  /* Shared luxury button & control primitives (PC + Android GPU-safe, no heavy blur) */
+  .rm-btn-primary {
+    background: linear-gradient(180deg, #ffffff 0%, #e7e7ea 100%);
+    color: #0b0b0c;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 6px 18px rgba(0, 0, 0, 0.36);
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, filter 160ms ease;
+  }
+
+  .rm-btn-primary:hover {
+    filter: brightness(1.03);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 8px 22px rgba(0, 0, 0, 0.44);
+  }
+
+  .rm-btn-primary:active {
+    transform: scale(0.97);
+  }
+
+  .rm-btn-accent {
+    background: linear-gradient(180deg, color-mix(in oklab, var(--accent-primary, #2dd4bf) 100%, white 12%) 0%, var(--accent-primary, #2dd4bf) 100%);
+    color: var(--accent-on, #04211d);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 8px 22px color-mix(in oklab, var(--accent-primary, #2dd4bf) 26%, transparent);
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, filter 160ms ease;
+  }
+
+  .rm-btn-accent:hover {
+    filter: brightness(1.06);
+  }
+
+  .rm-btn-accent:active {
+    transform: scale(0.96);
+  }
+
+  .rm-btn-ghost {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.04) 100%);
+    color: rgba(255, 255, 255, 0.88);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 0 0 1px rgba(255, 255, 255, 0.07);
+    transition: background-color 150ms ease, color 150ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease;
+  }
+
+  .rm-btn-ghost:hover {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.065) 100%);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 0 0 1px rgba(255, 255, 255, 0.12);
+  }
+
+  .rm-btn-ghost:active {
+    transform: scale(0.97);
+  }
+
+  .rm-icon-btn {
+    background: rgba(255, 255, 255, 0.055);
+    color: rgba(255, 255, 255, 0.78);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    transition: background-color 150ms ease, color 150ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease;
+  }
+
+  .rm-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 0 0 1px rgba(255, 255, 255, 0.11);
+  }
+
+  .rm-icon-btn:active {
+    transform: scale(0.92);
+  }
+
+  .rm-icon-btn:disabled {
+    opacity: 0.3;
+    pointer-events: none;
+  }
+
+  .rm-btn-play {
+    background: linear-gradient(180deg, #ffffff 0%, #e4e4e8 100%);
+    color: #09090b;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 8px 24px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(255, 255, 255, 0.18);
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+  }
+
+  .rm-btn-play:hover {
+    transform: scale(1.045);
+    box-shadow: inset 0 1px 0 #ffffff, 0 10px 28px rgba(0, 0, 0, 0.56), 0 0 0 1px rgba(255, 255, 255, 0.28);
+  }
+
+  .rm-btn-play:active {
+    transform: scale(0.94);
   }
 }
 
@@ -195,10 +300,10 @@ input {
 }
 
 .bc-glass-dock {
-  background: linear-gradient(180deg, rgba(31, 31, 31, 0.86) 0%, rgba(18, 18, 18, 0.92) 100%);
-  -webkit-backdrop-filter: blur(16px) saturate(165%);
-  backdrop-filter: blur(16px) saturate(165%);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  background: linear-gradient(180deg, rgba(28, 28, 30, 0.86) 0%, rgba(14, 14, 16, 0.94) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
 }
 
 .bc-art-blur {
@@ -275,14 +380,14 @@ img[data-broken='true'] {
 /* Consistent keyboard focus ring across the dark UI (browser defaults are nearly
    invisible on #08080a). Only shows for keyboard navigation, never mouse clicks. */
 :focus-visible {
-  outline: 2px solid #2dd4bf;
+  outline: 2px solid var(--accent-primary, #2dd4bf);
   outline-offset: 2px;
   border-radius: 4px;
 }
 
 ::selection {
-  background: #2dd4bf;
-  color: #04211d;
+  background: var(--accent-primary, #2dd4bf);
+  color: var(--accent-on, #04211d);
 }
 
 @keyframes eq-bar {

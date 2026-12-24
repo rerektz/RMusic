@@ -168,7 +168,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
           <button
             type="button"
             onclick={onOpenDeviceSync}
-            class="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-white/[0.08] hover:bg-white/[0.14] flex items-center justify-center text-zinc-200 hover:text-white transition-all active:scale-95"
+            class="h-8 w-8 sm:h-9 sm:w-9 rounded-full bg-white/[0.08] hover:bg-white/[0.14] flex items-center justify-center text-white/85 hover:text-white transition-[background-color,color,transform,opacity,width,height] active:scale-95"
             title="Sync Devices"
           >
             <Icon name="refresh-cw" size={16} />
@@ -191,9 +191,9 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             <h4 class="text-sm sm:text-base font-semibold text-white">Downloads</h4>
           </div>
         </div>
-        <div class="flex items-center gap-2 text-zinc-500 shrink-0">
-          <span class="text-xs font-mono tabular-nums text-zinc-400">{downloadedTracks.length}</span>
-          <Icon name="chevron-right" size={16} class="text-zinc-500" />
+        <div class="flex items-center gap-2 text-muted-fg/80 shrink-0">
+          <span class="text-xs font-mono tabular-nums text-muted-fg">{downloadedTracks.length}</span>
+          <Icon name="chevron-right" size={16} class="text-muted-fg/80" />
         </div>
       </button>
 
@@ -209,9 +209,9 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             <h4 class="text-sm sm:text-base font-semibold text-white">Local Music</h4>
           </div>
         </div>
-        <div class="flex items-center gap-2 text-zinc-500 shrink-0">
-          <span class="text-xs font-mono tabular-nums text-zinc-400">{scannedLocalTracks.length}</span>
-          <Icon name="chevron-right" size={16} class="text-zinc-500" />
+        <div class="flex items-center gap-2 text-muted-fg/80 shrink-0">
+          <span class="text-xs font-mono tabular-nums text-muted-fg">{scannedLocalTracks.length}</span>
+          <Icon name="chevron-right" size={16} class="text-muted-fg/80" />
         </div>
       </button>
 
@@ -227,9 +227,9 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             <h4 class="text-sm sm:text-base font-semibold text-white">Favorites</h4>
           </div>
         </div>
-        <div class="flex items-center gap-2 text-zinc-500 shrink-0">
-          <span class="text-xs font-mono tabular-nums text-zinc-400">{favoriteTracks.length}</span>
-          <Icon name="chevron-right" size={16} class="text-zinc-500" />
+        <div class="flex items-center gap-2 text-muted-fg/80 shrink-0">
+          <span class="text-xs font-mono tabular-nums text-muted-fg">{favoriteTracks.length}</span>
+          <Icon name="chevron-right" size={16} class="text-muted-fg/80" />
         </div>
       </button>
     </div>
@@ -238,7 +238,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
     <section class="space-y-3 pt-2">
       <div class="flex items-center justify-between">
         <h3 class="text-lg sm:text-xl font-bold text-white tracking-tight">Playlists</h3>
-        <span class="text-xs font-mono tabular-nums text-zinc-500">{userPlaylists.length}</span>
+        <span class="text-xs font-mono tabular-nums text-muted-fg/80">{userPlaylists.length}</span>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(156px,1fr))] gap-4">
@@ -252,7 +252,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             <Icon name="plus" size={32} />
           </div>
           <span class="mt-2 text-[13px] font-semibold text-white truncate max-w-full">New playlist</span>
-          <span class="text-[11px] text-zinc-400 mt-0.5 truncate max-w-full">Custom collection</span>
+          <span class="text-[11px] text-muted-fg mt-0.5 truncate max-w-full">Custom collection</span>
         </button>
 
         <!-- Card 2: Import Spotify -->
@@ -265,7 +265,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             <Icon name="spotify" size={32} class="text-white" />
           </div>
           <span class="mt-2 text-[13px] font-semibold text-white truncate max-w-full">Import Spotify</span>
-          <span class="text-[11px] text-zinc-400 mt-0.5 truncate max-w-full">From a playlist link</span>
+          <span class="text-[11px] text-muted-fg mt-0.5 truncate max-w-full">From a playlist link</span>
         </button>
 
         <!-- User Saved Playlists (Frameless Mosaic Covers) -->
@@ -277,7 +277,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onSelectLocalPlaylist(pl)}
             class="group flex flex-col cursor-pointer active:scale-[0.98] transition-transform select-none"
           >
-            <div class="aspect-square w-full rounded-2xl overflow-hidden bg-panel2 shadow-[0_8px_24px_rgba(0,0,0,0.45)] ring-1 ring-inset ring-white/[0.08] relative">
+            <div class="aspect-square w-full rounded-2xl overflow-hidden bg-panel2 ring-1 ring-inset ring-white/[0.08] relative">
               {#if pl.tracks && pl.tracks.length >= 4}
                 <div class="grid grid-cols-2 grid-rows-2 w-full h-full">
                   {#each pl.tracks.slice(0, 4) as pt}
@@ -285,15 +285,15 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
                   {/each}
                 </div>
               {:else if pl.tracks && pl.tracks.length > 0}
-                <img src={getHighResCoverUrl(pl.tracks[0].thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+                <img src={getHighResCoverUrl(pl.tracks[0].thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-300" />
               {:else}
-                <div class="w-full h-full flex items-center justify-center text-zinc-600">
+                <div class="w-full h-full flex items-center justify-center text-muted-fg/60">
                   <Icon name="library" size={26} />
                 </div>
               {/if}
             </div>
             <h4 class="mt-2 text-[13px] font-semibold text-white truncate">{pl.name}</h4>
-            <p class="text-[11px] text-zinc-400 mt-0.5">{pl.tracks?.length || 0} songs</p>
+            <p class="text-[11px] text-muted-fg mt-0.5">{pl.tracks?.length || 0} songs</p>
           </div>
         {/each}
       </div>
@@ -302,14 +302,14 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
     <!-- CLOUD ACCOUNT SIGN-IN SECTION (Compact Single-Row Card) -->
     {#if !isYtLoggedIn}
       <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-panel ring-1 ring-inset ring-white/[0.07] px-4 py-3">
-        <p class="text-xs text-zinc-400 leading-relaxed min-w-0">
+        <p class="text-xs text-muted-fg leading-relaxed min-w-0">
           Masuk akun RMusic Cloud untuk menyinkronkan favorit, playlist, dan riwayat antara PC &amp; HP.
         </p>
         <div class="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onclick={() => onOpenYtSync?.()}
-            class="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-zinc-200 px-4 py-2 text-xs font-semibold text-black active:scale-95 transition-all cursor-pointer"
+            class="rm-btn-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
           >
             Masuk
           </button>
@@ -317,7 +317,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             <button
               type="button"
               onclick={onOpenDeviceSync}
-              class="inline-flex items-center gap-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] ring-1 ring-inset ring-white/[0.08] px-3.5 py-2 text-xs font-semibold text-white active:scale-95 transition-all cursor-pointer"
+              class="rm-btn-ghost inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold cursor-pointer"
             >
               <Icon name="refresh-cw" size={13} class="text-white" />
               <span>Sync</span>
@@ -334,7 +334,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
         <button
           type="button"
           onclick={() => onSetLibrarySubTab('all')}
-          class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/80 hover:text-white transition-all active:scale-95"
+          class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/80 hover:text-white transition-[background-color,color,transform,opacity,width,height] active:scale-95"
         >
           <Icon name="chevron-left" size={16} />
           <span>Back to Library</span>
@@ -343,7 +343,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
           <button
             type="button"
             onclick={onOpenDownloadFolder}
-            class="text-xs text-zinc-400 hover:text-white"
+            class="text-xs text-muted-fg hover:text-white"
           >
             Open Folder
           </button>
@@ -352,22 +352,22 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
 
       <div class="flex items-center justify-between pt-2">
         <h3 class="text-2xl font-bold text-white tracking-tight">Downloads</h3>
-        <span class="text-xs font-mono tabular-nums text-zinc-400">{downloadedTracks.length} saved tracks</span>
+        <span class="text-xs font-mono tabular-nums text-muted-fg">{downloadedTracks.length} saved tracks</span>
       </div>
 
       {#if downloadedTracks.length === 0}
         <div class="flex flex-col items-center justify-center py-16 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-zinc-400">
+          <div class="w-12 h-12 rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-muted-fg">
             <Icon name="download" size={22} />
           </div>
           <div class="space-y-1">
             <h4 class="text-sm sm:text-base font-bold text-white">No Downloaded Tracks</h4>
-            <p class="text-xs text-zinc-400 max-w-xs">Tap the download button on any track to listen offline anytime.</p>
+            <p class="text-xs text-muted-fg max-w-xs">Tap the download button on any track to listen offline anytime.</p>
           </div>
           <button
             type="button"
             onclick={onNavigateToSearch}
-            class="mt-1 px-5 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-transform active:scale-95 cursor-pointer"
+            class="rm-btn-primary mt-1 px-5 py-2 rounded-full text-xs font-semibold cursor-pointer"
           >
             Explore Music
           </button>
@@ -412,17 +412,17 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
           <Icon name="chevron-left" size={16} />
           <span>Back to Library</span>
         </button>
-        <span class="text-xs font-mono text-zinc-400 shrink-0">{filteredLocalTracks.length} tracks</span>
+        <span class="text-xs font-mono text-muted-fg shrink-0">{filteredLocalTracks.length} tracks</span>
       </div>
 
       <div class="space-y-1">
         <div class="flex flex-wrap items-center gap-2">
           <h3 class="text-xl sm:text-2xl font-bold text-white tracking-tight">Local Music</h3>
-          <span class="text-[10px] bg-white/[0.1] text-zinc-200 px-2 py-0.5 rounded-full font-mono font-semibold">
+          <span class="text-[10px] bg-white/[0.1] text-white/85 px-2 py-0.5 rounded-full font-mono font-semibold">
             FLAC &amp; AUDIO
           </span>
         </div>
-        <p class="text-xs text-zinc-400">Play audio files directly from your device storage offline</p>
+        <p class="text-xs text-muted-fg">Play audio files directly from your device storage offline</p>
       </div>
 
       <div class="grid grid-cols-2 sm:flex sm:items-center gap-2">
@@ -430,9 +430,9 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
           <button
             type="button"
             onclick={onPickScanFolder}
-            class="h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl bg-white/[0.07] hover:bg-white/[0.12] border border-white/10 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 transition-transform active:scale-95 whitespace-nowrap"
+            class="rm-btn-ghost h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer"
           >
-            <Icon name="folder" size={16} class="text-zinc-300 shrink-0" />
+            <Icon name="folder" size={16} class="text-white/75 shrink-0" />
             <span>Choose Folder</span>
           </button>
         {/if}
@@ -440,7 +440,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
           type="button"
           onclick={() => onScanLocalMusic?.(selectedScanFolder || undefined)}
           disabled={isScanningLocal}
-          class="{onPickScanFolder ? '' : 'col-span-2'} h-9 sm:h-10 px-3.5 sm:px-5 rounded-xl bg-white hover:bg-zinc-200 text-black text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 shadow-md transition-transform active:scale-95 disabled:opacity-50 whitespace-nowrap"
+          class="rm-btn-primary {onPickScanFolder ? '' : 'col-span-2'} h-9 sm:h-10 px-3.5 sm:px-5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 sm:gap-2 disabled:opacity-50 whitespace-nowrap cursor-pointer"
         >
           {#if isScanningLocal}
             <div class="w-3.5 h-3.5 border-2 border-black border-t-transparent rounded-full animate-spin shrink-0"></div>
@@ -454,8 +454,8 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
 
       {#if selectedScanFolder}
         <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-panel border border-white/[0.1] text-xs">
-          <div class="flex items-center gap-2 min-w-0 text-zinc-200">
-            <Icon name="folder" size={16} class="text-zinc-300 shrink-0" />
+          <div class="flex items-center gap-2 min-w-0 text-white/85">
+            <Icon name="folder" size={16} class="text-white/75 shrink-0" />
             <span class="truncate font-mono">{selectedScanFolder}</span>
           </div>
           {#if onClearScanFolder}
@@ -492,9 +492,9 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             type="text"
             bind:value={localSearchQuery}
             placeholder="Search local tracks by title or format..."
-            class="w-full h-10 px-3.5 pl-9 rounded-xl bg-white/[0.05] border border-white/10 text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-white/30"
+            class="w-full h-10 px-3.5 pl-9 rounded-xl bg-white/[0.05] border border-white/10 text-white text-xs placeholder-muted-fg/80 focus:outline-none focus:border-white/30"
           />
-          <div class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400">
+          <div class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-fg">
             <Icon name="search" size={16} />
           </div>
         </div>
@@ -502,12 +502,12 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
 
       {#if scannedLocalTracks.length === 0}
         <div class="flex flex-col items-center justify-center py-14 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-zinc-400">
+          <div class="w-12 h-12 rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-muted-fg">
             <Icon name="music" size={22} />
           </div>
           <div class="space-y-1">
             <h4 class="text-sm sm:text-base font-bold text-white">No Local Tracks Scanned</h4>
-            <p class="text-xs text-zinc-400 max-w-sm leading-relaxed">
+            <p class="text-xs text-muted-fg max-w-sm leading-relaxed">
               Tap <strong>Scan Music</strong> to detect audio files (FLAC, MP3, WAV, M4A, OGG) or pick a folder.
             </p>
           </div>
@@ -515,7 +515,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             type="button"
             onclick={() => onScanLocalMusic?.(selectedScanFolder || undefined)}
             disabled={isScanningLocal}
-            class="mt-1 px-5 py-2 rounded-full bg-white text-black font-semibold text-xs hover:bg-zinc-200 transition-transform active:scale-95 disabled:opacity-50 cursor-pointer"
+            class="mt-1 px-5 py-2 rounded-full bg-white text-black font-semibold text-xs hover:bg-white/85 transition-transform active:scale-95 disabled:opacity-50 cursor-pointer"
           >
             {isScanningLocal ? 'Scanning...' : 'Scan Now'}
           </button>
@@ -524,24 +524,24 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
         <div class="space-y-1">
           {#each filteredLocalTracks as track, idx (track.file_path + '_' + idx)}
             <div
-              class="group flex items-center justify-between p-2.5 sm:p-3 rounded-xl hover:bg-white/[0.04] transition-all border border-transparent hover:border-white/5"
+              class="group flex items-center justify-between p-2.5 sm:p-3 rounded-xl hover:bg-white/[0.04] transition-[background-color,color,transform,opacity,width,height] border border-transparent hover:border-white/5"
             >
               <button
                 type="button"
                 onclick={() => onPlayLocalTrack?.(track)}
                 class="flex items-center gap-3 min-w-0 flex-1 text-left"
               >
-                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-zinc-800 flex items-center justify-center text-white shrink-0 group-hover:bg-white group-hover:text-black transition-colors shadow-sm">
+                <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg bg-panel flex items-center justify-center text-white shrink-0 group-hover:bg-white group-hover:text-black transition-colors shadow-sm">
                   <Icon name="play" size={16} filled={true} />
                 </div>
                 <div class="min-w-0 flex-1">
                   <div class="text-xs sm:text-sm font-bold text-white truncate flex items-center gap-2">
                     {track.title}
-                    <span class="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded {track.format === 'FLAC' ? 'bg-white/[0.16] text-white' : 'bg-white/10 text-zinc-300'}">
+                    <span class="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded {track.format === 'FLAC' ? 'bg-white/[0.16] text-white' : 'bg-white/10 text-white/75'}">
                       {track.format}
                     </span>
                   </div>
-                  <div class="text-[11px] text-zinc-400 truncate mt-0.5 flex items-center gap-2">
+                  <div class="text-[11px] text-muted-fg truncate mt-0.5 flex items-center gap-2">
                     <span>{track.artist}</span>
                     <span>•</span>
                     <span class="font-mono">{(track.file_size_bytes / 1024 / 1024).toFixed(1)} MB</span>
@@ -561,7 +561,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
         <button
           type="button"
           onclick={() => onSetLibrarySubTab('all')}
-          class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/80 hover:text-white transition-all active:scale-95"
+          class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/80 hover:text-white transition-[background-color,color,transform,opacity,width,height] active:scale-95"
         >
           <Icon name="chevron-left" size={16} />
           <span>Back to Library</span>
@@ -570,22 +570,22 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
 
       <div class="flex items-center justify-between pt-2">
         <h3 class="text-2xl font-bold text-white tracking-tight">Liked Songs</h3>
-        <span class="text-xs font-mono tabular-nums text-zinc-400">{favoriteTracks.length} songs</span>
+        <span class="text-xs font-mono tabular-nums text-muted-fg">{favoriteTracks.length} songs</span>
       </div>
 
       {#if favoriteTracks.length === 0}
         <div class="flex flex-col items-center justify-center py-16 text-center space-y-3">
-          <div class="w-12 h-12 rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-zinc-400">
+          <div class="w-12 h-12 rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-muted-fg">
             <Icon name="heart" size={22} />
           </div>
           <div class="space-y-1">
             <h4 class="text-base font-bold text-white">No Liked Songs Yet</h4>
-            <p class="text-xs text-zinc-400 max-w-xs">Tap the heart icon on any track you love to save it here.</p>
+            <p class="text-xs text-muted-fg max-w-xs">Tap the heart icon on any track you love to save it here.</p>
           </div>
           <button
             type="button"
             onclick={onNavigateToSearch}
-            class="mt-1 px-5 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-transform active:scale-95 cursor-pointer"
+            class="rm-btn-primary mt-1 px-5 py-2 rounded-full text-xs font-semibold cursor-pointer"
           >
             Explore Music
           </button>
@@ -628,7 +628,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
           onclick={() => {
             confirmDeletePlaylist = true;
           }}
-          class="px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 active:scale-95 transition-all whitespace-nowrap shrink-0"
+          class="px-3 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-xs font-semibold text-rose-400 hover:bg-rose-500/20 active:scale-95 transition-[background-color,color,transform,opacity,width,height] whitespace-nowrap shrink-0"
         >
           Delete Playlist
         </button>
@@ -636,7 +636,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
 
       <!-- Playlist Hero (Horizontal on Desktop, Centered on Mobile) -->
       <div class="flex flex-col sm:flex-row items-center sm:items-end text-center sm:text-left gap-5 sm:gap-7 pb-2 pt-0.5">
-        <div class="relative w-40 h-40 sm:w-48 sm:h-48 rounded-2xl overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.65)] bg-neutral-900 ring-1 ring-inset ring-white/[0.1] shrink-0">
+        <div class="relative w-40 h-40 sm:w-48 sm:h-48 rounded-2xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.1] shrink-0">
           {#if viewingLocalPlaylist.tracks.length >= 4}
             <div class="grid grid-cols-2 grid-rows-2 w-full h-full">
               {#each viewingLocalPlaylist.tracks.slice(0, 4) as mt}
@@ -646,7 +646,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
           {:else if viewingLocalPlaylist.tracks.length > 0}
             <img src={getHighResCoverUrl(viewingLocalPlaylist.tracks[0].thumbnail_url, 'card')} alt="" class="w-full h-full object-cover" />
           {:else}
-            <div class="w-full h-full flex items-center justify-center bg-zinc-900 text-zinc-600">
+            <div class="w-full h-full flex items-center justify-center bg-panel text-muted-fg/60">
               <Icon name="library" size={42} />
             </div>
           {/if}
@@ -683,7 +683,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
                   }
                   isEditingPlaylistName = false;
                 }}
-                class="px-3.5 py-1.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-all"
+                class="px-3.5 py-1.5 rounded-xl bg-white text-black text-xs font-semibold hover:bg-white/85 transition-[background-color,color,transform,opacity,width,height]"
               >
                 Save
               </button>
@@ -700,7 +700,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
                     editPlaylistNameInput = viewingLocalPlaylist!.name;
                     isEditingPlaylistName = true;
                   }}
-                  class="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white transition-all text-xs shrink-0"
+                  class="w-7 h-7 rounded-lg hover:bg-white/10 flex items-center justify-center text-muted-fg hover:text-white transition-[background-color,color,transform,opacity,width,height] text-xs shrink-0"
                   title="Rename Playlist"
                 >
                   <Icon name="edit" size={16} />
@@ -727,7 +727,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
                     onSelectTrack(0, viewingLocalPlaylist!.tracks);
                   }
                 }}
-                class="h-10 px-6 rounded-full bg-white hover:bg-zinc-200 hover:scale-105 active:scale-95 shadow-xl flex items-center justify-center gap-2 text-black text-sm font-semibold transition-transform shrink-0"
+                class="rm-btn-primary h-10 px-6 rounded-full flex items-center justify-center gap-2 text-sm font-semibold shrink-0 cursor-pointer"
                 title="Play All"
               >
                 {#if isPlaying && viewingLocalPlaylist.tracks.some(t => t.id === currentTrack?.id)}
@@ -747,7 +747,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
                     const shuffled = shuffleFisherYates(viewingLocalPlaylist!.tracks);
                     onSelectTrack(0, shuffled);
                   }}
-                  class="h-10 px-5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] ring-1 ring-inset ring-white/[0.08] flex items-center justify-center gap-2 text-white text-sm font-semibold active:scale-95 transition-all shrink-0"
+                  class="rm-btn-ghost h-10 px-5 rounded-full flex items-center justify-center gap-2 text-sm font-semibold shrink-0 cursor-pointer"
                   title="Shuffle"
                 >
                   <Icon name="shuffle" size={15} />
@@ -767,7 +767,8 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
                     }
                   }
                 }}
-                class="h-10 w-10 rounded-full flex items-center justify-center active:scale-90 transition-all shrink-0 {allPlaylistDownloaded ? 'text-white bg-white/[0.16]' : 'bg-white/[0.07] text-zinc-300 hover:text-white hover:bg-white/12'}"
+                class="rm-icon-btn h-10 w-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+                style={allPlaylistDownloaded ? 'color: var(--accent-primary, #2dd4bf); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px color-mix(in oklab, var(--accent-primary, #2dd4bf) 35%, transparent);' : ''}
                 title={allPlaylistDownloaded ? 'All tracks downloaded' : 'Download playlist'}
               >
                 <Icon name="download" size={16} downloadState={allPlaylistDownloaded ? 'downloaded' : 'idle'} />
@@ -781,7 +782,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
                     editPlaylistNameInput = viewingLocalPlaylist!.name;
                     isEditingPlaylistName = true;
                   }}
-                  class="h-10 w-10 rounded-full bg-white/[0.06] flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/12 active:scale-90 transition-all shrink-0"
+                  class="rm-icon-btn h-10 w-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
                   title="Rename Playlist"
                 >
                   <Icon name="edit" size={16} />
@@ -795,33 +796,34 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
       {#if viewingLocalPlaylist.tracks.length > 3}
         <div class="flex items-center justify-between gap-2 pb-1">
           <div class="relative flex-1 min-w-0 sm:max-w-xs">
-            <Icon name="search" size={16} class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+            <Icon name="search" size={16} class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-fg pointer-events-none" />
             <input
               type="text"
               bind:value={playlistSearchQuery}
               placeholder="Filter tracks..."
-              class="w-full h-9 rounded-xl bg-white/[0.06] border border-white/10 focus:border-white/30 pl-8 pr-7 text-xs text-white placeholder-zinc-400 outline-none transition-all"
+              class="w-full h-9 rounded-xl bg-white/[0.06] border border-white/10 focus:border-white/30 pl-8 pr-7 text-xs text-white placeholder-muted-fg outline-none transition-[background-color,color,transform,opacity,width,height]"
             />
             {#if playlistSearchQuery}
               <button
                 type="button"
                 onclick={() => (playlistSearchQuery = '')}
-                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400 hover:text-white"
+                aria-label="Clear filter"
+                class="absolute right-2 top-1/2 -translate-y-1/2 h-5 w-5 rounded-full hover:bg-white/10 flex items-center justify-center text-muted-fg hover:text-white cursor-pointer"
               >
-                ✕
+                <Icon name="x" size={12} />
               </button>
             {/if}
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            <span class="hidden sm:inline text-[11px] text-zinc-400">Sort:</span>
+            <span class="hidden sm:inline text-[11px] text-muted-fg">Sort:</span>
             <select
               bind:value={playlistSortMode}
               class="h-9 rounded-xl bg-white/[0.06] border border-white/10 px-2.5 text-xs font-semibold text-white outline-none cursor-pointer max-w-[130px]"
             >
-              <option value="default" class="bg-zinc-900">Default Order</option>
-              <option value="title" class="bg-zinc-900">Title (A-Z)</option>
-              <option value="artist" class="bg-zinc-900">Artist (A-Z)</option>
-              <option value="duration" class="bg-zinc-900">Duration</option>
+              <option value="default" class="bg-panel">Default Order</option>
+              <option value="title" class="bg-panel">Title (A-Z)</option>
+              <option value="artist" class="bg-panel">Artist (A-Z)</option>
+              <option value="duration" class="bg-panel">Duration</option>
             </select>
           </div>
         </div>
@@ -830,23 +832,23 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
       <!-- Tracks List -->
       {#if viewingLocalPlaylist.tracks.length === 0}
         <div class="flex flex-col items-center justify-center py-14 text-center space-y-3 rounded-2xl bg-white/[0.02] ring-1 ring-inset ring-white/[0.05]">
-          <div class="w-11 h-11 rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-zinc-400">
+          <div class="w-11 h-11 rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-muted-fg">
             <Icon name="music" size={20} />
           </div>
           <div class="space-y-1">
             <h4 class="text-sm font-bold text-white">Playlist is Empty</h4>
-            <p class="text-xs text-zinc-400 max-w-xs">Add tracks from search, home, or the three-dot menu on any song.</p>
+            <p class="text-xs text-muted-fg max-w-xs">Add tracks from search, home, or the three-dot menu on any song.</p>
           </div>
           <button
             type="button"
             onclick={onNavigateToSearch}
-            class="mt-1 px-4 py-1.5 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-transform active:scale-95 cursor-pointer"
+            class="mt-1 px-4 py-1.5 rounded-full bg-white text-black text-xs font-semibold hover:bg-white/85 transition-transform active:scale-95 cursor-pointer"
           >
             Find Songs
           </button>
         </div>
       {:else}
-        <div class="hidden sm:flex items-center gap-3 px-3 pb-1.5 mb-1 border-b border-white/[0.06] text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500 select-none">
+        <div class="hidden sm:flex items-center gap-3 px-3 pb-1.5 mb-1 border-b border-white/[0.06] text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-fg/80 select-none">
           <span class="w-7 text-center shrink-0">#</span>
           <span class="flex-1 min-w-0">Title</span>
           <span class="w-16 text-right pr-2 shrink-0">Duration</span>
@@ -880,7 +882,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
                 draggedPlaylistIdx = null;
                 dragOverPlaylistIdx = null;
               }}
-              class="rounded-xl transition-all {canReorderPlaylist ? 'cursor-grab active:cursor-grabbing' : ''} {dragOverPlaylistIdx === idx && draggedPlaylistIdx !== idx ? 'ring-1 ring-[var(--accent-primary,#fff)]/60 bg-white/[0.04]' : ''}"
+              class="rounded-xl transition-[background-color,color,transform,opacity,width,height] {canReorderPlaylist ? 'cursor-grab active:cursor-grabbing' : ''} {dragOverPlaylistIdx === idx && draggedPlaylistIdx !== idx ? 'ring-1 ring-[var(--accent-primary,#fff)]/60 bg-white/[0.04]' : ''}"
             >
               <TrackRow
                 track={t}
@@ -907,7 +909,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
         <button
           type="button"
           onclick={() => onSetLibrarySubTab('all')}
-          class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/80 hover:text-white transition-all active:scale-95"
+          class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/80 hover:text-white transition-[background-color,color,transform,opacity,width,height] active:scale-95"
         >
           <Icon name="chevron-left" size={16} />
           <span>Back to Library</span>
@@ -915,7 +917,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
       </div>
       <div class="flex items-center justify-between pt-2">
         <h3 class="text-2xl font-bold text-white tracking-tight">Saved Albums</h3>
-        <span class="text-xs font-mono tabular-nums text-zinc-400">{savedAlbums.length} albums</span>
+        <span class="text-xs font-mono tabular-nums text-muted-fg">{savedAlbums.length} albums</span>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(156px,1fr))] gap-3.5 sm:gap-4">
         {#each savedAlbums as alb (alb.id)}
@@ -924,11 +926,11 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             onclick={() => onNavigateToCollection(alb.id)}
             class="group flex flex-col text-left cursor-pointer active:scale-[0.98] transition-transform"
           >
-            <div class="aspect-square w-full rounded-xl overflow-hidden bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08] relative">
-              <img src={getHighResCoverUrl(alb.cover_url, 'card')} alt="" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+            <div class="aspect-square w-full rounded-xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.08] relative">
+              <img src={getHighResCoverUrl(alb.cover_url, 'card')} alt="" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-300" />
             </div>
             <h4 class="mt-2 text-xs sm:text-[13px] font-semibold text-white truncate">{alb.name}</h4>
-            <p class="text-[11px] text-zinc-400 truncate mt-0.5">{alb.artist}</p>
+            <p class="text-[11px] text-muted-fg truncate mt-0.5">{alb.artist}</p>
           </button>
         {/each}
       </div>
@@ -941,7 +943,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
         <button
           type="button"
           onclick={() => onSetLibrarySubTab('all')}
-          class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/80 hover:text-white transition-all active:scale-95"
+          class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/80 hover:text-white transition-[background-color,color,transform,opacity,width,height] active:scale-95"
         >
           <Icon name="chevron-left" size={16} />
           <span>Back to Library</span>
@@ -949,7 +951,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
       </div>
       <div class="flex items-center justify-between pt-2">
         <h3 class="text-2xl font-bold text-white tracking-tight">Favorite Artists</h3>
-        <span class="text-xs font-mono tabular-nums text-zinc-400">{savedArtists.length} artists</span>
+        <span class="text-xs font-mono tabular-nums text-muted-fg">{savedArtists.length} artists</span>
       </div>
       <div class="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(145px,1fr))] gap-4">
         {#each savedArtists as art (art.id)}
@@ -958,17 +960,17 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
             onclick={() => onNavigateToArtist(art.name, art.id)}
             class="group flex flex-col items-center text-center cursor-pointer active:scale-[0.98] transition-transform"
           >
-            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.1]">
+            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.1]">
               {#if art.avatar_url}
-                <img src={getHighResCoverUrl(art.avatar_url, 'card')} alt="" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                <img src={getHighResCoverUrl(art.avatar_url, 'card')} alt="" loading="lazy" decoding="async" class="w-full h-full object-cover transition-transform duration-300" />
               {:else}
-                <div class="w-full h-full flex items-center justify-center text-zinc-500">
+                <div class="w-full h-full flex items-center justify-center text-muted-fg/80">
                   <Icon name="user" size={32} />
                 </div>
               {/if}
             </div>
             <h4 class="mt-2.5 text-xs sm:text-[13px] font-semibold text-white truncate w-full">{art.name}</h4>
-            <p class="text-[11px] text-zinc-400 mt-0.5">Artist</p>
+            <p class="text-[11px] text-muted-fg mt-0.5">Artist</p>
           </button>
         {/each}
       </div>
@@ -980,7 +982,7 @@ import type { TrackInfo, DownloadedTrackInfo, ScannedAudioTrack } from '../types
       <button
         type="button"
         onclick={() => onSetLibrarySubTab('all')}
-        class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/80 hover:text-white transition-all active:scale-95"
+        class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-white/80 hover:text-white transition-[background-color,color,transform,opacity,width,height] active:scale-95"
       >
         <Icon name="chevron-left" size={16} />
         <span>Back to Library</span>

@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { TrackInfo, CustomPlaylist } from '../types';
   import { deviceSync as deviceSyncMgr } from '../lib/deviceSync';
+  import Icon from './Icon.svelte';
 
   interface Props {
     track: TrackInfo;
@@ -104,41 +105,33 @@
   <button
     type="button"
     onclick={() => { onPlayNext(track); onClose(); }}
-    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/10 text-white/90 transition-colors text-left"
+    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/[0.08] text-white/90 transition-colors text-left"
   >
-    <svg class="h-4 w-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
-    </svg>
+    <Icon name="skip-forward" size={15} class="text-white/85 shrink-0" />
     <span>Play Next</span>
   </button>
 
   <button
     type="button"
     onclick={() => { onAddToQueue(track); onClose(); }}
-    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/10 text-white/90 transition-colors text-left"
+    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/[0.08] text-white/90 transition-colors text-left"
   >
-    <svg class="h-4 w-4 text-white/60 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-    </svg>
+    <Icon name="queue" size={15} class="text-white/60 shrink-0" />
     <span>Add to Queue</span>
   </button>
 
   <button
     type="button"
     onclick={() => { onStartRadio(track); onClose(); }}
-    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/10 text-white/90 transition-colors text-left"
+    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/[0.08] text-white/90 transition-colors text-left"
   >
-    <svg class="h-4 w-4 text-white/60 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.828a5 5 0 010-7.072m7.072 0a5 5 0 010 7.072M12 12h.01" />
-    </svg>
-    <span>Start Track Radio (∞)</span>
+    <Icon name="infinity" size={15} class="text-white/60 shrink-0" />
+    <span>Start Track Radio</span>
   </button>
 
   <button type="button" onclick={sendHandoff}
-    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/10 text-white/90 transition-colors text-left">
-    <svg class="h-4 w-4 text-white/60 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-    </svg>
+    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/[0.08] text-white/90 transition-colors text-left">
+    <Icon name="handoff" size={15} class="text-white/60 shrink-0" />
     <span>Continue on Another Device</span>
   </button>
 
@@ -152,15 +145,13 @@
   >
     <button
       type="button"
-      class="flex w-full items-center justify-between rounded-xl px-3 py-2 hover:bg-white/10 text-white/90 transition-colors text-left"
+      class="flex w-full items-center justify-between rounded-xl px-3 py-2.5 hover:bg-white/[0.08] text-white/90 transition-colors text-left"
     >
-      <div class="flex items-center gap-2.5">
-        <svg class="h-4 w-4 text-white/60 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-        </svg>
+      <div class="flex items-center gap-3">
+        <Icon name="playlist" size={15} class="text-white/60 shrink-0" />
         <span>Add to Playlist</span>
       </div>
-      <span class="text-white/40 text-xs">›</span>
+      <Icon name="chevron-right" size={14} class="text-white/40 shrink-0" />
     </button>
 
     {#if showPlaylistsSubmenu}
@@ -170,9 +161,9 @@
         <button
           type="button"
           onclick={() => { onCreatePlaylistWithTrack(track); onClose(); }}
-          class="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-white hover:bg-white/10 font-semibold transition-colors text-left"
+          class="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-white hover:bg-white/[0.08] font-semibold transition-colors text-left"
         >
-          <span>+</span>
+          <Icon name="plus" size={14} class="shrink-0" />
           <span>New Playlist...</span>
         </button>
 
@@ -182,9 +173,9 @@
             <button
               type="button"
               onclick={() => { onAddToPlaylist(pl.id, track); onClose(); }}
-              class="flex w-full items-center gap-2 rounded-xl px-3 py-1.5 hover:bg-white/10 text-white/80 transition-colors text-left truncate"
+              class="flex w-full items-center gap-2.5 rounded-xl px-3 py-1.5 hover:bg-white/[0.08] text-white/80 transition-colors text-left truncate"
             >
-              <span class="text-white/40">≡</span>
+              <Icon name="playlist" size={13} class="text-white/40 shrink-0" />
               <span class="truncate">{pl.name}</span>
             </button>
           {/each}
@@ -197,11 +188,11 @@
   <button
     type="button"
     onclick={() => { onToggleLike(track); onClose(); }}
-    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/10 text-white/90 transition-colors text-left"
+    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/[0.08] text-white/90 transition-colors text-left"
   >
-    <svg class="h-4 w-4 {isLiked ? 'fill-white text-white' : 'fill-none text-white/60'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-    </svg>
+    <span style={isLiked ? 'color: var(--accent-primary, #2dd4bf);' : ''} class={isLiked ? '' : 'text-white/60'}>
+      <Icon name="heart" size={15} filled={isLiked} class="shrink-0" />
+    </span>
     <span>{isLiked ? 'Remove from Liked Songs' : 'Save to Liked Songs'}</span>
   </button>
 
@@ -210,22 +201,18 @@
     <button
       type="button"
       onclick={() => { onDeleteDownload(track); onClose(); }}
-      class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-rose-500/20 text-rose-400 transition-colors text-left"
+      class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-rose-500/15 text-rose-400 transition-colors text-left"
     >
-      <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-      </svg>
+      <Icon name="trash" size={15} class="shrink-0" />
       <span>Remove Offline Download</span>
     </button>
   {:else}
     <button
       type="button"
       onclick={() => { onDownload(track); onClose(); }}
-      class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/10 text-white/90 transition-colors text-left"
+      class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/[0.08] text-white/90 transition-colors text-left"
     >
-      <svg class="h-4 w-4 text-white/80 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-      </svg>
+      <Icon name="download" size={15} class="text-white/75 shrink-0" />
       <span>Download for Offline</span>
     </button>
   {/if}
@@ -234,11 +221,9 @@
     <button
       type="button"
       onclick={() => { onRemoveFromPlaylist?.(track); onClose(); }}
-      class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-rose-500/20 text-rose-400 transition-colors text-left"
+      class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-rose-500/15 text-rose-400 transition-colors text-left"
     >
-      <svg class="h-4 w-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-      </svg>
+      <Icon name="trash" size={15} class="shrink-0" />
       <span>Remove from this Playlist</span>
     </button>
   {/if}
@@ -250,11 +235,9 @@
     <button
       type="button"
       onclick={() => { onGoToArtist(track.artist, track.artist_id); onClose(); }}
-      class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/10 text-white/90 transition-colors text-left"
+      class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/[0.08] text-white/90 transition-colors text-left"
     >
-      <svg class="h-4 w-4 text-white/60 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-      </svg>
+      <Icon name="user" size={15} class="text-white/60 shrink-0" />
       <span class="truncate">Go to Artist ({track.artist})</span>
     </button>
   {/if}
@@ -263,11 +246,9 @@
     <button
       type="button"
       onclick={() => { onGoToAlbum(track.album || '', track.album_id); onClose(); }}
-      class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/10 text-white/90 transition-colors text-left"
+      class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/[0.08] text-white/90 transition-colors text-left"
     >
-      <svg class="h-4 w-4 text-white/60 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
-      </svg>
+      <Icon name="disc" size={15} class="text-white/60 shrink-0" />
       <span class="truncate">Go to Album</span>
     </button>
   {/if}
@@ -276,11 +257,9 @@
   <button
     type="button"
     onclick={() => { onCopyLink(track); onClose(); }}
-    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/10 text-white/90 transition-colors text-left"
+    class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-white/[0.08] text-white/90 transition-colors text-left"
   >
-    <svg class="h-4 w-4 text-white/60 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
-    </svg>
+    <Icon name="link" size={15} class="text-white/60 shrink-0" />
     <span>Copy YouTube Music Link</span>
   </button>
 </div>

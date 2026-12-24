@@ -145,16 +145,16 @@
   let showShortcutsModal = $state(false);
 
   const browseCategories = [
-    { title: 'Pop Hits', color: 'from-[#9f1239] to-[#4c0519]', query: 'Top Pop' },
-    { title: 'Hip-Hop', color: 'from-[#7c2d12] to-[#431407]', query: 'Top Hip-Hop' },
-    { title: 'Rock & Indie', color: 'from-[#881337] to-[#3f0d12]', query: 'Rock Hits' },
-    { title: 'Anime & Gaming', color: 'from-[#4c1d95] to-[#2e1065]', query: 'Anime OST' },
-    { title: 'Lo-Fi Chill', color: 'from-[#164e63] to-[#082f49]', query: 'Lofi Chill Beats' },
-    { title: 'Indonesian Pop', color: 'from-[#064e3b] to-[#022c22]', query: 'Pop Indonesia' },
-    { title: 'K-Pop', color: 'from-[#86198f] to-[#4a044e]', query: 'K-Pop Top Hits' },
-    { title: 'J-Pop & City Pop', color: 'from-[#be123c] to-[#500724]', query: 'J-Pop Top Hits' },
-    { title: 'Acoustic & Ballad', color: 'from-[#854d0e] to-[#451a03]', query: 'Acoustic Hits' },
-    { title: 'Electronic / Dance', color: 'from-[#1e3a8a] to-[#172554]', query: 'EDM Hits' },
+    { title: 'Pop Hits', color: 'bg-panel', query: 'Top Pop' },
+    { title: 'Hip-Hop', color: 'bg-panel', query: 'Top Hip-Hop' },
+    { title: 'Rock & Indie', color: 'bg-panel', query: 'Rock Hits' },
+    { title: 'Anime & Gaming', color: 'bg-panel', query: 'Anime OST' },
+    { title: 'Lo-Fi Chill', color: 'bg-panel', query: 'Lofi Chill Beats' },
+    { title: 'Indonesian Pop', color: 'bg-panel', query: 'Pop Indonesia' },
+    { title: 'K-Pop', color: 'bg-panel', query: 'K-Pop Top Hits' },
+    { title: 'J-Pop & City Pop', color: 'bg-panel', query: 'J-Pop Top Hits' },
+    { title: 'Acoustic & Ballad', color: 'bg-panel', query: 'Acoustic Hits' },
+    { title: 'Electronic / Dance', color: 'bg-panel', query: 'EDM Hits' },
   ];
 
   // Panes & Overlays
@@ -435,6 +435,31 @@
   let volume = $state(0.85);
   let isMuted = $state(false);
 
+  // Audio ticks arrive ~10x/s; extrapolate locally every frame so lyric highlight
+  // moves smoothly instead of stepping in 100ms jumps.
+  let lyricPos = $state(0);
+  let lastTickPos = 0;
+  let lastTickAt = 0;
+
+  function syncLyricPos(pos: number) {
+    positionSecs = pos;
+    lyricPos = pos;
+    lastTickPos = pos;
+    lastTickAt = performance.now();
+  }
+
+  $effect(() => {
+    if (!isPlaying || isScrubbing) return;
+    let raf = 0;
+    const step = (now: number) => {
+      const next = lastTickPos + Math.max(0, now - lastTickAt) / 1000;
+      lyricPos = durationSecs > 0 ? Math.min(durationSecs, next) : next;
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  });
+
   // Track Popover Context Menu & Sleep Timer Runes
   let activeMenuTrack = $state<TrackInfo | null>(null);
   let menuPos = $state<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -457,7 +482,8 @@
     currentTrack ? ({
       video_id: currentTrack.id,
       synced: lyricsSynced,
-      lines: lyricsLines,
+      // Unsynced lyrics render as plain text; only real LRC timestamps drive highlighting.
+      lines: lyricsSynced ? lyricsLines : [],
       source_footer: lyricsFooter,
       plain_lyrics: lyricsLines.map(l => l.text).join('\n'),
       sync_type: lyricsSynced ? 'synced' : 'plain'
@@ -3204,7 +3230,7 @@
       const wasPlaying = isPlaying;
       if (!isScrubbing) {
         if (!currentTrack || u.track_id === currentTrack.id || u.track_id === currentStream?.video_id) {
-          positionSecs = Number(u.position_secs) || 0;
+          syncLyricPos(Number(u.position_secs) || 0);
           if (u.duration_secs > 0) {
             durationSecs = u.duration_secs;
           } else if (durationSecs <= 0 && currentTrack?.duration_secs && currentTrack.duration_secs > 0) {
@@ -3377,7 +3403,7 @@
 
 <svelte:body class:overflow-hidden={showMobileNowPlaying || !!mobileActionTrack || showStatsModal || showAudioFxModal || showConnectedDevicesModal || showSettingsModal || showCreatePlaylistModal || showImportYtModal || showYtAccountModal || showOnboarding} />
 
-<div class="relative flex h-[100dvh] w-screen overflow-hidden flex-col bg-[#08080A] text-[#F5F5F7] font-sans antialiased select-none">
+<div class="relative flex h-[100dvh] w-screen overflow-hidden flex-col bg-abyss text-[#f5f5f5] font-sans antialiased select-none">
   <!-- Dynamic Ambient Background Glow (Desktop only for 120fps Android WebView responsiveness) -->
   {#if settings.ambientGlow && !isMobile && !isCompactViewport}
     <AmbientBackground coverUrl={currentTrack?.thumbnail_url} mode={appSettings.ambient_mesh_mode} />
@@ -3491,7 +3517,7 @@
                   <button type="button" onclick={() => { errorMsg = null; void selectTrack(queueIndex, undefined, true); }} class="rounded-lg px-3 py-1.5 text-sm font-semibold text-white/85 hover:bg-white/10">Coba lagi</button>
                   <button type="button" onclick={() => { errorMsg = null; void handleNext(); }} class="rounded-lg px-3 py-1.5 text-sm font-semibold text-white/85 hover:bg-white/10">Lewati</button>
                 {/if}
-                <button type="button" aria-label="Tutup pesan error" onclick={() => (errorMsg = null)} class="text-white/60 hover:text-white">✕</button>
+                <button type="button" aria-label="Tutup pesan error" onclick={() => (errorMsg = null)} class="text-white/60 hover:text-white"><Icon name="x" size={13} /></button>
               </span>
             </div>
           {/if}
@@ -3816,6 +3842,7 @@
           {lyricsLines}
           {lyricsSynced}
           {positionSecs}
+          {lyricPos}
           {lyricsFooter}
           {lyricsLoading}
           {realRecentlyPlayed}
@@ -4042,7 +4069,7 @@
             </svg>
             Create Playlist
           </h3>
-          <button type="button" onclick={() => (showCreatePlaylistModal = false)} class="text-white/40 hover:text-white text-xs">✕</button>
+          <button type="button" onclick={() => (showCreatePlaylistModal = false)} class="text-white/40 hover:text-white text-xs"><Icon name="x" size={13} /></button>
         </div>
 
         <p class="text-xs text-white/50">Enter a name for your new playlist:</p>
@@ -4066,7 +4093,7 @@
           <button
             type="button"
             onclick={() => confirmCreatePlaylist()}
-            class="rounded-full bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-zinc-200 transition-colors"
+            class="rounded-full bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-white/85 transition-colors"
           >
             Create Playlist
           </button>
@@ -4081,7 +4108,7 @@
       <div class="w-full max-w-sm rounded-3xl border border-white/[0.08] bg-modal p-6 shadow-2xl space-y-4">
         <div class="flex items-center justify-between">
           <h3 class="text-base font-bold text-white">Add to Playlist</h3>
-          <button type="button" onclick={() => (showAddToPlaylistModal = false)} class="text-white/40 hover:text-white text-xs">✕</button>
+          <button type="button" onclick={() => (showAddToPlaylistModal = false)} class="text-white/40 hover:text-white text-xs"><Icon name="x" size={13} /></button>
         </div>
         <p class="text-xs text-white/50 truncate">Choose playlist for "{selectedTrackForModal.title}":</p>
 
@@ -4097,7 +4124,7 @@
           <button
             type="button"
             onclick={() => createAndAddTrackToPlaylist()}
-            class="rounded-full bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-zinc-200 transition-colors"
+            class="rounded-full bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-white/85 transition-colors"
           >
             + Create
           </button>
@@ -4108,7 +4135,7 @@
             <button
               type="button"
               onclick={() => addTrackToPlaylist(pl.id)}
-              class="flex w-full items-center justify-between rounded-xl bg-white/5 px-4 py-2.5 text-left text-xs font-medium text-white hover:bg-white/10 transition-all"
+              class="flex w-full items-center justify-between rounded-xl bg-white/5 px-4 py-2.5 text-left text-xs font-medium text-white hover:bg-white/10 transition-[background-color,color,transform,opacity,width,height]"
             >
               <span class="truncate">{pl.name}</span>
               <span class="text-xs text-white/40 font-mono">{pl.tracks.length} tracks</span>
@@ -4128,6 +4155,7 @@
       {isPlaying}
       {isBuffering}
       {positionSecs}
+      {lyricPos}
       {durationSecs}
       {volume}
       isLiked={favoriteTracks.some(f => f.id === currentTrack!.id)}
@@ -4503,7 +4531,7 @@
           <button
             type="button"
             onclick={() => (showShortcutsModal = false)}
-            class="h-7 w-7 rounded-full bg-white/[0.08] hover:bg-white/[0.14] flex items-center justify-center text-zinc-300 hover:text-white transition-colors"
+            class="h-7 w-7 rounded-full bg-white/[0.08] hover:bg-white/[0.14] flex items-center justify-center text-white/75 hover:text-white transition-colors"
           >
             <Icon name="x" size={14} />
           </button>
@@ -4520,7 +4548,7 @@
             ['Lyrics / Queue', 'L / Q']
           ] as [label, keyHint]}
             <div class="flex items-center justify-between py-1">
-              <span class="text-zinc-300">{label}</span>
+              <span class="text-white/75">{label}</span>
               <kbd class="px-2 py-0.5 rounded-md bg-white/[0.08] font-mono text-[11px] text-white">{keyHint}</kbd>
             </div>
           {/each}
@@ -4534,7 +4562,7 @@
     <div class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3 rounded-full bg-[#18181b]/95 ring-1 ring-white/[0.14] px-4 py-2 text-xs font-semibold text-white shadow-2xl animate-menu-open max-w-[calc(100vw-2rem)]">
       <span class="truncate">Continue "{handoffPrompt.title}" from your other device?</span>
       <button type="button" onclick={acceptHandoffPlay} class="px-2.5 py-0.5 rounded-full bg-white text-black text-[11px] font-bold shrink-0">Play here</button>
-      <button type="button" onclick={() => { handoffPrompt = null; if (handoffTimeout) clearTimeout(handoffTimeout); }} class="px-2 py-0.5 rounded-full bg-white/12 text-white text-[11px] font-bold shrink-0">✕</button>
+      <button type="button" onclick={() => { handoffPrompt = null; if (handoffTimeout) clearTimeout(handoffTimeout); }} class="px-2 py-0.5 rounded-full bg-white/12 text-white text-[11px] font-bold shrink-0"><Icon name="x" size={13} /></button>
     </div>
   {/if}
 

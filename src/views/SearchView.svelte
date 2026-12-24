@@ -75,7 +75,7 @@
           type="button"
           onclick={() => onSetSearchFilter(f)}
           aria-pressed={searchFilter === f}
-          class="shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition-all {searchFilter === f ? 'bg-white/[0.22] text-white shadow-sm' : 'text-zinc-400 hover:text-white'}"
+          class="shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold capitalize transition-[background-color,color,transform,opacity,width,height] {searchFilter === f ? 'bg-white/[0.22] text-white shadow-sm' : 'text-muted-fg hover:text-white'}"
         >
           {f === 'all' ? 'All' : f === 'songs' ? 'Songs' : f === 'albums' ? 'Albums' : f === 'artists' ? 'Artists' : 'Playlists'}
         </button>
@@ -112,18 +112,18 @@
       {#if recentSearches.length > 0}
         <div>
           <div class="flex items-center justify-between mb-2.5">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Recent Searches</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-muted-fg">Recent Searches</h3>
             <button
               type="button"
               onclick={onClearRecentSearches}
-              class="text-xs font-semibold text-zinc-400 hover:text-white transition-colors"
+              class="text-xs font-semibold text-muted-fg hover:text-white transition-colors"
             >
               Clear All
             </button>
           </div>
           <div class="flex flex-wrap gap-2">
             {#each recentSearches as rs}
-              <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-medium text-white transition-all">
+              <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-xs font-medium text-white transition-[background-color,color,transform,opacity,width,height]">
                 <button
                   type="button"
                   onclick={() => onExecuteSearch(rs)}
@@ -135,7 +135,7 @@
                   type="button"
                   onclick={() => onRemoveRecentSearch(rs)}
                   aria-label={`Remove ${rs}`}
-                  class="text-zinc-400 hover:text-white ml-0.5 flex items-center justify-center"
+                  class="text-muted-fg hover:text-white ml-0.5 flex items-center justify-center"
                   title="Remove"
                 >
                   <Icon name="x" size={12} />
@@ -154,9 +154,9 @@
             <button
               type="button"
               onclick={() => onExecuteSearch(g.query)}
-              class="h-20 sm:h-24 rounded-2xl px-4 py-3 bg-panel hover:bg-panel2 ring-1 ring-inset ring-white/[0.07] hover:ring-white/[0.14] text-left flex flex-col justify-between shadow-[0_6px_20px_rgba(0,0,0,0.3)] active:scale-[0.98] transition-all cursor-pointer select-none group"
+              class="h-20 sm:h-24 rounded-2xl px-4 py-3 bg-panel hover:bg-panel2 ring-1 ring-inset ring-white/[0.07] hover:ring-white/[0.14] text-left flex flex-col justify-between active:scale-[0.98] transition-[background-color,color,transform,opacity,width,height] cursor-pointer select-none group"
             >
-              <span class="w-6 h-1 rounded-full {g.accent} opacity-80 group-hover:w-9 transition-all"></span>
+              <span class="w-6 h-1 rounded-full {g.accent} opacity-80 group-hover:w-9 transition-[background-color,color,transform,opacity,width,height]"></span>
               <span class="font-semibold text-white text-sm sm:text-base tracking-tight">{g.title}</span>
             </button>
           {/each}
@@ -171,7 +171,7 @@
           <div class="grid grid-cols-1 @[760px]:grid-cols-12 gap-6">
             <!-- Top Result Card -->
             <div class="@[760px]:col-span-5 flex flex-col">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2.5">Top Result</h3>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-muted-fg mb-2.5">Top Result</h3>
               {#if searchResult.artists.length > 0}
                 {@const topArtist = searchResult.artists[0]}
                 <div
@@ -179,14 +179,14 @@
                   tabindex="0"
                   onclick={() => onNavigateToArtist(topArtist.name, topArtist.id)}
                   onkeydown={(e) => e.key === 'Enter' && onNavigateToArtist(topArtist.name, topArtist.id)}
-                  class="group relative flex-1 bg-white/[0.045] hover:bg-white/[0.08] ring-1 ring-inset ring-white/[0.07] p-5 rounded-2xl transition-all duration-200 cursor-pointer flex items-center justify-between shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
+                  class="group relative flex-1 bg-white/[0.045] hover:bg-white/[0.08] ring-1 ring-inset ring-white/[0.07] p-5 rounded-2xl transition-[background-color,color,transform,opacity,width,height] duration-200 cursor-pointer flex items-center justify-between "
                 >
                   <div class="flex items-center gap-4 min-w-0">
                     {#if topArtist.avatar_url}
                       <img
                         src={topArtist.avatar_url}
                         alt=""
-                        class="h-20 w-20 sm:h-24 sm:w-24 rounded-full object-cover shadow-[0_8px_24px_rgba(0,0,0,0.4)] bg-neutral-900 shrink-0 ring-1 ring-inset ring-white/[0.08]"
+                        class="h-20 w-20 sm:h-24 sm:w-24 rounded-full object-cover bg-neutral-900 shrink-0 ring-1 ring-inset ring-white/[0.08]"
                       />
                     {:else}
                       <div class="h-20 w-20 sm:h-24 sm:w-24 rounded-full bg-white/5 ring-1 ring-inset ring-white/[0.08] flex items-center justify-center shrink-0 text-white/50">
@@ -197,7 +197,7 @@
                       <h4 class="text-xl sm:text-2xl font-bold text-white tracking-tight truncate">
                         {topArtist.name}
                       </h4>
-                      <p class="text-xs sm:text-sm text-zinc-400 font-medium mt-0.5">
+                      <p class="text-xs sm:text-sm text-muted-fg font-medium mt-0.5">
                         Artist
                       </p>
                     </div>
@@ -206,7 +206,7 @@
                   <button
                     type="button"
                     onclick={(e) => { e.stopPropagation(); onNavigateToArtist(topArtist.name, topArtist.id); }}
-                    class="h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-white text-black hover:bg-zinc-200 flex items-center justify-center shadow-[0_8px_24px_rgba(0,0,0,0.45)] hover:scale-105 active:scale-95 transition-all shrink-0 ml-3"
+                    class="h-11 w-11 sm:h-12 sm:w-12 rounded-full bg-white text-black hover:bg-white/85 flex items-center justify-center hover:scale-105 active:scale-95 transition-[background-color,color,transform,opacity,width,height] shrink-0 ml-3"
                     aria-label="Play Artist"
                   >
                     <Icon name="play" size={20} class="fill-current text-black" />
@@ -218,23 +218,23 @@
                   tabindex="0"
                   onclick={() => onPlaySingle(searchResult.tracks[0], searchResult.tracks)}
                   onkeydown={(e) => e.key === 'Enter' && onPlaySingle(searchResult.tracks[0], searchResult.tracks)}
-                  class="group relative flex-1 bg-white/[0.045] hover:bg-white/[0.08] ring-1 ring-inset ring-white/[0.07] p-5 rounded-2xl transition-all duration-200 cursor-pointer flex flex-col justify-between shadow-[0_8px_24px_rgba(0,0,0,0.35)]"
+                  class="group relative flex-1 bg-white/[0.045] hover:bg-white/[0.08] ring-1 ring-inset ring-white/[0.07] p-5 rounded-2xl transition-[background-color,color,transform,opacity,width,height] duration-200 cursor-pointer flex flex-col justify-between "
                 >
                   <div class="flex items-center sm:block gap-4">
                     <img
                       src={searchResult.tracks[0].thumbnail_url}
                       alt=""
-                      class="h-16 w-16 sm:h-28 sm:w-28 rounded-xl sm:rounded-2xl object-cover shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08] bg-neutral-900 shrink-0"
+                      class="h-16 w-16 sm:h-28 sm:w-28 rounded-xl sm:rounded-2xl object-cover ring-1 ring-inset ring-white/[0.08] bg-neutral-900 shrink-0"
                     />
                     <div class="min-w-0 flex-1 sm:mt-4">
                       <h4 class="text-base sm:text-2xl font-bold text-white tracking-tight truncate sm:line-clamp-2">
                         {searchResult.tracks[0].title}
                       </h4>
                       <div class="flex items-center gap-2 mt-1 sm:mt-2">
-                        <span class="text-xs sm:text-sm text-zinc-400 truncate font-medium">
+                        <span class="text-xs sm:text-sm text-muted-fg truncate font-medium">
                           {searchResult.tracks[0].artist}
                         </span>
-                        <span class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-zinc-300 shrink-0">
+                        <span class="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/75 shrink-0">
                           Song
                         </span>
                       </div>
@@ -244,7 +244,7 @@
                   <button
                     type="button"
                     onclick={(e) => { e.stopPropagation(); onPlaySingle(searchResult.tracks[0], searchResult.tracks); }}
-                    class="mt-3 sm:mt-0 sm:absolute sm:bottom-5 sm:right-5 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-white text-black hover:bg-zinc-200 shadow-[0_8px_24px_rgba(0,0,0,0.45)] hover:scale-105 active:scale-95 transition-all self-end"
+                    class="mt-3 sm:mt-0 sm:absolute sm:bottom-5 sm:right-5 flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-white text-black hover:bg-white/85 hover:scale-105 active:scale-95 transition-[background-color,color,transform,opacity,width,height] self-end"
                     aria-label="Play"
                   >
                     {#if currentTrack?.id === searchResult.tracks[0].id && isPlaying}
@@ -260,12 +260,12 @@
             <!-- Top 4 Songs -->
             <div class="@[760px]:col-span-7 flex flex-col">
               <div class="flex items-center justify-between mb-2">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Songs</h3>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-muted-fg">Songs</h3>
                 {#if searchResult.tracks.length > 4}
                   <button
                     type="button"
                     onclick={() => onSetSearchFilter('songs')}
-                    class="text-xs font-semibold text-zinc-400 hover:text-white transition-colors"
+                    class="text-xs font-semibold text-muted-fg hover:text-white transition-colors"
                   >
                     See all ({searchResult.tracks.length})
                   </button>
@@ -336,21 +336,21 @@
                   onkeydown={(e) => e.key === 'Enter' && onNavigateToArtist(art.name, art.id)}
                   class="group cursor-pointer text-center"
                 >
-                  <div class="h-24 w-24 md:h-28 md:w-28 rounded-full overflow-hidden mx-auto bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08] relative">
+                  <div class="h-24 w-24 md:h-28 md:w-28 rounded-full overflow-hidden mx-auto bg-neutral-900 ring-1 ring-inset ring-white/[0.08] relative">
                     {#if art.avatar_url}
                       <img
                         src={art.avatar_url}
                         alt=""
                         onerror={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
-                        class="h-full w-full object-cover group-hover:scale-[1.04] transition-transform duration-300"
+                        class="h-full w-full object-cover transition-transform duration-300"
                       />
                     {/if}
-                    <div class="absolute inset-0 bg-neutral-900 flex items-center justify-center text-zinc-600 -z-10">
+                    <div class="absolute inset-0 bg-neutral-900 flex items-center justify-center text-muted-fg/60 -z-10">
                       <Icon name="music" size={24} />
                     </div>
                   </div>
                   <h4 class="mt-2.5 truncate text-sm font-semibold text-white">{art.name}</h4>
-                  <p class="text-xs text-zinc-400 mt-0.5">Artist</p>
+                  <p class="text-xs text-muted-fg mt-0.5">Artist</p>
                 </div>
               {/each}
             </div>
@@ -381,9 +381,9 @@
                   onkeydown={(e) => e.key === 'Enter' && onNavigateToCollection(alb.id)}
                   class="group cursor-pointer text-left"
                 >
-                  <img src={alb.cover_url} alt="" loading="lazy" decoding="async" class="aspect-square w-full rounded-2xl object-cover bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08] group-hover:scale-[1.03] group-hover:brightness-110 transition-all duration-300" />
+                  <img src={alb.cover_url} alt="" loading="lazy" decoding="async" class="aspect-square w-full rounded-2xl object-cover bg-neutral-900 ring-1 ring-inset ring-white/[0.08] group-hover:brightness-110 transition-[background-color,color,transform,opacity,width,height] duration-300" />
                   <h4 class="mt-2.5 truncate text-sm font-semibold text-white">{alb.name}</h4>
-                  <p class="truncate text-xs text-zinc-400 mt-0.5">{alb.artist}{#if alb.year} • {alb.year}{/if}</p>
+                  <p class="truncate text-xs text-muted-fg mt-0.5">{alb.artist}{#if alb.year} • {alb.year}{/if}</p>
                 </div>
               {/each}
             </div>
@@ -414,9 +414,9 @@
                   onkeydown={(e) => e.key === 'Enter' && onNavigateToCollection(pl.id)}
                   class="group cursor-pointer text-left"
                 >
-                  <img src={pl.thumbnail_url} alt="" loading="lazy" decoding="async" class="aspect-square w-full rounded-2xl object-cover bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08] group-hover:scale-[1.03] group-hover:brightness-110 transition-all duration-300" />
+                  <img src={pl.thumbnail_url} alt="" loading="lazy" decoding="async" class="aspect-square w-full rounded-2xl object-cover bg-neutral-900 ring-1 ring-inset ring-white/[0.08] group-hover:brightness-110 transition-[background-color,color,transform,opacity,width,height] duration-300" />
                   <h4 class="mt-2.5 truncate text-sm font-semibold text-white">{pl.name}</h4>
-                  <p class="truncate text-xs text-zinc-400 mt-0.5">{pl.author || 'Playlist'}</p>
+                  <p class="truncate text-xs text-muted-fg mt-0.5">{pl.author || 'Playlist'}</p>
                 </div>
               {/each}
             </div>
@@ -425,15 +425,15 @@
 
         <!-- 6-Column "Popular Genres" Bento Grid -->
         <section class="space-y-3 pt-4">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Popular Genres</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-muted-fg">Popular Genres</h3>
           <div class="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3">
             {#each POPULAR_GENRES as g}
               <button
                 type="button"
                 onclick={() => onExecuteSearch(g.query)}
-                class="h-20 sm:h-24 rounded-2xl px-4 py-3 bg-panel hover:bg-panel2 ring-1 ring-inset ring-white/[0.07] hover:ring-white/[0.14] text-left flex flex-col justify-between shadow-[0_6px_20px_rgba(0,0,0,0.3)] active:scale-[0.98] transition-all cursor-pointer select-none group"
+                class="h-20 sm:h-24 rounded-2xl px-4 py-3 bg-panel hover:bg-panel2 ring-1 ring-inset ring-white/[0.07] hover:ring-white/[0.14] text-left flex flex-col justify-between active:scale-[0.98] transition-[background-color,color,transform,opacity,width,height] cursor-pointer select-none group"
               >
-                <span class="w-6 h-1 rounded-full {g.accent} opacity-80 group-hover:w-9 transition-all"></span>
+                <span class="w-6 h-1 rounded-full {g.accent} opacity-80 group-hover:w-9 transition-[background-color,color,transform,opacity,width,height]"></span>
                 <span class="font-semibold text-white text-sm sm:text-base tracking-tight">{g.title}</span>
               </button>
             {/each}
@@ -445,10 +445,10 @@
     {:else if searchFilter === 'songs'}
       <section class="space-y-3">
         <div class="flex items-center justify-between">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">All Songs ({searchResult.tracks.length})</h3>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-muted-fg">All Songs ({searchResult.tracks.length})</h3>
         </div>
         <!-- Table Header on desktop -->
-        <div class="hidden md:grid grid-cols-12 gap-4 px-3 py-2 text-xs font-semibold text-zinc-400 uppercase tracking-wider border-b border-white/[0.06]">
+        <div class="hidden md:grid grid-cols-12 gap-4 px-3 py-2 text-xs font-semibold text-muted-fg uppercase tracking-wider border-b border-white/[0.06]">
           <div class="col-span-1 text-center">#</div>
           <div class="col-span-6">Title</div>
           <div class="col-span-3">Album</div>
@@ -475,9 +475,9 @@
     <!-- TAB: ALBUMS -->
     {:else if searchFilter === 'albums'}
       <section class="space-y-4">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Albums ({searchResult.albums.length})</h3>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-muted-fg">Albums ({searchResult.albums.length})</h3>
         {#if searchResult.albums.length === 0}
-          <p class="text-sm text-zinc-400 py-12 text-center">No albums found for this query.</p>
+          <p class="text-sm text-muted-fg py-12 text-center">No albums found for this query.</p>
         {:else}
           <div class="grid grid-cols-[repeat(auto-fill,minmax(145px,1fr))] gap-4 sm:gap-5">
             {#each searchResult.albums as alb (alb.id)}
@@ -488,9 +488,9 @@
                 onkeydown={(e) => e.key === 'Enter' && onNavigateToCollection(alb.id)}
                 class="group cursor-pointer text-left"
               >
-                <img src={alb.cover_url} alt="" class="aspect-square w-full rounded-2xl object-cover bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08] group-hover:scale-[1.03] group-hover:brightness-110 transition-all duration-300" />
+                <img src={alb.cover_url} alt="" class="aspect-square w-full rounded-2xl object-cover bg-neutral-900 ring-1 ring-inset ring-white/[0.08] group-hover:brightness-110 transition-[background-color,color,transform,opacity,width,height] duration-300" />
                 <h4 class="mt-2.5 truncate text-sm font-semibold text-white">{alb.name}</h4>
-                <p class="truncate text-xs text-zinc-400 mt-0.5">{alb.artist}{#if alb.year} • {alb.year}{/if}</p>
+                <p class="truncate text-xs text-muted-fg mt-0.5">{alb.artist}{#if alb.year} • {alb.year}{/if}</p>
               </div>
             {/each}
           </div>
@@ -500,9 +500,9 @@
     <!-- TAB: ARTISTS -->
     {:else if searchFilter === 'artists'}
       <section class="space-y-4">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Artists ({searchResult.artists.length})</h3>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-muted-fg">Artists ({searchResult.artists.length})</h3>
         {#if searchResult.artists.length === 0}
-          <p class="text-sm text-zinc-400 py-12 text-center">No artists found for this query.</p>
+          <p class="text-sm text-muted-fg py-12 text-center">No artists found for this query.</p>
         {:else}
           <div class="grid grid-cols-[repeat(auto-fill,minmax(145px,1fr))] gap-4 sm:gap-5">
             {#each searchResult.artists as art (art.id)}
@@ -513,9 +513,9 @@
                 onkeydown={(e) => e.key === 'Enter' && onNavigateToArtist(art.name, art.id)}
                 class="group cursor-pointer text-center"
               >
-                <img src={art.avatar_url} alt="" class="h-24 w-24 md:h-28 md:w-28 rounded-full object-cover mx-auto bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08] group-hover:scale-[1.04] transition-transform duration-300" />
+                <img src={art.avatar_url} alt="" class="h-24 w-24 md:h-28 md:w-28 rounded-full object-cover mx-auto bg-neutral-900 ring-1 ring-inset ring-white/[0.08] transition-transform duration-300" />
                 <h4 class="mt-2.5 truncate text-sm font-semibold text-white">{art.name}</h4>
-                <p class="text-xs text-zinc-400 mt-0.5">Artist</p>
+                <p class="text-xs text-muted-fg mt-0.5">Artist</p>
               </div>
             {/each}
           </div>
@@ -525,9 +525,9 @@
     <!-- TAB: PLAYLISTS -->
     {:else if searchFilter === 'playlists'}
       <section class="space-y-4">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Playlists ({searchResult.playlists.length})</h3>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-muted-fg">Playlists ({searchResult.playlists.length})</h3>
         {#if searchResult.playlists.length === 0}
-          <p class="text-sm text-zinc-400 py-12 text-center">No playlists found for this query.</p>
+          <p class="text-sm text-muted-fg py-12 text-center">No playlists found for this query.</p>
         {:else}
           <div class="grid grid-cols-[repeat(auto-fill,minmax(145px,1fr))] gap-4 sm:gap-5">
             {#each searchResult.playlists as pl (pl.id)}
@@ -538,9 +538,9 @@
                 onkeydown={(e) => e.key === 'Enter' && onNavigateToCollection(pl.id)}
                 class="group cursor-pointer text-left"
               >
-                <img src={pl.thumbnail_url} alt="" class="aspect-square w-full rounded-2xl object-cover bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08] group-hover:scale-[1.03] group-hover:brightness-110 transition-all duration-300" />
+                <img src={pl.thumbnail_url} alt="" class="aspect-square w-full rounded-2xl object-cover bg-neutral-900 ring-1 ring-inset ring-white/[0.08] group-hover:brightness-110 transition-[background-color,color,transform,opacity,width,height] duration-300" />
                 <h4 class="mt-2.5 truncate text-sm font-semibold text-white">{pl.name}</h4>
-                <p class="truncate text-xs text-zinc-400 mt-0.5">{pl.author || 'Playlist'}</p>
+                <p class="truncate text-xs text-muted-fg mt-0.5">{pl.author || 'Playlist'}</p>
               </div>
             {/each}
           </div>

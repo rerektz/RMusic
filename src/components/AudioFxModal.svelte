@@ -330,7 +330,7 @@
   onclick={onClose}
 >
   <div
-    class="flex flex-col w-full max-w-lg max-h-[90dvh] rounded-t-3xl sm:rounded-3xl bg-zinc-950/75 backdrop-blur-2xl border border-white/[0.08] shadow-2xl overflow-hidden text-white pb-[env(safe-area-inset-bottom,0px)] sm:pb-0 animate-sheet-up sm:animate-menu-open"
+    class="flex flex-col w-full max-w-lg max-h-[90dvh] rounded-t-3xl sm:rounded-3xl bg-abyss/75 backdrop-blur-2xl border border-white/[0.08] shadow-2xl overflow-hidden text-white pb-[env(safe-area-inset-bottom,0px)] sm:pb-0 animate-sheet-up sm:animate-menu-open"
     onclick={(e) => e.stopPropagation()}
   >
     <!-- Header -->
@@ -341,14 +341,14 @@
         </div>
         <div class="min-w-0">
           <h2 class="font-bold text-base text-white truncate">Audio &amp; DSP</h2>
-          <p class="text-[11px] text-zinc-400 truncate">64-bit equalizer &amp; signal path</p>
+          <p class="text-[11px] text-muted-fg truncate">64-bit equalizer &amp; signal path</p>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button
           type="button"
           onclick={toggleEqBypass}
-          class="px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer {eqEnabled ? 'bg-white text-black' : 'bg-white/[0.08] text-zinc-400 hover:text-white'}"
+          class="px-3 py-1 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] cursor-pointer {eqEnabled ? 'bg-white text-black' : 'bg-white/[0.08] text-muted-fg hover:text-white'}"
           title="Toggle instant A/B EQ bypass"
         >
           {eqEnabled ? 'EQ On' : 'Bypass'}
@@ -356,7 +356,7 @@
         <button
           type="button"
           onclick={onClose}
-          class="h-8 w-8 rounded-full bg-white/[0.08] flex items-center justify-center text-zinc-300 hover:text-white transition-colors cursor-pointer"
+          class="h-8 w-8 rounded-full bg-white/[0.08] flex items-center justify-center text-white/75 hover:text-white transition-colors cursor-pointer"
           title="Close"
         >
           <Icon name="x" size={16} />
@@ -370,11 +370,11 @@
       <div class="px-3.5 py-2 rounded-2xl bg-panel border border-white/[0.06] flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <span class="w-1.5 h-1.5 rounded-full shrink-0 {isDspActive ? 'bg-white' : 'bg-[#F5F5F7]/70'}"></span>
-          <span class="text-[11px] font-mono text-zinc-300 truncate">
+          <span class="text-[11px] font-mono text-white/75 truncate">
             {currentTrack ? `${audioInfo.codecLabel.split(' ')[0]} · ${audioInfo.sampleRate}` : 'Pipeline idle'}
           </span>
         </div>
-        <span class="px-2 py-0.5 rounded-full bg-white/[0.08] text-[10px] font-mono text-zinc-200 shrink-0">
+        <span class="px-2 py-0.5 rounded-full bg-white/[0.08] text-[10px] font-mono text-white/85 shrink-0">
           {isDspActive ? '64-bit DSP' : 'Bit-Perfect'}
         </span>
       </div>
@@ -386,14 +386,14 @@
           <button
             type="button"
             onclick={resetEq}
-            class="text-[10px] font-semibold text-zinc-400 hover:text-white border border-white/10 hover:border-white/20 rounded-full px-2.5 py-0.5 cursor-pointer"
+            class="text-[10px] font-semibold text-muted-fg hover:text-white border border-white/10 hover:border-white/20 rounded-full px-2.5 py-0.5 cursor-pointer"
           >Reset</button>
         </div>
 
         <!-- Live Monochrome Studio EQ Graph -->
         <div class="rounded-xl bg-[#09090b] border border-white/[0.06] px-3 pt-2.5 pb-2 transition-opacity {eqEnabled ? 'opacity-100' : 'opacity-35'}">
           <div class="flex items-stretch gap-2">
-            <div class="flex flex-col justify-between py-1 text-[8px] font-mono text-zinc-500 tabular-nums select-none shrink-0 text-right w-5">
+            <div class="flex flex-col justify-between py-1 text-[8px] font-mono text-muted-fg/80 tabular-nums select-none shrink-0 text-right w-5">
               <span>+12</span>
               <span>0</span>
               <span>-12</span>
@@ -415,7 +415,7 @@
               {/each}
             </svg>
           </div>
-          <div class="flex justify-between pl-7 pr-1 mt-0.5 text-[9px] font-mono text-zinc-500 select-none">
+          <div class="flex justify-between pl-7 pr-1 mt-0.5 text-[9px] font-mono text-muted-fg/80 select-none">
             <span>31Hz</span>
             <span>125Hz</span>
             <span>500Hz</span>
@@ -431,14 +431,14 @@
               type="button"
               onclick={() => applyPreset(pr.id)}
               title={pr.desc}
-              class="py-2 px-1.5 rounded-xl text-[11px] font-semibold text-center truncate transition-all border cursor-pointer {activePreset === pr.id && eqEnabled ? 'bg-white text-black border-transparent shadow-sm' : 'bg-white/[0.05] border-white/[0.06] text-zinc-300 hover:text-white hover:bg-white/[0.1]'}"
+              class="py-2 px-1.5 rounded-xl text-[11px] font-semibold text-center truncate transition-[background-color,color,transform,opacity,width,height] border cursor-pointer {activePreset === pr.id && eqEnabled ? 'bg-white text-black border-transparent shadow-sm' : 'bg-white/[0.05] border-white/[0.06] text-white/75 hover:text-white hover:bg-white/[0.1]'}"
             >
               {pr.name}
             </button>
           {/each}
         </div>
         {#if activePresetDesc}
-          <p class="text-[11px] text-zinc-400 text-center leading-snug">{activePresetDesc}</p>
+          <p class="text-[11px] text-muted-fg text-center leading-snug">{activePresetDesc}</p>
         {/if}
         {#if customPresets.length > 0}
           <div class="flex flex-wrap gap-1.5 pt-2 border-t border-white/[0.06]">
@@ -447,7 +447,7 @@
                 <button
                   type="button"
                   onclick={() => applyCustomPreset(i)}
-                  class="text-[11px] font-semibold text-white hover:text-zinc-200 cursor-pointer"
+                  class="text-[11px] font-semibold text-white hover:text-white/85 cursor-pointer"
                 >
                   {cp.name}
                 </button>
@@ -455,7 +455,7 @@
                   type="button"
                   aria-label={`Delete preset ${cp.name}`}
                   onclick={() => deleteCustomPreset(i)}
-                  class="w-4 h-4 rounded-full flex items-center justify-center text-[11px] text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer"
+                  class="w-4 h-4 rounded-full flex items-center justify-center text-[11px] text-muted-fg hover:text-white hover:bg-white/10 cursor-pointer"
                 >×</button>
               </div>
             {/each}
@@ -466,13 +466,13 @@
       <!-- SECTION 2: 10-Band Precision Sliders -->
       <div class="p-3.5 rounded-2xl bg-panel border border-white/[0.06] space-y-2.5 transition-opacity {eqEnabled ? 'opacity-100' : 'opacity-45'}">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold text-zinc-300 uppercase tracking-wider">10-Band Equalizer</span>
-          <span class="text-[10px] font-mono text-zinc-500">-12 to +12 dB</span>
+          <span class="text-[11px] font-bold text-white/75 uppercase tracking-wider">10-Band Equalizer</span>
+          <span class="text-[10px] font-mono text-muted-fg/80">-12 to +12 dB</span>
         </div>
 
         <div class="grid grid-cols-5 sm:grid-cols-10 gap-2 sm:gap-1.5 pt-1">
           {#each eqFrequencies as frequency, i}
-            <label class="flex flex-col items-center gap-1 text-[10px] text-zinc-400">
+            <label class="flex flex-col items-center gap-1 text-[10px] text-muted-fg">
               <span class="font-mono text-[9px]">{frequency >= 1000 ? `${frequency / 1000}k` : frequency}Hz</span>
               <input
                 aria-label={`EQ ${frequency} Hz`}
@@ -484,7 +484,7 @@
                 oninput={(e) => onGraphicChange(i, Number((e.target as HTMLInputElement).value))}
                 class="h-24 [writing-mode:vertical-lr] rotate-180 accent-white cursor-pointer"
               />
-              <span class="font-mono text-[9px] tabular-nums text-zinc-400">
+              <span class="font-mono text-[9px] tabular-nums text-muted-fg">
                 {graphicBands[i] > 0 ? `+${graphicBands[i]}` : graphicBands[i]}
               </span>
             </label>
@@ -506,7 +506,7 @@
               </div>
               <div class="min-w-0">
                 <div class="text-xs font-bold text-white truncate">Output Device</div>
-                <div class="text-[10px] text-zinc-400 truncate">Speaker / IEM</div>
+                <div class="text-[10px] text-muted-fg truncate">Speaker / IEM</div>
               </div>
             </button>
           {/if}
@@ -521,7 +521,7 @@
               </div>
               <div class="min-w-0">
                 <div class="text-xs font-bold text-white truncate">Sleep Timer</div>
-                <div class="text-[10px] text-zinc-400 truncate">{sleepTimerMinutes ? `${sleepTimerMinutes} min active` : 'Set timer'}</div>
+                <div class="text-[10px] text-muted-fg truncate">{sleepTimerMinutes ? `${sleepTimerMinutes} min active` : 'Set timer'}</div>
               </div>
             </button>
           {/if}
@@ -538,12 +538,12 @@
         >
           <div>
             <div class="text-xs font-bold text-white">Advanced Tuning &amp; Output</div>
-            <div class="text-[10px] text-zinc-500">Preamp, crossfeed, balance, crossfade &amp; speed</div>
+            <div class="text-[10px] text-muted-fg/80">Preamp, crossfeed, balance, crossfade &amp; speed</div>
           </div>
           <Icon
             name="chevron-down"
             size={16}
-            class="text-zinc-400 transition-transform duration-200 {showAdvanced ? 'rotate-180 text-white' : ''}"
+            class="text-muted-fg transition-transform duration-200 {showAdvanced ? 'rotate-180 text-white' : ''}"
           />
         </button>
 
@@ -556,7 +556,7 @@
                 bind:value={newPresetName}
                 placeholder="Save current curve as..."
                 maxlength={24}
-                class="flex-1 min-w-0 h-9 px-3 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-white/30 transition-colors"
+                class="flex-1 min-w-0 h-9 px-3 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder-muted-fg/80 focus:outline-none focus:border-white/30 transition-colors"
                 onkeydown={(e) => { if (e.key === 'Enter') saveCustomPreset(); }}
               />
               <button
@@ -569,7 +569,7 @@
             <!-- Preamp + Auto-Headroom -->
             <div class="space-y-2.5">
               <label class="block space-y-1">
-                <span class="flex justify-between text-xs text-zinc-300">
+                <span class="flex justify-between text-xs text-white/75">
                   <span>Preamp Gain</span>
                   <span class="font-mono tabular-nums">{preampDb > 0 ? '+' : ''}{preampDb} dB</span>
                 </span>
@@ -587,8 +587,8 @@
 
               <div class="flex items-center justify-between text-xs">
                 <div>
-                  <span class="font-semibold text-zinc-200">Auto-Headroom Guard</span>
-                  <span class="block text-[10px] text-zinc-500">Prevents clipping on heavy EQ boosts</span>
+                  <span class="font-semibold text-white/85">Auto-Headroom Guard</span>
+                  <span class="block text-[10px] text-muted-fg/80">Prevents clipping on heavy EQ boosts</span>
                 </div>
                 <button
                   type="button"
@@ -608,7 +608,7 @@
               <div class="flex items-center justify-between">
                 <div>
                   <div class="text-xs font-semibold text-white">Headphone Crossfeed</div>
-                  <div class="text-[10px] text-zinc-500">Natural stereo stage (700 Hz LPF)</div>
+                  <div class="text-[10px] text-muted-fg/80">Natural stereo stage (700 Hz LPF)</div>
                 </div>
                 <span class="text-xs font-mono font-bold text-white">{crossfeed === 0 ? 'Off' : `${Math.round(crossfeed * 100)}%`}</span>
               </div>
@@ -617,7 +617,7 @@
                   <button
                     type="button"
                     onclick={() => setCrossfeed(opt.val)}
-                    class="py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer {Math.abs(crossfeed - opt.val) < 0.02 ? 'bg-white text-black border-transparent shadow-sm' : 'bg-white/[0.05] border-white/[0.06] text-zinc-300 hover:bg-white/10 hover:text-white'}"
+                    class="py-1.5 rounded-xl text-xs font-bold transition-[background-color,color,transform,opacity,width,height] border cursor-pointer {Math.abs(crossfeed - opt.val) < 0.02 ? 'bg-white text-black border-transparent shadow-sm' : 'bg-white/[0.05] border-white/[0.06] text-white/75 hover:bg-white/10 hover:text-white'}"
                   >
                     {opt.label}
                   </button>
@@ -630,14 +630,14 @@
               <div class="flex items-center justify-between text-xs">
                 <span class="font-semibold text-white">Stereo Balance (L / R)</span>
                 <div class="flex items-center gap-2">
-                  <span class="font-mono text-[11px] text-zinc-300">
+                  <span class="font-mono text-[11px] text-white/75">
                     {balance === 0 ? 'Center' : balance < 0 ? `L ${Math.round(Math.abs(balance) * 100)}%` : `R ${Math.round(balance * 100)}%`}
                   </span>
                   {#if balance !== 0}
                     <button
                       type="button"
                       onclick={() => onBalanceChange(0)}
-                      class="text-[10px] text-zinc-400 hover:text-white underline cursor-pointer"
+                      class="text-[10px] text-muted-fg hover:text-white underline cursor-pointer"
                     >Center</button>
                   {/if}
                 </div>
@@ -658,7 +658,7 @@
             <div class="pt-3 border-t border-white/[0.06] flex items-center justify-between gap-4">
               <div>
                 <div class="text-xs font-semibold text-white">Audio Normalization</div>
-                <div class="text-[10px] text-zinc-500">Dynamic volume &amp; peak limiter</div>
+                <div class="text-[10px] text-muted-fg/80">Dynamic volume &amp; peak limiter</div>
               </div>
               <button
                 type="button"
@@ -681,7 +681,7 @@
                   <button
                     type="button"
                     onclick={() => setCrossfade(opt.val)}
-                    class="py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer {crossfade === opt.val ? 'bg-white text-black border-transparent shadow-sm' : 'bg-white/[0.05] border-white/[0.06] text-zinc-300 hover:bg-white/10 hover:text-white'}"
+                    class="py-1.5 rounded-xl text-xs font-bold transition-[background-color,color,transform,opacity,width,height] border cursor-pointer {crossfade === opt.val ? 'bg-white text-black border-transparent shadow-sm' : 'bg-white/[0.05] border-white/[0.06] text-white/75 hover:bg-white/10 hover:text-white'}"
                   >
                     {opt.label}
                   </button>
@@ -700,7 +700,7 @@
                   <button
                     type="button"
                     onclick={() => changeSpeed(spd)}
-                    class="flex-1 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer {playbackSpeed === spd ? 'bg-white text-black shadow-sm' : 'bg-white/[0.05] border border-white/[0.06] text-white hover:bg-white/10'}"
+                    class="flex-1 py-1.5 rounded-xl text-xs font-bold transition-[background-color,color,transform,opacity,width,height] cursor-pointer {playbackSpeed === spd ? 'bg-white text-black shadow-sm' : 'bg-white/[0.05] border border-white/[0.06] text-white hover:bg-white/10'}"
                   >
                     {spd}x
                   </button>
@@ -717,7 +717,7 @@
       <button
         type="button"
         onclick={onClose}
-        class="w-full py-2.5 rounded-full bg-white hover:bg-zinc-200 text-black font-semibold text-xs shadow-lg transition-colors cursor-pointer"
+        class="rm-btn-primary w-full py-2.5 rounded-full font-semibold text-xs cursor-pointer"
       >
         Done
       </button>

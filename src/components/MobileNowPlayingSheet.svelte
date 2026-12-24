@@ -17,6 +17,7 @@
     toggleRomanize,
     getLyricsOffset,
     subscribeLyricsOffset,
+    findActiveLyricIndex,
     type TranslationLang
   } from '../lib/lyricsTranslate';
 
@@ -26,6 +27,7 @@
     isPlaying: boolean;
     isBuffering: boolean;
     positionSecs: number;
+    lyricPos?: number;
     durationSecs: number;
     volume?: number;
     isLiked: boolean;
@@ -71,6 +73,7 @@
     isPlaying,
     isBuffering,
     positionSecs,
+    lyricPos = positionSecs,
     durationSecs,
     volume = 0.85,
     isLiked,
@@ -381,30 +384,15 @@
     return `-${formatTime(rem)}`;
   }
 
-  let activeLyricIndex = $derived.by(() => {
-    if (!lyrics?.lines || lyrics.lines.length === 0) return -1;
-    let idx = -1;
-    // Real-time human vocal anticipation (+0.25s) so the active line highlights
-    // right as the syllable starts, compensating for audio buffer & visual perception delay
-    const leadPosition = positionSecs + 0.25 + lyricsOffset;
-    for (let i = 0; i < lyrics.lines.length; i++) {
-      const lineTime = lyrics.lines[i].start_secs ?? lyrics.lines[i].start_time ?? 0;
-      if (leadPosition >= lineTime) {
-        idx = i;
-      } else {
-        break;
-      }
-    }
-    return idx;
-  });
+  let activeLyricIndex = $derived(findActiveLyricIndex(lyrics?.lines || [], lyricPos, lyricsOffset));
 
   $effect(() => {
-    // Guard per-index: positionSecs ticks 10x/s; repeated scrollIntoView caused microlag.
+    // Guard per-index: only scroll when the active line actually changes.
     const idx = activeLyricIndex;
     if (activeMode === 'lyrics' && lyricsContainerEl && idx >= 0 && !userScrollingLyrics && idx !== lastScrolledLyricIndex) {
       lastScrolledLyricIndex = idx;
       const buttons = lyricsContainerEl.querySelectorAll('button');
-      buttons[idx]?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      buttons[idx]?.scrollIntoView({ behavior: 'auto', block: 'center' });
     }
   });
 
@@ -567,10 +555,10 @@
           {#if isPlaying}
             <div
               class="pointer-events-none absolute w-[290px] h-[290px] rounded-full opacity-75 animate-ambient-breathe -z-10"
-              style="background: radial-gradient(circle, var(--ambient-glow, rgba(250,45,72,0.28)) 0%, transparent 70%);"
+              style="background: radial-gradient(circle, var(--ambient-glow, rgba(45, 212, 191, 0.28)) 0%, transparent 70%);"
             ></div>
           {/if}
-          <div class="relative aspect-square w-full max-w-[330px] max-h-full rounded-2xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.14] shadow-[0_24px_60px_rgba(0,0,0,0.65)] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] {isPlaying ? 'scale-100' : 'scale-95 opacity-90'}">
+          <div class="relative aspect-square w-full max-w-[330px] max-h-full rounded-2xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.14] transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] {isPlaying ? 'scale-100' : 'scale-95 opacity-90'}">
             {#key currentTrack?.id}
               {#if currentTrack?.thumbnail_url}
                 <img
@@ -607,7 +595,7 @@
               <button
                 type="button"
                 onclick={() => selectTranslationLang('id')}
-                class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer {showTranslation && effectiveLang === 'id' ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
+                class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] cursor-pointer {showTranslation && effectiveLang === 'id' ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
                 title="Translate to Indonesian"
               >
                 {isTranslating && showTranslation && effectiveLang === 'id' ? '...' : 'ID'}
@@ -615,7 +603,7 @@
               <button
                 type="button"
                 onclick={() => selectTranslationLang('en')}
-                class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer {showTranslation && effectiveLang === 'en' ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
+                class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] cursor-pointer {showTranslation && effectiveLang === 'en' ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
                 title="Translate to English"
               >
                 {isTranslating && showTranslation && effectiveLang === 'en' ? '...' : 'EN'}
@@ -626,7 +614,7 @@
                   romanizeOn = toggleRomanize();
                   if (!romanizeOn) romanLines = [];
                 }}
-                class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all cursor-pointer {romanizeOn ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
+                class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] cursor-pointer {romanizeOn ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
                 title="Romanize (Latin)"
               >
                 ROM
@@ -639,7 +627,7 @@
                 setTranslationLang('id');
                 toggleTranslation();
               }}
-              class="px-3 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer {showTranslation ? 'bg-white text-black shadow-sm' : 'bg-white/10 text-white/80 hover:text-white'}"
+              class="px-3 py-1 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] cursor-pointer {showTranslation ? 'bg-white text-black shadow-sm' : 'bg-white/10 text-white/80 hover:text-white'}"
               title="Indonesian Translation"
             >
               {isTranslating && showTranslation ? '...' : 'ID'}
@@ -653,7 +641,7 @@
           bind:this={lyricsContainerEl}
           onscroll={onLyricsUserScroll}
           style="mask-image: linear-gradient(to bottom, transparent 0%, black 8%, black 88%, transparent 100%); -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 8%, black 88%, transparent 100%);"
-          class="flex-1 overflow-y-auto no-scrollbar py-10 space-y-5 text-left min-h-0 px-2 scroll-smooth"
+          class="flex-1 overflow-y-auto no-scrollbar py-10 space-y-5 text-left min-h-0 px-2"
         >
           {#if lyrics?.lines && lyrics.lines.length > 0}
             {#each lyrics.lines as line, i}
@@ -662,7 +650,7 @@
               <button
                 type="button"
                 onclick={() => onSeek(line.start_secs ?? line.start_time ?? 0)}
-                class="w-full text-left font-black transition-all duration-200 block py-1.5 origin-left {isCurrent ? 'text-2xl sm:text-3xl text-white scale-[1.02] drop-shadow-md opacity-100' : distance === 1 ? 'text-xl sm:text-2xl text-white/60 hover:opacity-80' : 'text-lg sm:text-xl text-white/45 hover:opacity-60'}"
+                class="w-full text-left font-black transition-[color,opacity] duration-150 block py-1.5 {isCurrent ? 'text-2xl sm:text-3xl text-white opacity-100' : distance === 1 ? 'text-xl sm:text-2xl text-white/60 hover:opacity-80' : 'text-lg sm:text-xl text-white/45 hover:opacity-60'}"
               >
                 <div class="leading-snug">{line.text}</div>
                 {#if showTranslation && mobileTranslations[i] && mobileTranslations[i].trim().toLowerCase() !== line.text.trim().toLowerCase()}
@@ -738,7 +726,7 @@
         <!-- AutoPlay Section -->
         <div class="space-y-1.5">
           <div class="flex items-center gap-2.5 pt-1">
-            <span class="text-lg text-white/75 leading-none">∞</span>
+            <Icon name="infinity" size={18} class="text-white/75 shrink-0" />
             <div class="min-w-0">
               <div class="text-sm font-bold text-white leading-tight">AutoPlay</div>
               <div class="text-[11px] text-white/55">Similar music, selected to play next</div>
@@ -804,7 +792,7 @@
       >
         <Icon name="music" size={12} class="text-white/60 shrink-0" />
         <span class="text-xs font-medium truncate flex-1">{currentLyricTeaser}</span>
-        <span class="text-white/45 text-xs leading-none shrink-0">›</span>
+        <Icon name="chevron-right" size={14} class="text-white/45 shrink-0" />
       </button>
 
       <!-- Title & Artist + Signal Path + Heart & More -->
@@ -843,7 +831,7 @@
           <button
             type="button"
             onclick={() => currentTrack && onOpenActions(currentTrack)}
-            class="h-10 w-10 rounded-full bg-white/[0.14] active:bg-white/[0.24] text-white flex items-center justify-center transition-colors"
+            class="rm-icon-btn h-10 w-10 rounded-full flex items-center justify-center"
             aria-label="Track Options"
             title="Track Options"
           >
@@ -861,7 +849,7 @@
       >
         <Icon name="music" size={13} class="text-white/60 shrink-0" />
         <span class="text-[13px] font-medium truncate flex-1">{currentLyricTeaser}</span>
-        <span class="text-white/45 text-sm leading-none shrink-0">›</span>
+        <Icon name="chevron-right" size={14} class="text-white/45 shrink-0" />
       </button>
 
     {:else if activeMode === 'lyrics'}
@@ -884,7 +872,7 @@
           <button
             type="button"
             onclick={() => (activeMode = 'artwork')}
-            class="px-2.5 py-1 rounded-full bg-white/[0.14] hover:bg-white/[0.22] text-[11px] font-semibold text-white active:scale-95 transition-all flex items-center gap-1"
+            class="px-2.5 py-1 rounded-full bg-white/[0.14] hover:bg-white/[0.22] text-[11px] font-semibold text-white active:scale-95 transition-[background-color,color,transform,opacity,width,height] flex items-center gap-1"
             title="Back to Artwork"
           >
             <Icon name="disc" size={15} />
@@ -943,17 +931,16 @@
       <button
         type="button"
         onclick={onTogglePlay}
-        class="h-14 w-14 rounded-full flex items-center justify-center text-black shadow-lg active:scale-90 transition-transform cursor-pointer"
-        style="background-color: var(--accent-primary, #f5f5f5);"
+        class="rm-btn-accent h-14 w-14 rounded-full flex items-center justify-center cursor-pointer"
         aria-label={isPlaying ? 'Pause' : 'Play'}
         title={isPlaying ? 'Pause' : 'Play'}
       >
         {#if isBuffering}
-          <div class="h-5 w-5 animate-spin rounded-full border-2 border-black border-t-transparent"></div>
+          <div class="h-5 w-5 animate-spin rounded-full border-2 border-current/25 border-t-current"></div>
         {:else if isPlaying}
-          <Icon name="pause" size={24} class="text-black" />
+          <Icon name="pause" size={24} class="text-current" />
         {:else}
-          <Icon name="play" size={24} filled={true} class="text-black ml-0.5" />
+          <Icon name="play" size={24} filled={true} class="text-current" />
         {/if}
       </button>
 
@@ -981,24 +968,28 @@
             <Icon name="lyrics" size={20} />
           </button>
 
-          <div class="rounded-full bg-white/[0.12] ring-1 ring-white/[0.08] p-1 flex items-center gap-1">
+          <div class="rounded-full bg-white/[0.08] ring-1 ring-inset ring-white/[0.09] p-1 flex items-center gap-1">
             <button
               type="button"
               onclick={onToggleShuffle}
-              class="h-8 w-10 rounded-full flex items-center justify-center active:scale-90 transition-all relative {isShuffled ? 'bg-white/[0.22] text-white' : 'text-white/65 hover:text-white'}"
+              class="h-8 w-10 rounded-full flex items-center justify-center active:scale-90 transition-[background-color,color,transform] relative {isShuffled ? 'bg-white/[0.12]' : 'text-white/60 hover:text-white'}"
+              style={isShuffled ? 'color: var(--accent-primary, #2dd4bf);' : ''}
               title="Shuffle ({shuffleMode})"
+              aria-label="Shuffle"
             >
               <Icon name="shuffle" size={16} />
               {#if shuffleMode === 'enhanced'}
-                <span class="absolute top-1 right-1.5 w-1 h-1 rounded-full bg-white"></span>
+                <span class="absolute top-1 right-1.5 w-1 h-1 rounded-full" style="background-color: var(--accent-primary, #2dd4bf);"></span>
               {/if}
             </button>
 
             <button
               type="button"
               onclick={onCycleRepeat}
-              class="h-8 w-10 rounded-full flex items-center justify-center active:scale-90 transition-all {repeatMode !== 'off' ? 'bg-white/[0.22] text-white' : 'text-white/65 hover:text-white'}"
+              class="h-8 w-10 rounded-full flex items-center justify-center active:scale-90 transition-[background-color,color,transform] {repeatMode !== 'off' ? 'bg-white/[0.12]' : 'text-white/60 hover:text-white'}"
+              style={repeatMode !== 'off' ? 'color: var(--accent-primary, #2dd4bf);' : ''}
               title="Repeat ({repeatMode})"
+              aria-label="Repeat"
             >
               <Icon name="repeat" size={16} {repeatMode} />
             </button>
@@ -1006,10 +997,12 @@
             <button
               type="button"
               onclick={onToggleRadio}
-              class="h-8 w-10 rounded-full flex items-center justify-center text-lg font-medium leading-none active:scale-90 transition-all {radioMode ? 'bg-white/[0.22] text-white' : 'text-white/65 hover:text-white'}"
+              class="h-8 w-10 rounded-full flex items-center justify-center active:scale-90 transition-[background-color,color,transform] {radioMode ? 'bg-white/[0.12]' : 'text-white/60 hover:text-white'}"
+              style={radioMode ? 'color: var(--accent-primary, #2dd4bf);' : ''}
               title="AutoPlay"
+              aria-label="AutoPlay"
             >
-              ∞
+              <Icon name="infinity" size={17} />
             </button>
           </div>
 
@@ -1028,7 +1021,7 @@
           <button
             type="button"
             onclick={() => (activeMode = 'lyrics')}
-            class="p-2.5 rounded-xl hover:text-white active:text-white active:scale-90 transition-all cursor-pointer"
+            class="p-2.5 rounded-xl hover:text-white active:text-white active:scale-90 transition-[background-color,color,transform,opacity,width,height] cursor-pointer"
             title="Lyrics"
             aria-label="Lyrics"
           >
@@ -1042,7 +1035,7 @@
                 e.stopPropagation();
                 onOpenDevices?.();
               }}
-              class="relative p-2.5 rounded-xl hover:text-white active:text-white active:scale-90 transition-all cursor-pointer {remoteTargetDeviceId ? 'text-white' : ''}"
+              class="relative p-2.5 rounded-xl hover:text-white active:text-white active:scale-90 transition-[background-color,color,transform,opacity,width,height] cursor-pointer {remoteTargetDeviceId ? 'text-white' : ''}"
               title={remoteTargetDeviceId ? 'Pemutaran dialihkan — Perangkat' : 'Perangkat'}
               aria-label="Devices"
             >
@@ -1056,7 +1049,7 @@
           <button
             type="button"
             onclick={() => onOpenAudioFx?.()}
-            class="relative p-2.5 rounded-xl hover:text-white active:text-white active:scale-90 transition-all cursor-pointer {isDspActive ? 'text-white' : ''}"
+            class="relative p-2.5 rounded-xl hover:text-white active:text-white active:scale-90 transition-[background-color,color,transform,opacity,width,height] cursor-pointer {isDspActive ? 'text-white' : ''}"
             title="Audio & EQ"
             aria-label="Audio and Equalizer"
           >
@@ -1069,7 +1062,7 @@
           <button
             type="button"
             onclick={() => (activeMode = 'queue')}
-            class="p-2.5 rounded-xl hover:text-white active:text-white active:scale-90 transition-all cursor-pointer"
+            class="p-2.5 rounded-xl hover:text-white active:text-white active:scale-90 transition-[background-color,color,transform,opacity,width,height] cursor-pointer"
             title="Queue"
             aria-label="Queue"
           >

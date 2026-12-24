@@ -101,15 +101,15 @@
     ontouchmove={handleTouchMove}
     ontouchend={handleTouchEnd}
     ontouchcancel={handleTouchEnd}
-    class="fixed left-3 right-3 z-30 h-[56px] rounded-2xl bc-glass-dock ring-1 ring-white/[0.12] shadow-[0_10px_30px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.1)] px-2.5 pr-3 flex items-center justify-between gap-2.5 select-none overflow-hidden md:hidden cursor-pointer active:scale-[0.99] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] animate-mini-dock-in {isKeyboardOpen ? 'translate-y-36 opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'}"
-    style="bottom: calc(64px + max(8px, var(--safe-bottom, env(safe-area-inset-bottom, 0px)))); background-image: radial-gradient(circle at 12% 50%, var(--ambient-glow, rgba(250,35,59,0.22)) 0%, transparent 62%);"
+    class="fixed left-3 right-3 z-30 h-[56px] rounded-2xl bc-glass-dock ring-1 ring-white/[0.12] px-2.5 pr-3 flex items-center justify-between gap-2.5 select-none overflow-hidden md:hidden cursor-pointer active:scale-[0.99] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] animate-mini-dock-in {isKeyboardOpen ? 'translate-y-36 opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'}"
+    style="bottom: calc(64px + max(8px, var(--safe-bottom, env(safe-area-inset-bottom, 0px)))); background-image: radial-gradient(circle at 12% 50%, var(--ambient-glow, rgba(45, 212, 191, 0.22)) 0%, transparent 62%);"
   >
     <!-- Subtle Bottom Progress Track -->
     {#if durationSecs > 0}
       <div class="pointer-events-none absolute inset-x-2.5 bottom-0 h-[2px] bg-white/[0.08] overflow-hidden rounded-full">
         <div
-          class="h-full bg-white/80 transition-[width] duration-300 ease-linear"
-          style="width: {Math.min(100, Math.max(0, (positionSecs / durationSecs) * 100))}%;"
+          class="h-full transition-[width] duration-300 ease-linear"
+          style="width: {Math.min(100, Math.max(0, (positionSecs / durationSecs) * 100))}%; background-color: var(--accent-primary, #2dd4bf);"
         ></div>
       </div>
     {/if}
@@ -145,7 +145,7 @@
         <div class="truncate text-sm font-semibold text-white tracking-tight">
           {currentTrack.title}
         </div>
-        <div class="truncate text-xs text-zinc-400 mt-0.5 font-medium">{currentTrack.artist}</div>
+        <div class="truncate text-xs text-muted-fg mt-0.5 font-medium">{currentTrack.artist}</div>
       </div>
     </div>
 
@@ -159,26 +159,26 @@
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); onTogglePlay(); }}
-        class="h-10 w-10 rounded-full text-white hover:bg-white/10 flex items-center justify-center active:scale-90 transition-transform"
+        class="h-10 w-10 rounded-full text-white hover:bg-white/[0.08] active:bg-white/[0.14] flex items-center justify-center active:scale-90 transition-[background-color,transform]"
         aria-label={isPlaying ? 'Pause' : 'Play'}
         title={isPlaying ? 'Pause' : 'Play'}
       >
         {#if isBuffering}
-          <div class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></div>
+          <div class="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"></div>
         {:else if isPlaying}
-          <Icon name="pause" size={21} class="text-white" />
+          <Icon name="pause" size={20} class="text-white" />
         {:else}
-          <Icon name="play" size={21} class="text-white" />
+          <Icon name="play" size={20} class="text-white" />
         {/if}
       </button>
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); onNext(); }}
-        class="h-10 w-10 rounded-full text-white hover:bg-white/10 flex items-center justify-center active:scale-90 transition-transform"
+        class="h-10 w-10 rounded-full text-white/90 hover:bg-white/[0.08] active:bg-white/[0.14] flex items-center justify-center active:scale-90 transition-[background-color,transform]"
         aria-label="Next"
         title="Next"
       >
-        <Icon name="skip-forward" size={21} class="text-white" />
+        <Icon name="skip-forward" size={19} class="text-current" />
       </button>
     </div>
   </div>

@@ -172,3 +172,21 @@ describe('lyrics interpolation', () => {
     expect(lines.every((l, i) => i === 0 || l.start >= lines[i - 1].start)).toBe(true);
   });
 });
+
+describe('findActiveLyricIndex', () => {
+  it('returns -1 before the first line and for empty input', async () => {
+    const { findActiveLyricIndex } = await import('./lyricsTranslate');
+    expect(findActiveLyricIndex([], 5)).toBe(-1);
+    const lines = [{ start_secs: 3 }, { start_secs: 7 }];
+    expect(findActiveLyricIndex(lines, 2.9)).toBe(-1);
+  });
+
+  it('picks the last line at or before position + offset', async () => {
+    const { findActiveLyricIndex } = await import('./lyricsTranslate');
+    const lines = [{ start_secs: 3 }, { start_secs: 7 }, { start_secs: 12 }];
+    expect(findActiveLyricIndex(lines, 7)).toBe(1);
+    expect(findActiveLyricIndex(lines, 6.5)).toBe(0);
+    expect(findActiveLyricIndex(lines, 6.5, 0.5)).toBe(1);
+    expect(findActiveLyricIndex(lines, 30)).toBe(2);
+  });
+});

@@ -94,56 +94,56 @@
       key: 'energy',
       title: 'Energy',
       subtitle: 'Workout & hype',
-      bg: 'bg-panel bg-gradient-to-br from-emerald-500/[0.16] via-panel to-modal',
+      bg: 'bg-panel',
       icon: 'lightning'
     },
     {
       key: 'relax',
       title: 'Relax',
       subtitle: 'Chill acoustic & lo-fi',
-      bg: 'bg-panel bg-gradient-to-br from-sky-500/[0.16] via-panel to-modal',
+      bg: 'bg-panel',
       icon: 'zen'
     },
     {
       key: 'feel_good',
       title: 'Feel Good',
       subtitle: 'Happy upbeat pop',
-      bg: 'bg-panel bg-gradient-to-br from-amber-500/[0.16] via-panel to-modal',
+      bg: 'bg-panel',
       icon: 'smile'
     },
     {
       key: 'focus',
       title: 'Focus',
       subtitle: 'Study & deep beats',
-      bg: 'bg-panel bg-gradient-to-br from-violet-500/[0.16] via-panel to-modal',
+      bg: 'bg-panel',
       icon: 'headphones'
     },
     {
       key: 'romance',
       title: 'Romance',
       subtitle: 'Love songs & acoustic',
-      bg: 'bg-panel bg-gradient-to-br from-rose-500/[0.16] via-panel to-modal',
+      bg: 'bg-panel',
       icon: 'heart'
     },
     {
       key: 'party',
       title: 'Party',
       subtitle: 'Club anthems & dance',
-      bg: 'bg-panel bg-gradient-to-br from-indigo-500/[0.16] via-panel to-modal',
+      bg: 'bg-panel',
       icon: 'party'
     },
     {
       key: 'melancholy',
       title: 'Melancholy',
       subtitle: 'Moody & slow anthems',
-      bg: 'bg-panel bg-gradient-to-br from-teal-500/[0.16] via-panel to-modal',
+      bg: 'bg-panel',
       icon: 'rain'
     },
     {
       key: 'sleep',
       title: 'Sleep',
       subtitle: 'Ambient & night lo-fi',
-      bg: 'bg-panel bg-gradient-to-br from-blue-500/[0.16] via-panel to-modal',
+      bg: 'bg-panel',
       icon: 'moon'
     }
   ];
@@ -156,7 +156,7 @@
       {userDisplayName && greeting ? greeting : 'Home'}
     </h1>
     {#if userDisplayName && greeting}
-      <p class="md:hidden text-[13px] font-medium text-zinc-400 truncate">{greeting}</p>
+      <p class="md:hidden text-[13px] font-medium text-muted-fg truncate">{greeting}</p>
     {/if}
 
     <!-- TOP CATEGORY CHIPS IN HORIZONTAL SCROLL BAR -->
@@ -173,7 +173,7 @@
         <button
           type="button"
           onclick={() => onSelectHomeFilter(cat.id)}
-          class="shrink-0 rounded-full px-3.5 sm:px-4 py-1.5 text-xs font-medium tracking-wide transition-colors active:scale-95 {currentHomeFilter === cat.id ? 'bg-white text-black font-semibold shadow-sm' : 'bg-white/[0.07] ring-1 ring-inset ring-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] text-zinc-200 hover:bg-white/[0.13] hover:text-white'}"
+          class="shrink-0 rounded-full px-3.5 sm:px-4 py-1.5 text-xs font-medium tracking-wide transition-colors active:scale-95 {currentHomeFilter === cat.id ? 'bg-white text-black font-semibold shadow-sm' : 'bg-white/[0.07] ring-1 ring-inset ring-white/[0.1] text-white/85 hover:bg-white/[0.13] hover:text-white'}"
         >
           {cat.label}
         </button>
@@ -219,48 +219,125 @@
   {/if}
 
   {#if currentHomeFilter === 'all'}
-    <!-- DESKTOP QUICK-PLAY BENTO GRID (Hidden on Mobile for clean editorial flow) -->
+    <!-- EDITORIAL SPOTLIGHT HERO + QUICK-PLAY LIST -->
     {#if topPickTracks.length > 0}
-      <div class="hidden md:grid grid-cols-3 gap-3.5 select-none pt-0.5">
-        {#each topPickTracks.slice(0, 6) as track}
-          {@const isThisPlaying = currentTrack?.id === track.id && isPlaying}
+      {@const heroTrack = currentTrack ?? topPickTracks[0]}
+      {@const isHeroPlaying = currentTrack?.id === heroTrack.id && isPlaying}
+      <div class="grid grid-cols-1 lg:grid-cols-[1.25fr_1fr] gap-4 select-none pt-0.5">
+        <!-- Flagship Spotlight Hero -->
+        <div
+          role="button"
+          tabindex="0"
+          onclick={() => onPlaySingle(heroTrack, topPickTracks)}
+          onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onPlaySingle(heroTrack, topPickTracks)}
+          class="group relative min-h-[168px] md:min-h-[196px] rounded-2xl overflow-hidden bg-panel ring-1 ring-inset ring-white/[0.1] shadow-[0_18px_42px_rgba(0,0,0,0.42)] cursor-pointer transition-transform duration-200 active:scale-[0.99]"
+        >
+          {#if heroTrack.thumbnail_url}
+            <img
+              src={getHighResCoverUrl(heroTrack.thumbnail_url, 'card')}
+              alt=""
+              class="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-55 transition-transform duration-500 group-hover:scale-[1.32]"
+            />
+          {/if}
+          <div class="absolute inset-0 rm-hero-scrim"></div>
           <div
-            role="button"
-            tabindex="0"
-            onclick={() => onPlaySingle(track, topPickTracks)}
-            onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onPlaySingle(track, topPickTracks)}
-            class="group h-[60px] rounded-xl {isThisPlaying ? 'bg-white/[0.13]' : 'bg-panel hover:bg-[#1c1c1f]'} flex items-center justify-between p-1.5 pr-3 transition-[background-color,transform] duration-150 cursor-pointer active:scale-[0.98] overflow-hidden"
-            title="{track.title} • {track.artist}"
-          >
-            <div class="flex items-center gap-2.5 min-w-0 flex-1">
-              <div class="w-11 h-11 rounded-lg overflow-hidden bg-neutral-900 shrink-0 shadow-sm ring-1 ring-inset ring-white/[0.08]">
-                <img
-                  src={getHighResCoverUrl(track.thumbnail_url, 'thumb')}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
+            class="absolute -right-12 -top-12 w-56 h-56 rounded-full opacity-35 blur-3xl pointer-events-none"
+            style="background: radial-gradient(circle, var(--accent-primary, #2dd4bf) 0%, transparent 70%);"
+          ></div>
+
+          <div class="relative z-10 h-full p-4 sm:p-5 md:p-6 flex items-center justify-between gap-4">
+            <div class="min-w-0 flex-1 flex flex-col justify-between h-full gap-3">
+              <div class="space-y-1.5">
+                <div class="inline-flex items-center gap-2">
+                  <span
+                    class="w-1.5 h-1.5 rounded-full {isHeroPlaying ? 'animate-pulse' : ''}"
+                    style="background-color: var(--accent-primary, #2dd4bf);"
+                  ></span>
+                  <span class="inst-label text-white/75">{currentTrack ? (isHeroPlaying ? 'Now Playing' : 'Paused') : 'Featured Pick'}</span>
+                </div>
+                <h2 class="text-xl sm:text-2xl md:text-[28px] font-extrabold tracking-tight text-white leading-[1.12] line-clamp-2">
+                  {heroTrack.title}
+                </h2>
+                <p class="text-xs sm:text-sm text-white/75 font-medium truncate">
+                  {heroTrack.artist}
+                </p>
               </div>
-              <div class="min-w-0 flex-1 text-left">
-                <h4 class="text-[13px] truncate text-white leading-tight transition-colors {isThisPlaying ? 'font-bold' : 'font-semibold'}">
-                  {track.title}
-                </h4>
-                <p class="text-[11px] text-zinc-400 truncate mt-0.5">{track.artist}</p>
+              <div class="flex items-center gap-2.5 pt-1">
+                <span
+                  class="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-bold shadow-lg transition-transform duration-150 group-hover:scale-[1.03] active:scale-95"
+                  style="background-color: var(--accent-primary, #2dd4bf); color: var(--accent-on, #04211d);"
+                >
+                  <Icon name={isHeroPlaying ? 'pause' : 'play'} size={13} filled={true} />
+                  {isHeroPlaying ? 'Pause' : 'Play'}
+                </span>
+                {#if onRefreshHome}
+                  <button
+                    type="button"
+                    onclick={(e) => { e.stopPropagation(); onRefreshHome(); }}
+                    class="w-8 h-8 rounded-full bg-white/[0.1] hover:bg-white/[0.18] ring-1 ring-inset ring-white/[0.12] text-white/85 hover:text-white flex items-center justify-center transition-colors"
+                    title="Refresh Home Feed"
+                  >
+                    <Icon name="refresh" size={14} />
+                  </button>
+                {/if}
               </div>
             </div>
-            <!-- Hover Play Button / Active Pause -->
-            {#if isThisPlaying}
-              <div class="ml-2 shrink-0 w-7 h-7 rounded-full bg-white text-black flex items-center justify-center shadow-md">
-                <Icon name="pause" size={12} class="fill-current" />
-              </div>
-            {:else}
-              <div class="flex ml-2 shrink-0 w-7 h-7 rounded-full bg-white/15 hover:bg-white text-white hover:text-black backdrop-blur-md items-center justify-center shadow-md opacity-0 group-hover:opacity-100 group-hover:scale-105 transition-all">
-                <Icon name="play" size={12} class="fill-current" />
-              </div>
-            {/if}
+
+            <div class="w-24 h-24 sm:w-28 sm:h-28 md:w-32 md:h-32 rounded-xl overflow-hidden bg-neutral-900 shrink-0 ring-1 ring-white/[0.18] shadow-[0_14px_30px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-[1.03]">
+              <img
+                src={getHighResCoverUrl(heroTrack.thumbnail_url, 'card')}
+                alt=""
+                decoding="async"
+                class="w-full h-full object-cover"
+              />
+            </div>
           </div>
-        {/each}
+        </div>
+
+        <!-- Desktop Compact Quick-Play Stack -->
+        <div class="hidden md:grid grid-cols-2 lg:grid-cols-1 gap-2 content-between">
+          {#each topPickTracks.slice(0, 4).filter(t => t.id !== heroTrack.id).slice(0, 3) as track}
+            {@const isThisPlaying = currentTrack?.id === track.id && isPlaying}
+            <div
+              role="button"
+              tabindex="0"
+              onclick={() => onPlaySingle(track, topPickTracks)}
+              onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onPlaySingle(track, topPickTracks)}
+              class="group h-[58px] rounded-xl rm-surface flex items-center justify-between p-1.5 pr-3 transition-[background-color,box-shadow,transform] duration-150 cursor-pointer active:scale-[0.985] overflow-hidden {isThisPlaying ? 'ring-1 ring-inset ring-[color:var(--accent-primary)]/40' : ''}"
+              title="{track.title} • {track.artist}"
+            >
+              <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <div class="w-11 h-11 rounded-lg overflow-hidden bg-neutral-900 shrink-0 ring-1 ring-inset ring-white/[0.1]">
+                  <img
+                    src={getHighResCoverUrl(track.thumbnail_url, 'thumb')}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full h-full object-cover"
+                  />
+                </div>
+                <div class="min-w-0 flex-1 text-left">
+                  <h4 class="text-[13px] truncate text-white leading-tight {isThisPlaying ? 'font-bold' : 'font-semibold'}">
+                    {track.title}
+                  </h4>
+                  <p class="text-[11px] text-muted-fg truncate mt-0.5">{track.artist}</p>
+                </div>
+              </div>
+              {#if isThisPlaying}
+                <div
+                  class="ml-2 shrink-0 w-7 h-7 rounded-full flex items-center justify-center shadow-md"
+                  style="background-color: var(--accent-primary, #2dd4bf); color: var(--accent-on, #04211d);"
+                >
+                  <Icon name="pause" size={12} class="fill-current" />
+                </div>
+              {:else}
+                <div class="flex ml-2 shrink-0 w-7 h-7 rounded-full bg-white/[0.1] group-hover:bg-white text-white group-hover:text-black items-center justify-center shadow-sm opacity-0 group-hover:opacity-100 transition-[background-color,color,opacity]">
+                  <Icon name="play" size={12} class="fill-current" />
+                </div>
+              {/if}
+            </div>
+          {/each}
+        </div>
       </div>
     {/if}
 
@@ -299,13 +376,13 @@
             class="w-[152px] sm:w-[168px] md:w-[176px] shrink-0 snap-start flex flex-col transition-transform active:scale-[0.98] cursor-pointer group select-none animate-stagger-in"
           >
             <!-- Frameless Artwork with Inner Ring & Hover Play -->
-            <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-neutral-900 shadow-[0_10px_28px_rgba(0,0,0,0.45)] ring-1 ring-inset ring-white/[0.08]">
+            <div class="relative w-full aspect-square rounded-2xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.08]">
               <img
                 src={getHighResCoverUrl(t.thumbnail_url, 'card')}
                 alt=""
                 loading="lazy"
                 decoding="async"
-                class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                class="w-full h-full object-cover transition-transform duration-300"
               />
               {#if currentTrack?.id === t.id && isPlaying}
                 <div class="absolute inset-0 bg-black/50 flex items-center justify-center">
@@ -319,7 +396,7 @@
                     e.stopPropagation();
                     onPlaySingle(t, pickList);
                   }}
-                  class="hidden sm:flex absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-white text-black items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-all translate-y-1 group-hover:translate-y-0 hover:scale-105 active:scale-95 z-10"
+                  class="hidden sm:flex absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-white text-black items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-[background-color,color,transform,opacity,width,height] translate-y-1 group-hover:translate-y-0 hover:scale-105 active:scale-95 z-10"
                 >
                   <Icon name="play" size={14} filled={true} />
                 </button>
@@ -337,7 +414,7 @@
                   e.stopPropagation();
                   onNavigateToArtist(t.artist, t.artist_id);
                 }}
-                class="text-[11px] sm:text-xs text-zinc-400 hover:text-white hover:underline truncate mt-0.5 block text-left w-full"
+                class="text-[11px] sm:text-xs text-muted-fg hover:text-white hover:underline truncate mt-0.5 block text-left w-full"
               >
                 {t.artist}
               </button>
@@ -368,8 +445,8 @@
         </div>
       {:else if quickList.length === 0 && homeFeed.tracks.length > 0}
         <div class="rounded-2xl border border-dashed border-white/10 px-4 py-8 text-center">
-          <p class="text-sm font-semibold text-zinc-300">No quick picks yet</p>
-          <p class="mt-1 text-xs text-zinc-400">Play a few songs to populate recommendations here.</p>
+          <p class="text-sm font-semibold text-white/75">No quick picks yet</p>
+          <p class="mt-1 text-xs text-muted-fg">Play a few songs to populate recommendations here.</p>
         </div>
       {:else}
         <!-- Mobile: Horizontal Paged 4-Row Columns (Next column peeks on right) -->
@@ -404,13 +481,13 @@
                     <div class="truncate text-sm text-white {currentTrack?.id === t.id ? 'font-bold' : 'font-semibold'}">
                       {t.title}
                     </div>
-                    <div class="truncate text-xs text-zinc-400 mt-0.5">{t.artist}</div>
+                    <div class="truncate text-xs text-muted-fg mt-0.5">{t.artist}</div>
                   </div>
 
                   <button
                     type="button"
                     onclick={(e) => { e.stopPropagation(); onTrackMenu(t, e); }}
-                    class="h-10 w-10 rounded-full flex items-center justify-center text-zinc-400 hover:text-white active:scale-90 transition-transform"
+                    class="h-10 w-10 rounded-full flex items-center justify-center text-muted-fg hover:text-white active:scale-90 transition-transform"
                     aria-label="More options"
                     title="More options"
                   >
@@ -452,13 +529,13 @@
                 <div class="truncate text-sm text-white {currentTrack?.id === t.id ? 'font-bold' : 'font-semibold'}">
                   {t.title}
                 </div>
-                <div class="truncate text-xs text-zinc-400 mt-0.5">{t.artist}</div>
+                <div class="truncate text-xs text-muted-fg mt-0.5">{t.artist}</div>
               </div>
 
               <button
                 type="button"
                 onclick={(e) => { e.stopPropagation(); onTrackMenu(t, e); }}
-                class="h-10 w-10 rounded-full flex items-center justify-center text-zinc-400 hover:text-white active:scale-90 transition-transform"
+                class="h-10 w-10 rounded-full flex items-center justify-center text-muted-fg hover:text-white active:scale-90 transition-transform"
                 aria-label="More options"
                 title="More options"
               >
@@ -489,8 +566,8 @@
             onkeydown={(e) => e.key === 'Enter' && onPlaySingle(t, onRepeatShelfTracks)}
             class="w-[152px] sm:w-auto shrink-0 snap-start group flex flex-col cursor-pointer active:scale-[0.98] transition-transform select-none"
           >
-            <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08]">
-              <img src={getHighResCoverUrl(t.thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+            <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.08]">
+              <img src={getHighResCoverUrl(t.thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300" />
               <span class="absolute top-2 left-2 text-[10px] font-mono tabular-nums font-semibold px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-white z-10">
                 {t.playCount}×
               </span>
@@ -501,7 +578,7 @@
               {/if}
             </div>
             <h4 class="mt-2 truncate text-xs sm:text-[13px] font-semibold text-white transition-colors">{t.title}</h4>
-            <p class="truncate text-[11px] sm:text-xs text-zinc-400 block text-left w-full mt-0.5">{t.artist}</p>
+            <p class="truncate text-[11px] sm:text-xs text-muted-fg block text-left w-full mt-0.5">{t.artist}</p>
           </div>
         {/each}
       </div>
@@ -517,14 +594,14 @@
         </div>
         <div class="flex items-center gap-2 shrink-0">
           {#if totalLifetimePlays > 0}
-            <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-white/[0.06] ring-1 ring-inset ring-white/[0.08] text-[11px] font-mono tabular-nums text-zinc-300">
+            <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-white/[0.06] ring-1 ring-inset ring-white/[0.08] text-[11px] font-mono tabular-nums text-white/75">
               {totalLifetimePlays.toLocaleString()} plays
             </span>
           {/if}
           <button
             type="button"
             onclick={() => onPlaySingle(allTimeTopTracks[0], allTimeTopTracks)}
-            class="px-3.5 py-1 rounded-full bg-white text-black hover:bg-zinc-200 text-xs font-semibold active:scale-95 transition-all"
+            class="px-3.5 py-1 rounded-full bg-white text-black hover:bg-white/85 text-xs font-semibold active:scale-95 transition-[background-color,color,transform,opacity,width,height]"
           >
             Play All
           </button>
@@ -537,9 +614,9 @@
             type="button"
             onclick={() => onPlaySingle(t, allTimeTopTracks)}
             oncontextmenu={(e) => onTrackMenu(t, e)}
-            class="flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-white/[0.06] {currentTrack?.id === t.id ? 'bg-white/[0.07]' : ''} transition-all text-left group active:scale-[0.99]"
+            class="flex items-center gap-3 px-2.5 py-2 rounded-xl hover:bg-white/[0.06] {currentTrack?.id === t.id ? 'bg-white/[0.07]' : ''} transition-[background-color,color,transform,opacity,width,height] text-left group active:scale-[0.99]"
           >
-            <span class="w-6 text-center font-mono tabular-nums text-xs font-bold {idx < 3 ? 'text-white' : 'text-zinc-500'} shrink-0">
+            <span class="w-6 text-center font-mono tabular-nums text-xs font-bold {idx < 3 ? 'text-white' : 'text-muted-fg/80'} shrink-0">
               #{idx + 1}
             </span>
             <div class="relative h-11 w-11 rounded-lg overflow-hidden bg-neutral-900 shrink-0 ring-1 ring-inset ring-white/[0.08]">
@@ -552,9 +629,9 @@
             </div>
             <div class="min-w-0 flex-1">
               <div class="text-xs sm:text-[13px] font-semibold text-white truncate">{t.title}</div>
-              <div class="text-[11px] text-zinc-400 truncate mt-0.5">{t.artist}</div>
+              <div class="text-[11px] text-muted-fg truncate mt-0.5">{t.artist}</div>
             </div>
-            <span class="px-2 py-0.5 rounded-full bg-white/[0.06] text-[10.5px] font-mono tabular-nums text-zinc-300 shrink-0">
+            <span class="px-2 py-0.5 rounded-full bg-white/[0.06] text-[10.5px] font-mono tabular-nums text-white/75 shrink-0">
               {t.playCount}×
             </span>
           </button>
@@ -580,9 +657,9 @@
             onkeydown={(e) => e.key === 'Enter' && onOpenLocalPlaylist({ id: mix.id, name: mix.title, tracks: mix.tracks, created_at: Date.now() })}
             class="w-[152px] sm:w-auto shrink-0 snap-start group flex flex-col cursor-pointer active:scale-[0.98] transition-transform select-none"
           >
-            <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08] flex items-end justify-start p-3.5">
+            <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.08] flex items-end justify-start p-3.5">
               {#if mix.tracks[0]?.thumbnail_url}
-                <img src={getHighResCoverUrl(mix.tracks[0].thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover opacity-100 group-hover:scale-[1.03] transition-transform duration-300" />
+                <img src={getHighResCoverUrl(mix.tracks[0].thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full object-cover opacity-100 transition-transform duration-300" />
               {/if}
               <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none"></div>
               <div class="relative z-10 text-left space-y-1">
@@ -593,7 +670,7 @@
               </div>
             </div>
             <h4 class="mt-2 font-semibold text-white text-xs sm:text-[13px] truncate">{mix.title}</h4>
-            <p class="text-[11px] text-zinc-400 truncate mt-0.5">{mix.subtitle}</p>
+            <p class="text-[11px] text-muted-fg truncate mt-0.5">{mix.subtitle}</p>
           </div>
         {/each}
       </div>
@@ -608,7 +685,7 @@
           <div class="flex items-center justify-between">
             <div>
               {#if shelf.subtitle}
-                <p class="text-xs font-medium text-zinc-400">{shelf.subtitle}</p>
+                <p class="text-xs font-medium text-muted-fg">{shelf.subtitle}</p>
               {/if}
               <h3 class="text-[17px] sm:text-[19px] md:text-[21px] leading-snug font-bold text-white tracking-tight mt-0.5">{shelf.title}</h3>
             </div>
@@ -623,8 +700,8 @@
                 onkeydown={(e) => e.key === 'Enter' && onPlaySingle(t, shelf.tracks)}
                 class="w-[152px] sm:w-auto shrink-0 snap-start group flex flex-col cursor-pointer active:scale-[0.98] transition-transform select-none"
               >
-                <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] {currentTrack?.id === t.id && isPlaying ? 'ring-2 ring-white/80' : 'ring-1 ring-inset ring-white/[0.08]'} transition-all">
-                  <img src={getHighResCoverUrl(t.thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+                <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 {currentTrack?.id === t.id && isPlaying ? 'ring-2 ring-white/80' : 'ring-1 ring-inset ring-white/[0.08]'} transition-[background-color,color,transform,opacity,width,height]">
+                  <img src={getHighResCoverUrl(t.thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300" />
                   {#if currentTrack?.id === t.id && isPlaying}
                     <div class="absolute inset-0 bg-black/50 flex items-center justify-center">
                       <Icon name="equalizer" size={20} class="text-white" />
@@ -635,7 +712,7 @@
                 <button
                   type="button"
                   onclick={(e) => { e.stopPropagation(); onNavigateToArtist(t.artist, t.artist_id); }}
-                  class="truncate text-[11px] sm:text-xs text-zinc-400 hover:text-white hover:underline transition-colors block text-left w-full mt-0.5"
+                  class="truncate text-[11px] sm:text-xs text-muted-fg hover:text-white hover:underline transition-colors block text-left w-full mt-0.5"
                 >
                   {t.artist}
                 </button>
@@ -653,7 +730,7 @@
       <div class="flex items-center justify-between">
         <div>
           {#if shelf.subtitle}
-            <p class="text-xs font-medium text-zinc-400">{shelf.subtitle}</p>
+            <p class="text-xs font-medium text-muted-fg">{shelf.subtitle}</p>
           {/if}
           <h3 class="text-[17px] sm:text-[19px] md:text-[21px] leading-snug font-bold text-white tracking-tight mt-0.5">{shelf.title}</h3>
         </div>
@@ -670,8 +747,8 @@
               onkeydown={(e) => e.key === 'Enter' && onPlaySingle(t, shelf.tracks)}
               class="w-[152px] sm:w-auto shrink-0 snap-start group flex flex-col cursor-pointer active:scale-[0.98] transition-transform select-none"
             >
-              <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] {currentTrack?.id === t.id && isPlaying ? 'ring-2 ring-white/80' : 'ring-1 ring-inset ring-white/[0.08]'} transition-all">
-                <img src={getHighResCoverUrl(t.thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+              <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 {currentTrack?.id === t.id && isPlaying ? 'ring-2 ring-white/80' : 'ring-1 ring-inset ring-white/[0.08]'} transition-[background-color,color,transform,opacity,width,height]">
+                <img src={getHighResCoverUrl(t.thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300" />
                 {#if currentTrack?.id === t.id && isPlaying}
                   <div class="absolute inset-0 bg-black/50 flex items-center justify-center">
                     <Icon name="equalizer" size={20} class="text-white" />
@@ -682,7 +759,7 @@
               <button
                 type="button"
                 onclick={(e) => { e.stopPropagation(); onNavigateToArtist(t.artist, t.artist_id); }}
-                class="truncate text-[11px] sm:text-xs text-zinc-400 hover:text-white hover:underline transition-colors block text-left w-full mt-0.5"
+                class="truncate text-[11px] sm:text-xs text-muted-fg hover:text-white hover:underline transition-colors block text-left w-full mt-0.5"
               >
                 {t.artist}
               </button>
@@ -699,8 +776,8 @@
               onkeydown={(e) => e.key === 'Enter' && onNavigateToCollection(alb.id)}
               class="w-[152px] sm:w-auto shrink-0 snap-start group flex flex-col cursor-pointer active:scale-[0.98] transition-transform select-none"
             >
-              <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08]">
-                <img src={getHighResCoverUrl(alb.cover_url, 'card')} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+              <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.08]">
+                <img src={getHighResCoverUrl(alb.cover_url, 'card')} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300" />
                 <button
                   type="button"
                   aria-label="Play {alb.name}"
@@ -709,7 +786,7 @@
                     if (onPlayCollection) onPlayCollection(alb.id);
                     else onNavigateToCollection(alb.id);
                   }}
-                  class="hidden sm:flex absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-white text-black items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-all translate-y-1 group-hover:translate-y-0 hover:scale-105 active:scale-95 z-10"
+                  class="hidden sm:flex absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-white text-black items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-[background-color,color,transform,opacity,width,height] translate-y-1 group-hover:translate-y-0 hover:scale-105 active:scale-95 z-10"
                 >
                   <Icon name="play" size={14} filled={true} />
                 </button>
@@ -718,7 +795,7 @@
               <button
                 type="button"
                 onclick={(e) => { e.stopPropagation(); onNavigateToArtist(alb.artist, alb.artist_id); }}
-                class="truncate text-[11px] sm:text-xs text-zinc-400 hover:text-white hover:underline transition-colors block text-left w-full mt-0.5"
+                class="truncate text-[11px] sm:text-xs text-muted-fg hover:text-white hover:underline transition-colors block text-left w-full mt-0.5"
               >
                 {alb.artist}
               </button>
@@ -735,8 +812,8 @@
               onkeydown={(e) => e.key === 'Enter' && onNavigateToCollection(pl.id)}
               class="w-[152px] sm:w-auto shrink-0 snap-start group flex flex-col cursor-pointer active:scale-[0.98] transition-transform select-none"
             >
-              <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08]">
-                <img src={getHighResCoverUrl(pl.thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+              <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.08]">
+                <img src={getHighResCoverUrl(pl.thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300" />
                 <button
                   type="button"
                   aria-label="Play {pl.name}"
@@ -745,13 +822,13 @@
                     if (onPlayCollection) onPlayCollection(pl.id);
                     else onNavigateToCollection(pl.id);
                   }}
-                  class="hidden sm:flex absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-white text-black items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-all translate-y-1 group-hover:translate-y-0 hover:scale-105 active:scale-95 z-10"
+                  class="hidden sm:flex absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-white text-black items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-[background-color,color,transform,opacity,width,height] translate-y-1 group-hover:translate-y-0 hover:scale-105 active:scale-95 z-10"
                 >
                   <Icon name="play" size={14} filled={true} />
                 </button>
               </div>
               <h4 class="mt-2 truncate text-xs sm:text-[13px] font-semibold text-white transition-colors">{pl.name}</h4>
-              <p class="truncate text-[11px] text-zinc-400 mt-0.5">{pl.author || 'Playlist'}</p>
+              <p class="truncate text-[11px] text-muted-fg mt-0.5">{pl.author || 'Playlist'}</p>
             </div>
           {/each}
         </div>
@@ -765,9 +842,9 @@
               onkeydown={(e) => e.key === 'Enter' && onNavigateToArtist(art.name, art.id)}
               class="w-28 sm:w-auto shrink-0 snap-start group flex flex-col items-center cursor-pointer active:scale-[0.98] transition-transform select-none text-center"
             >
-              <img src={getHighResCoverUrl(art.avatar_url, 'card')} alt="" loading="lazy" decoding="async" class="h-24 w-24 sm:h-28 sm:w-28 rounded-full object-cover mx-auto bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.1] group-hover:scale-105 transition-transform duration-300" />
+              <img src={getHighResCoverUrl(art.avatar_url, 'card')} alt="" loading="lazy" decoding="async" class="h-24 w-24 sm:h-28 sm:w-28 rounded-full object-cover mx-auto bg-neutral-900 ring-1 ring-inset ring-white/[0.1] transition-transform duration-300" />
               <h4 class="mt-2.5 text-xs sm:text-[13px] font-semibold text-white truncate w-full">{art.name}</h4>
-              <p class="text-[11px] text-zinc-400 mt-0.5">Artist</p>
+              <p class="text-[11px] text-muted-fg mt-0.5">Artist</p>
             </div>
           {/each}
         </div>
@@ -783,7 +860,7 @@
         <button
           type="button"
           onclick={() => (showAllMoods = !showAllMoods)}
-          class="text-xs font-medium text-zinc-400 hover:text-white transition-colors"
+          class="text-xs font-medium text-muted-fg hover:text-white transition-colors"
         >
           {showAllMoods ? 'Show less' : 'Show all'}
         </button>
@@ -798,7 +875,7 @@
             onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && (onOpenMoodStation ? onOpenMoodStation(mood.key, mood.title) : onPlayMoodStation?.(mood.key, mood.title))}
             class="group cursor-pointer active:scale-[0.98] transition-transform flex flex-col select-none"
           >
-            <div class="aspect-[1.2/1] w-full rounded-2xl {mood.bg} p-3 flex items-center justify-center relative overflow-hidden ring-1 ring-inset ring-white/[0.08] group-hover:ring-white/[0.16] transition-all">
+            <div class="aspect-[1.2/1] w-full rounded-2xl {mood.bg} p-3 flex items-center justify-center relative overflow-hidden ring-1 ring-inset ring-white/[0.08] group-hover:ring-white/[0.16] transition-shadow duration-200">
               {#if activeMood === mood.key && isPlaying}
                 <span class="absolute left-2.5 top-2.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/45 text-[10px] font-semibold text-white">
                   <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
@@ -806,7 +883,7 @@
                 </span>
               {/if}
 
-              <div class="text-white/75 group-hover:text-white group-hover:scale-105 transition-all duration-300 pointer-events-none">
+              <div class="text-white/75 group-hover:text-white transition-colors duration-200 pointer-events-none">
                 {#if mood.icon === 'lightning'}
                   <svg class="w-11 h-11 sm:w-12 sm:h-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
                     <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
@@ -858,7 +935,7 @@
                   e.stopPropagation();
                   onPlayMoodStation?.(mood.key, mood.title);
                 }}
-                class="hidden sm:flex absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-white text-black shadow-lg items-center justify-center opacity-0 group-hover:opacity-100 hover:scale-105 active:scale-95 transition-all z-10"
+                class="hidden sm:flex absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-white text-black shadow-lg items-center justify-center opacity-0 group-hover:opacity-100 hover:scale-105 active:scale-95 transition-[background-color,color,transform,opacity,width,height] z-10"
               >
                 {#if loadingMood === mood.key}
                   <div class="w-3.5 h-3.5 border-2 border-black border-t-transparent rounded-full animate-spin"></div>

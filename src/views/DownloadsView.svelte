@@ -52,13 +52,13 @@
         </div>
         <div class="min-w-0">
           <h2 class="text-lg sm:text-2xl font-bold text-white tracking-tight truncate">Downloads</h2>
-          <p class="text-[11px] sm:text-xs text-zinc-400 truncate">Play your saved tracks offline</p>
+          <p class="text-[11px] sm:text-xs text-muted-fg truncate">Play your saved tracks offline</p>
         </div>
       </div>
 
       <!-- Offline Mode Only Toggle -->
       <div class="flex items-center gap-2.5 bg-white/[0.06] px-3 py-1.5 rounded-full shrink-0">
-        <span class="text-xs font-semibold text-zinc-300 hidden sm:inline">Offline Only</span>
+        <span class="text-xs font-semibold text-white/75 hidden sm:inline">Offline Only</span>
         <button
           type="button"
           onclick={onToggleOfflineMode}
@@ -73,13 +73,13 @@
 
     <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/[0.06] text-xs font-semibold">
       <div class="flex items-center gap-4">
-        <span class="text-zinc-300 tabular-nums">Saved: {((downloadedTracks.reduce((acc, dt) => acc + (dt.size_bytes || 0), 0)) / (1024 * 1024)).toFixed(1)} MB</span>
-        <span class="text-zinc-400 tabular-nums">Cache: {cacheSizeMb !== null && cacheSizeMb !== undefined ? `${cacheSizeMb.toFixed(1)} MB` : '—'}</span>
+        <span class="text-white/75 tabular-nums">Saved: {((downloadedTracks.reduce((acc, dt) => acc + (dt.size_bytes || 0), 0)) / (1024 * 1024)).toFixed(1)} MB</span>
+        <span class="text-muted-fg tabular-nums">Cache: {cacheSizeMb !== null && cacheSizeMb !== undefined ? `${cacheSizeMb.toFixed(1)} MB` : '—'}</span>
       </div>
       <button
         type="button"
         onclick={onClearCache}
-        class="text-[11px] font-semibold text-zinc-300 hover:text-white bg-white/[0.08] hover:bg-white/[0.14] px-3 py-1 rounded-full transition-colors cursor-pointer"
+        class="text-[11px] font-semibold text-white/75 hover:text-white bg-white/[0.08] hover:bg-white/[0.14] px-3 py-1 rounded-full transition-colors cursor-pointer"
       >
         Clear Cache
       </button>
@@ -107,7 +107,7 @@
            <div class="p-3 rounded-xl bg-black/40 border border-white/5 space-y-1.5" role="status" aria-live="polite">
             <div class="flex items-center justify-between text-xs">
               <span class="font-semibold text-white truncate max-w-xs">{ad.title || ad.video_id}</span>
-               <span class="text-zinc-400 font-mono text-[11px]">{ad.progress_percent.toFixed(0)}% • {ad.speed_kbps.toFixed(0)} KB/s</span>
+               <span class="text-muted-fg font-mono text-[11px]">{ad.progress_percent.toFixed(0)}% • {ad.speed_kbps.toFixed(0)} KB/s</span>
                {#if ad.status === 'Failed'}
                  <button type="button" class="ml-2 rounded-lg bg-rose-500/15 px-2 py-1 text-[11px] font-semibold text-rose-300 hover:bg-rose-500/25" onclick={() => onRetryDownload(ad)}>Retry</button>
                {/if}
@@ -129,16 +129,16 @@
           type="search"
           bind:value={searchQuery}
           placeholder="Search saved tracks..."
-          class="w-full h-10 rounded-full bg-white/[0.07] ring-1 ring-inset ring-white/[0.1] pl-9 pr-8 text-xs sm:text-sm text-white placeholder-zinc-400 outline-none focus:ring-white/25"
+          class="w-full h-10 rounded-full bg-white/[0.07] ring-1 ring-inset ring-white/[0.1] pl-9 pr-8 text-xs sm:text-sm text-white placeholder-muted-fg outline-none focus:ring-white/25"
         />
-        <div class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none">
+        <div class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-fg pointer-events-none">
           <Icon name="search" size={16} />
         </div>
         {#if searchQuery}
           <button
             type="button"
             onclick={() => (searchQuery = '')}
-            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white text-xs p-1"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-fg hover:text-white text-xs p-1"
             aria-label="Clear search"
           >
             <Icon name="x" size={14} />
@@ -153,7 +153,7 @@
           { id: 'active', label: `Downloading (${activeDownloads.length})` },
           { id: 'saved', label: `Saved (${downloadedTracks.length})` }
         ] as filter}
-          <button type="button" role="tab" aria-selected={downloadFilter === filter.id} onclick={() => (downloadFilter = filter.id as typeof downloadFilter)} class="shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold {downloadFilter === filter.id ? 'bg-white text-black' : 'bg-panel ring-1 ring-white/[0.07] text-zinc-300 hover:text-white'}">{filter.label}</button>
+          <button type="button" role="tab" aria-selected={downloadFilter === filter.id} onclick={() => (downloadFilter = filter.id as typeof downloadFilter)} class="shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold {downloadFilter === filter.id ? 'bg-white text-black' : 'bg-panel ring-1 ring-white/[0.07] text-white/75 hover:text-white'}">{filter.label}</button>
         {/each}
       </div>
 
@@ -163,7 +163,7 @@
           <button
             type="button"
             onclick={() => onPlayOffline(false)}
-            class="flex items-center justify-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-black hover:bg-zinc-200 active:scale-95 transition-all shadow-lg"
+            class="flex items-center justify-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-black hover:bg-white/85 active:scale-95 transition-[background-color,color,transform,opacity,width,height] shadow-lg"
           >
             <Icon name="play" size={14} class="fill-black" />
             <span>Play Offline</span>
@@ -171,7 +171,7 @@
           <button
             type="button"
             onclick={() => onPlayOffline(true)}
-            class="flex items-center justify-center gap-1.5 rounded-full bg-panel2 hover:bg-panel2 ring-1 ring-white/[0.08] px-3 py-1.5 text-xs font-semibold text-white transition-all active:scale-95"
+            class="flex items-center justify-center gap-1.5 rounded-full bg-panel2 hover:bg-panel2 ring-1 ring-white/[0.08] px-3 py-1.5 text-xs font-semibold text-white transition-[background-color,color,transform,opacity,width,height] active:scale-95"
           >
             <Icon name="shuffle" size={14} />
             <span>Shuffle</span>
@@ -183,16 +183,16 @@
     <!-- Offline Songs List -->
     {#if downloadFilter === 'active'}
       {#if activeDownloads.length === 0}
-        <div class="py-14 text-center text-sm text-zinc-400">No active downloads.</div>
+        <div class="py-14 text-center text-sm text-muted-fg">No active downloads.</div>
       {/if}
     {:else if downloadedTracks.length === 0}
       <div class="py-16 text-center space-y-3">
-        <div class="w-12 h-12 mx-auto rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-zinc-400">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-panel border border-white/[0.08] flex items-center justify-center text-muted-fg">
           <Icon name="download" size={22} />
         </div>
         <div class="space-y-1">
           <p class="text-sm font-bold text-white">No downloaded tracks yet</p>
-          <p class="text-xs text-zinc-400 max-w-xs mx-auto">
+          <p class="text-xs text-muted-fg max-w-xs mx-auto">
             Tap the menu (⋮) on any track and choose Download to listen offline anytime.
           </p>
         </div>
@@ -200,7 +200,7 @@
           <button
             type="button"
             onclick={onExplore}
-            class="mt-1 px-5 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-zinc-200 transition-transform active:scale-95 cursor-pointer"
+            class="mt-1 px-5 py-2 rounded-full bg-white text-black text-xs font-semibold hover:bg-white/85 transition-transform active:scale-95 cursor-pointer"
           >
             Explore Music
           </button>
@@ -213,7 +213,7 @@
        {#if filtered.length === 0}
          <div class="py-14 text-center space-y-2.5">
            <p class="text-sm font-bold text-white">No matching tracks</p>
-           <p class="text-xs text-zinc-400">Try a different keyword or clear your search.</p>
+           <p class="text-xs text-muted-fg">Try a different keyword or clear your search.</p>
            <button
              type="button"
              onclick={() => (searchQuery = '')}
@@ -226,7 +226,7 @@
         <div class="divide-y divide-white/[0.06]">
         {#each filtered as dt (dt.video_id)}
           {@const coverSrc = dt.cover_data_url || (dt.video_id ? `https://i.ytimg.com/vi/${dt.video_id}/mqdefault.jpg` : '')}
-          <div class="flex items-center justify-between py-2.5 px-1.5 rounded-xl hover:bg-white/[0.05] active:bg-white/10 transition-all group">
+          <div class="flex items-center justify-between py-2.5 px-1.5 rounded-xl hover:bg-white/[0.05] active:bg-white/10 transition-[background-color,color,transform,opacity,width,height] group">
             <div
               role="button"
               tabindex="0"
@@ -245,7 +245,7 @@
                     class="h-full w-full object-cover"
                   />
                 {:else}
-                  <Icon name="music" size={17} class="text-zinc-400" />
+                  <Icon name="music" size={17} class="text-muted-fg" />
                 {/if}
                 {#if currentTrack?.id === dt.video_id && isPlaying}
                   <div class="absolute inset-0 bg-black/55 flex items-center justify-center">
@@ -261,10 +261,10 @@
                 <h4 class="truncate text-xs sm:text-sm text-white {currentTrack?.id === dt.video_id ? 'font-bold' : 'font-semibold'}">
                   {dt.title}
                 </h4>
-                <div class="flex items-center gap-1.5 text-[11px] text-zinc-400 truncate mt-0.5">
+                <div class="flex items-center gap-1.5 text-[11px] text-muted-fg truncate mt-0.5">
                   <span class="truncate">{dt.artist}</span>
                   <span>•</span>
-                  <span class="text-zinc-400 tabular-nums shrink-0">{(dt.size_bytes / (1024 * 1024)).toFixed(1)} MB</span>
+                  <span class="text-muted-fg tabular-nums shrink-0">{(dt.size_bytes / (1024 * 1024)).toFixed(1)} MB</span>
                 </div>
               </div>
             </div>
@@ -276,7 +276,7 @@
                   onclick={() => onDeleteDownloadedTrack(dt.video_id)}
                   aria-label={`Remove download ${dt.title}`}
                   title="Remove download"
-                  class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-rose-500/15 text-zinc-400 hover:text-rose-400 flex items-center justify-center transition-all active:scale-95"
+                  class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-rose-500/15 text-muted-fg hover:text-rose-400 flex items-center justify-center transition-[background-color,color,transform,opacity,width,height] active:scale-95"
                 >
                   <Icon name="trash" size={14} />
                 </button>
@@ -285,7 +285,7 @@
                 type="button"
                 onclick={() => onPlayDownloadedTrack(dt)}
                 aria-label={`Play ${dt.title}`}
-                class="rounded-full bg-white/[0.1] hover:bg-white text-white hover:text-black px-3.5 py-1.5 text-xs font-semibold transition-all active:scale-95"
+                class="rounded-full bg-white/[0.1] hover:bg-white text-white hover:text-black px-3.5 py-1.5 text-xs font-semibold transition-[background-color,color,transform,opacity,width,height] active:scale-95"
               >
                 Play
               </button>

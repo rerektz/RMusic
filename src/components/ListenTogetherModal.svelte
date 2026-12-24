@@ -158,13 +158,13 @@
           </div>
           <div>
             <h3 class="font-bold text-white text-base">Listen Together</h3>
-            <p class="text-xs text-zinc-400">Listen to music with friends in real time</p>
+            <p class="text-xs text-muted-fg">Listen to music with friends in real time</p>
           </div>
         </div>
         <button
           type="button"
           onclick={onClose}
-          class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+          class="w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-muted-fg hover:text-white flex items-center justify-center transition-[background-color,color,transform,opacity,width,height] cursor-pointer"
           aria-label="Close"
         >
           <Icon name="x" size={16} />
@@ -182,7 +182,7 @@
             </div>
 
             <div>
-              <div class="text-xs text-zinc-400 uppercase tracking-widest font-semibold mb-1">Room Code</div>
+              <div class="text-xs text-muted-fg uppercase tracking-widest font-semibold mb-1">Room Code</div>
               <div class="text-3xl font-mono font-black text-white tracking-widest select-all">
                 {liveRoomCode}
               </div>
@@ -191,7 +191,7 @@
             <button
               type="button"
               onclick={copyCode}
-              class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-semibold transition-all border border-white/[0.08] active:scale-95 cursor-pointer"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-white text-xs font-semibold transition-[background-color,color,transform,opacity,width,height] border border-white/[0.08] active:scale-95 cursor-pointer"
             >
               <Icon name="copy" size={16} />
               Copy Room Code
@@ -200,10 +200,10 @@
 
           <!-- Room Status Card -->
           <div class="bg-panel border border-white/[0.06] rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between text-xs text-zinc-400">
+            <div class="flex items-center justify-between text-xs text-muted-fg">
               <span>Playback Status</span>
               <span class="text-white font-medium flex items-center gap-1.5">
-                <span class="w-1.5 h-1.5 rounded-full {isPlaying ? 'bg-[#30d158]' : 'bg-zinc-500'}"></span>
+                <span class="w-1.5 h-1.5 rounded-full {isPlaying ? 'bg-[#30d158]' : 'bg-muted-fg/80'}"></span>
                 {isPlaying ? 'Playing' : 'Paused'}
               </span>
             </div>
@@ -213,17 +213,17 @@
                 <img
                   src={currentTrack.thumbnail_url || '/logo.png'}
                   alt=""
-                  class="w-10 h-10 rounded-lg object-cover bg-zinc-900"
+                  class="w-10 h-10 rounded-lg object-cover bg-panel"
                 />
                 <div class="min-w-0 flex-1">
                   <div class="text-xs font-bold text-white truncate">{currentTrack.title}</div>
-                  <div class="text-[11px] text-zinc-400 truncate">{currentTrack.artist}</div>
+                  <div class="text-[11px] text-muted-fg truncate">{currentTrack.artist}</div>
                 </div>
               </div>
             {/if}
 
-            <div class="text-[11px] text-zinc-400 flex items-center gap-1.5 pt-1">
-              <Icon name="info" size={16} class="text-zinc-500 shrink-0" />
+            <div class="text-[11px] text-muted-fg flex items-center gap-1.5 pt-1">
+              <Icon name="info" size={16} class="text-muted-fg/80 shrink-0" />
               {#if isHost}
                 <span>Every track you play automatically syncs to friends in this room.</span>
               {:else}
@@ -236,7 +236,7 @@
           <button
             type="button"
             onclick={handleLeave}
-            class="w-full py-2.5 rounded-full bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 font-semibold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
+            class="w-full py-2.5 rounded-full bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/20 font-semibold text-xs transition-[background-color,color,transform,opacity,width,height] flex items-center justify-center gap-2 cursor-pointer"
           >
             <Icon name="log-out" size={16} />
             Leave Room
@@ -247,14 +247,14 @@
             <button
               type="button"
               onclick={() => (activeTab = 'host')}
-              class="flex-1 py-2 text-xs font-semibold rounded-full transition-all cursor-pointer {activeTab === 'host' ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'}"
+              class="flex-1 py-2 text-xs font-semibold rounded-full transition-[background-color,color,transform,opacity,width,height] cursor-pointer {activeTab === 'host' ? 'bg-white text-black' : 'text-muted-fg hover:text-white'}"
             >
               Host Room
             </button>
             <button
               type="button"
               onclick={() => (activeTab = 'join')}
-              class="flex-1 py-2 text-xs font-semibold rounded-full transition-all cursor-pointer {activeTab === 'join' ? 'bg-white text-black' : 'text-zinc-400 hover:text-white'}"
+              class="flex-1 py-2 text-xs font-semibold rounded-full transition-[background-color,color,transform,opacity,width,height] cursor-pointer {activeTab === 'join' ? 'bg-white text-black' : 'text-muted-fg hover:text-white'}"
             >
               Join Room
             </button>
@@ -262,18 +262,18 @@
 
           <!-- User Name Input -->
           <div class="space-y-1.5">
-            <label for="party-name" class="text-xs font-semibold text-zinc-300">Display Name</label>
+            <label for="party-name" class="text-xs font-semibold text-white/75">Display Name</label>
             <input
               id="party-name"
               type="text"
               bind:value={userName}
               placeholder="e.g. Alex"
-              class="w-full px-3.5 py-2.5 rounded-xl bg-panel border border-white/[0.08] text-white text-xs placeholder-zinc-500 focus:outline-none focus:border-white/30 transition-colors"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-panel border border-white/[0.08] text-white text-xs placeholder-muted-fg/80 focus:outline-none focus:border-white/30 transition-colors"
             />
           </div>
 
           {#if activeTab === 'host'}
-            <div class="bg-panel border border-white/[0.06] rounded-2xl p-4 text-xs text-zinc-400 space-y-2">
+            <div class="bg-panel border border-white/[0.06] rounded-2xl p-4 text-xs text-muted-fg space-y-2">
               <div class="font-semibold text-white flex items-center gap-1.5">
                 <Icon name="sparkles" size={16} class="text-white" />
                 How Host Mode Works
@@ -287,7 +287,7 @@
               type="button"
               onclick={handleHostParty}
               disabled={isConnecting}
-              class="w-full py-3 rounded-full bg-white hover:bg-zinc-200 text-black font-semibold text-xs transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] cursor-pointer"
+              class="rm-btn-primary w-full py-3 rounded-full font-semibold text-xs flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {#if isConnecting}
                 <div class="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
@@ -299,13 +299,13 @@
             </button>
           {:else}
             <div class="space-y-1.5">
-              <label for="room-code-input" class="text-xs font-semibold text-zinc-300">Room Code</label>
+              <label for="room-code-input" class="text-xs font-semibold text-white/75">Room Code</label>
               <input
                 id="room-code-input"
                 type="text"
                 bind:value={inputRoomCode}
                 placeholder="e.g. RM-K7Q2M9"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-panel border border-white/[0.08] text-white text-sm font-mono tracking-wider uppercase placeholder-zinc-500 focus:outline-none focus:border-white/30 transition-colors"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-panel border border-white/[0.08] text-white text-sm font-mono tracking-wider uppercase placeholder-muted-fg/80 focus:outline-none focus:border-white/30 transition-colors"
                 onkeydown={(e) => e.key === 'Enter' && handleJoinParty()}
               />
             </div>
@@ -314,7 +314,7 @@
               type="button"
               onclick={handleJoinParty}
               disabled={isConnecting}
-              class="w-full py-3 rounded-full bg-white hover:bg-zinc-200 text-black font-semibold text-xs transition-all flex items-center justify-center gap-2 disabled:opacity-50 active:scale-[0.98] cursor-pointer"
+              class="rm-btn-primary w-full py-3 rounded-full font-semibold text-xs flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {#if isConnecting}
                 <div class="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></div>

@@ -503,6 +503,29 @@ function clampOffset(seconds: number): number {
   return Math.max(-10, Math.min(10, rounded));
 }
 
+/**
+ * Returns the index of the active lyric line for a playback position.
+ * Positive offset = lyrics earlier (audio leads), matching the existing UI semantics.
+ */
+export function findActiveLyricIndex(lines: { start_secs?: number; start_time?: number }[], positionSecs: number, offsetSecs = 0): number {
+  if (!lines || lines.length === 0) return -1;
+  const pos = positionSecs + offsetSecs;
+  let lo = 0;
+  let hi = lines.length - 1;
+  let idx = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const t = lines[mid].start_secs ?? lines[mid].start_time ?? 0;
+    if (pos >= t) {
+      idx = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return idx;
+}
+
 function loadOffsetMap(): Record<string, number> {
   const raw = loadJSON<Record<string, number>>(OFFSET_KEY);
   return raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};

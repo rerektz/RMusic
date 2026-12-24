@@ -144,16 +144,16 @@
           </div>
           <div>
             <h3 class="text-base font-bold text-white">Library Sync</h3>
-            <p class="text-[11px] text-zinc-400">Transfer liked songs &amp; playlists between PC and mobile</p>
+            <p class="text-[11px] text-muted-fg">Transfer liked songs &amp; playlists between PC and mobile</p>
           </div>
         </div>
         <button
           type="button"
           onclick={handleClose}
-          class="h-8 w-8 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white flex items-center justify-center transition-all cursor-pointer"
+          class="rm-icon-btn h-8 w-8 rounded-full flex items-center justify-center cursor-pointer"
           aria-label="Close"
         >
-          ✕
+          <Icon name="x" size={15} />
         </button>
       </div>
 
@@ -162,21 +162,21 @@
         <button
           type="button"
           onclick={() => { mode = 'send'; }}
-          class="flex-1 py-2 rounded-full transition-all flex items-center justify-center gap-1.5 cursor-pointer {mode === 'send' ? 'bg-white text-black font-semibold' : 'text-zinc-400 hover:text-white'}"
+          class="flex-1 py-2 rounded-full transition-[background-color,color,transform,opacity,width,height] flex items-center justify-center gap-1.5 cursor-pointer {mode === 'send' ? 'bg-white text-black font-semibold' : 'text-muted-fg hover:text-white'}"
         >
           <span>Send</span>
         </button>
         <button
           type="button"
           onclick={() => { mode = 'receive'; stopSend(); }}
-          class="flex-1 py-2 rounded-full transition-all flex items-center justify-center gap-1.5 cursor-pointer {mode === 'receive' ? 'bg-white text-black font-semibold' : 'text-zinc-400 hover:text-white'}"
+          class="flex-1 py-2 rounded-full transition-[background-color,color,transform,opacity,width,height] flex items-center justify-center gap-1.5 cursor-pointer {mode === 'receive' ? 'bg-white text-black font-semibold' : 'text-muted-fg hover:text-white'}"
         >
           <span>Receive</span>
         </button>
         <button
           type="button"
           onclick={() => { mode = 'backup'; stopSend(); }}
-          class="flex-1 py-2 rounded-full transition-all flex items-center justify-center gap-1.5 cursor-pointer {mode === 'backup' ? 'bg-white text-black font-semibold' : 'text-zinc-400 hover:text-white'}"
+          class="flex-1 py-2 rounded-full transition-[background-color,color,transform,opacity,width,height] flex items-center justify-center gap-1.5 cursor-pointer {mode === 'backup' ? 'bg-white text-black font-semibold' : 'text-muted-fg hover:text-white'}"
         >
           <span>JSON Backup</span>
         </button>
@@ -186,7 +186,7 @@
       <div class="p-5 space-y-4">
         {#if mode === 'send'}
           <div class="space-y-4 text-center">
-            <p class="text-xs text-zinc-400 leading-relaxed">
+            <p class="text-xs text-muted-fg leading-relaxed">
               Send all your liked songs (<strong class="text-white">{favoriteTracks.length} songs</strong>) and <strong class="text-white">{localPlaylists.length} playlists</strong> to another device over the network.
             </p>
 
@@ -195,7 +195,7 @@
                 type="button"
                 onclick={startSend}
                 disabled={isBroadcasting}
-                class="w-full py-3 rounded-full bg-white hover:bg-zinc-200 text-black text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+                class="rm-btn-primary w-full py-3 rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
               >
                 {#if isBroadcasting}
                   <div class="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
@@ -207,15 +207,15 @@
               </button>
             {:else}
               <div class="p-6 rounded-2xl bg-panel border border-white/[0.1] space-y-2">
-                <span class="text-xs uppercase tracking-wider text-zinc-400 font-bold">Enter This Code on Receiver:</span>
+                <span class="text-xs uppercase tracking-wider text-muted-fg font-bold">Enter This Code on Receiver:</span>
                 <div class="text-4xl font-mono font-black text-white tracking-widest">{broadcastCode}</div>
-                <p class="text-[11px] text-zinc-400 mt-2">{broadcastStatus}</p>
+                <p class="text-[11px] text-muted-fg mt-2">{broadcastStatus}</p>
               </div>
 
               <button
                 type="button"
                 onclick={stopSend}
-                class="px-4 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-zinc-400 hover:text-white text-xs font-semibold transition-all cursor-pointer"
+                class="px-4 py-2 rounded-full bg-white/[0.06] hover:bg-white/[0.12] text-muted-fg hover:text-white text-xs font-semibold transition-[background-color,color,transform,opacity,width,height] cursor-pointer"
               >
                 Stop Sharing
               </button>
@@ -224,7 +224,7 @@
 
         {:else if mode === 'receive'}
           <div class="space-y-4 text-center">
-            <p class="text-xs text-zinc-400 leading-relaxed">
+            <p class="text-xs text-muted-fg leading-relaxed">
               Enter the 6-digit code shown on the sender device:
             </p>
 
@@ -234,7 +234,7 @@
                 bind:value={inputCode}
                 maxlength="6"
                 placeholder="e.g. R7K2M9"
-                class="w-full text-center text-2xl font-mono font-bold tracking-widest py-3 px-4 rounded-2xl bg-panel border border-white/[0.1] text-white placeholder-zinc-600 focus:outline-none focus:border-white/30"
+                class="w-full text-center text-2xl font-mono font-bold tracking-widest py-3 px-4 rounded-2xl bg-panel border border-white/[0.1] text-white placeholder-muted-fg/60 focus:outline-none focus:border-white/30"
               />
               {#if receiveStatus}
                 <p class="text-xs text-rose-400 font-medium">{receiveStatus}</p>
@@ -245,7 +245,7 @@
               type="button"
               onclick={handleReceive}
               disabled={isReceiving || !inputCode.trim()}
-              class="w-full py-3 rounded-full bg-white hover:bg-zinc-200 text-black text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 active:scale-[0.98] transition-all disabled:opacity-50 cursor-pointer"
+              class="rm-btn-primary w-full py-3 rounded-full text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {#if isReceiving}
                 <div class="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></div>
@@ -259,21 +259,21 @@
 
         {:else if mode === 'backup'}
           <div class="space-y-3">
-            <p class="text-xs text-zinc-400 leading-relaxed text-center">
+            <p class="text-xs text-muted-fg leading-relaxed text-center">
               Export your library to a JSON file for manual backup or transfer between devices.
             </p>
 
             <button
               type="button"
               onclick={exportToJsonFile}
-              class="w-full py-3 rounded-2xl bg-panel hover:bg-white/[0.08] border border-white/[0.08] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer"
+              class="w-full py-3 rounded-2xl bg-panel hover:bg-white/[0.08] border border-white/[0.08] text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-[background-color,color,transform,opacity,width,height] active:scale-[0.98] cursor-pointer"
             >
               <Icon name="download" size={16} />
               <span>Export Backup (.json)</span>
             </button>
 
-            <label class="w-full py-3 rounded-2xl bg-panel hover:bg-white/[0.08] border border-dashed border-white/20 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-all active:scale-[0.98] cursor-pointer">
-              <Icon name="folder" size={16} class="text-zinc-300" />
+            <label class="w-full py-3 rounded-2xl bg-panel hover:bg-white/[0.08] border border-dashed border-white/20 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition-[background-color,color,transform,opacity,width,height] active:scale-[0.98] cursor-pointer">
+              <Icon name="folder" size={16} class="text-white/75" />
               <span>Import Backup File</span>
               <input type="file" accept=".json" onchange={handleFileImport} class="hidden" />
             </label>

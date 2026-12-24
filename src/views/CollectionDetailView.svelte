@@ -105,13 +105,13 @@ import { shuffleFisherYates } from '../utils/shuffle';
   <div class="relative">
     <div class="sticky top-2 z-20 h-0 overflow-visible pointer-events-none">
       {#if isHeroScrolled}
-        <div class="pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2 rounded-2xl bc-glass-dock ring-1 ring-white/[0.12] shadow-[0_12px_32px_rgba(0,0,0,0.65)] animate-menu-open">
+        <div class="pointer-events-auto flex items-center justify-between gap-3 px-3.5 py-2 rounded-2xl bc-glass-dock ring-1 ring-white/[0.12] animate-menu-open">
           <div class="flex items-center gap-2.5 min-w-0">
             <img src={getHighResCoverUrl(collectionDetail.thumbnail_url, 'thumb')} alt="" class="h-8 w-8 rounded-lg object-cover bg-neutral-900 shrink-0" />
             <div class="min-w-0">
               <p class="text-xs sm:text-sm font-bold text-white truncate leading-tight">{collectionDetail.title}</p>
               {#if collectionDetail.author}
-                <p class="text-[11px] text-zinc-400 truncate leading-tight">{collectionDetail.author}</p>
+                <p class="text-[11px] text-muted-fg truncate leading-tight">{collectionDetail.author}</p>
               {/if}
             </div>
           </div>
@@ -126,7 +126,7 @@ import { shuffleFisherYates } from '../utils/shuffle';
                     onSelectTrack(0, filteredTracks.length > 0 ? filteredTracks : collectionDetail!.tracks);
                   }
                 }}
-                class="h-8 px-3.5 rounded-full bg-white text-black text-xs font-semibold flex items-center gap-1.5 hover:bg-zinc-200 active:scale-95 transition-all"
+                class="h-8 px-3.5 rounded-full bg-white text-black text-xs font-semibold flex items-center gap-1.5 hover:bg-white/85 active:scale-95 transition-[background-color,color,transform,opacity,width,height]"
               >
                 {#if isPlaying && collectionDetail.tracks.some(t => t.id === currentTrack?.id)}
                   <Icon name="pause" size={13} class="fill-current" />
@@ -141,7 +141,7 @@ import { shuffleFisherYates } from '../utils/shuffle';
                   type="button"
                   aria-label="Shuffle"
                   onclick={() => onSelectTrack(0, shuffleFisherYates(collectionDetail!.tracks))}
-                  class="h-8 w-8 rounded-full bg-white/[0.1] hover:bg-white/[0.18] text-white flex items-center justify-center active:scale-95 transition-all"
+                  class="h-8 w-8 rounded-full bg-white/[0.1] hover:bg-white/[0.18] text-white flex items-center justify-center active:scale-95 transition-[background-color,color,transform,opacity,width,height]"
                   title="Shuffle"
                 >
                   <Icon name="shuffle" size={14} />
@@ -163,15 +163,15 @@ import { shuffleFisherYates } from '../utils/shuffle';
 
     <!-- Frameless BitChord Editorial Album Header -->
     <div class="flex flex-col sm:flex-row items-center sm:items-end gap-5 sm:gap-7 pb-2">
-      <img src={getHighResCoverUrl(collectionDetail.thumbnail_url, 'card')} alt="" class="h-40 w-40 sm:h-48 sm:w-48 rounded-2xl object-cover shadow-[0_20px_48px_rgba(0,0,0,0.65)] ring-1 ring-inset ring-white/[0.1] bg-neutral-900 shrink-0" />
+      <img src={getHighResCoverUrl(collectionDetail.thumbnail_url, 'card')} alt="" class="h-40 w-40 sm:h-48 sm:w-48 rounded-2xl object-cover ring-1 ring-inset ring-white/[0.1] bg-neutral-900 shrink-0" />
       <div class="space-y-1.5 sm:space-y-2 text-center sm:text-left flex-1 min-w-0">
-        <span class="text-[11px] uppercase font-semibold text-zinc-400 tracking-[0.14em]">
+        <span class="text-[11px] uppercase font-semibold text-muted-fg tracking-[0.14em]">
           {collectionDetail.id.startsWith('mood_') ? 'Station' : 'Album'}
         </span>
         <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight truncate">{collectionDetail.title}</h2>
-        <p class="text-xs sm:text-sm text-zinc-400 tabular-nums">
+        <p class="text-xs sm:text-sm text-muted-fg tabular-nums">
           {#if collectionDetail.id.startsWith('mood_')}
-            <span class="text-zinc-300 font-medium">{collectionDetail.author}</span>
+            <span class="text-white/75 font-medium">{collectionDetail.author}</span>
           {:else}
             By <button type="button" onclick={() => onArtistClick(collectionDetail?.author || '')} class="font-semibold text-white hover:underline">{collectionDetail.author || 'Various Artists'}</button>
             {#if collectionDetail.year} • {collectionDetail.year}{/if}
@@ -194,7 +194,7 @@ import { shuffleFisherYates } from '../utils/shuffle';
                 onSelectTrack(0, filteredTracks.length > 0 ? filteredTracks : collectionDetail!.tracks);
               }
             }}
-            class="h-10 px-6 rounded-full bg-white hover:bg-zinc-200 active:scale-[0.98] shadow-lg flex items-center justify-center gap-2 text-black text-sm font-semibold transition-all shrink-0"
+            class="rm-btn-primary h-10 px-6 rounded-full flex items-center justify-center gap-2 text-sm font-semibold shrink-0 cursor-pointer"
             title="Play"
           >
             {#if isPlaying && collectionDetail.tracks.some(t => t.id === currentTrack?.id)}
@@ -214,7 +214,7 @@ import { shuffleFisherYates } from '../utils/shuffle';
               const shuffled = shuffleFisherYates(collectionDetail!.tracks);
               onSelectTrack(0, shuffled);
             }}
-            class="h-10 px-6 rounded-full bg-white/[0.08] hover:bg-white/[0.14] ring-1 ring-inset ring-white/[0.08] flex items-center justify-center gap-2 text-white text-sm font-semibold active:scale-[0.98] transition-all shrink-0"
+            class="rm-btn-ghost h-10 px-6 rounded-full flex items-center justify-center gap-2 text-sm font-semibold shrink-0 cursor-pointer"
             title="Shuffle"
           >
             <Icon name="shuffle" size={16} />
@@ -228,7 +228,7 @@ import { shuffleFisherYates } from '../utils/shuffle';
         <button
           type="button"
           onclick={onToggleSaveAlbum}
-          class="h-9 w-9 sm:h-10 sm:w-10 rounded-full flex items-center justify-center active:scale-90 transition-all shrink-0 {isAlbumSaved ? 'text-white bg-white/[0.16]' : 'bg-white/[0.07] text-zinc-300 hover:text-white hover:bg-white/12'}"
+          class="h-9 w-9 sm:h-10 sm:w-10 rounded-full flex items-center justify-center active:scale-90 transition-[background-color,color,transform,opacity,width,height] shrink-0 {isAlbumSaved ? 'text-white bg-white/[0.16]' : 'bg-white/[0.07] text-white/75 hover:text-white hover:bg-white/12'}"
           title={isAlbumSaved ? 'Saved in Library' : 'Add to Library'}
         >
           {#if isAlbumSaved}
@@ -250,7 +250,7 @@ import { shuffleFisherYates } from '../utils/shuffle';
               if (onDownloadAll) onDownloadAll(pending);
               else for (const tr of pending) onTriggerDownload!(tr);
             }}
-            class="h-9 w-9 sm:h-10 sm:w-10 rounded-full flex items-center justify-center active:scale-90 transition-all shrink-0 {allColDownloaded ? 'text-white bg-white/[0.16]' : 'bg-white/[0.07] text-zinc-300 hover:text-white hover:bg-white/12'}"
+            class="h-9 w-9 sm:h-10 sm:w-10 rounded-full flex items-center justify-center active:scale-90 transition-[background-color,color,transform,opacity,width,height] shrink-0 {allColDownloaded ? 'text-white bg-white/[0.16]' : 'bg-white/[0.07] text-white/75 hover:text-white hover:bg-white/12'}"
             title={allColDownloaded ? 'Downloaded' : 'Download all tracks'}
           >
             <Icon name="download" size={16} downloadState={allColDownloaded ? 'downloaded' : 'idle'} />
@@ -265,7 +265,7 @@ import { shuffleFisherYates } from '../utils/shuffle';
               onTrackMenu(collectionDetail.tracks[0], e);
             }
           }}
-          class="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-white/[0.06] flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/10 active:scale-90 transition-all shrink-0"
+          class="h-9 w-9 sm:h-10 sm:w-10 rounded-full bg-white/[0.06] flex items-center justify-center text-white/75 hover:text-white hover:bg-white/10 active:scale-90 transition-[background-color,color,transform,opacity,width,height] shrink-0"
           title="More Options"
         >
           <Icon name="more-horizontal" size={16} />
@@ -278,40 +278,40 @@ import { shuffleFisherYates } from '../utils/shuffle';
     {#if collectionDetail.tracks.length > 3}
       <div class="flex items-center justify-between gap-2 px-0.5">
         <div class="relative flex-1 min-w-0 sm:max-w-xs">
-          <Icon name="search" size={16} class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+          <Icon name="search" size={16} class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-fg pointer-events-none" />
           <input
             type="text"
             bind:value={filterQuery}
             placeholder="Search tracks..."
-            class="w-full h-9 rounded-xl bg-white/[0.06] border border-white/10 focus:border-white/30 pl-8 pr-7 text-xs text-white placeholder-zinc-400 outline-none transition-all"
+            class="w-full h-9 rounded-xl bg-white/[0.06] border border-white/10 focus:border-white/30 pl-8 pr-7 text-xs text-white placeholder-muted-fg outline-none transition-[background-color,color,transform,opacity,width,height]"
           />
           {#if filterQuery}
             <button
               type="button"
               onclick={() => (filterQuery = '')}
-              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-zinc-400 hover:text-white"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-fg hover:text-white"
             >
               <Icon name="x" size={13} />
             </button>
           {/if}
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <span class="hidden sm:inline text-[11px] text-zinc-400">Sort:</span>
+          <span class="hidden sm:inline text-[11px] text-muted-fg">Sort:</span>
           <select
             bind:value={sortMode}
             class="h-9 rounded-xl bg-white/[0.06] border border-white/10 px-2.5 text-xs font-semibold text-white outline-none cursor-pointer max-w-[130px]"
           >
-            <option value="default" class="bg-zinc-900">Default</option>
-            <option value="title" class="bg-zinc-900">Title (A-Z)</option>
-            <option value="artist" class="bg-zinc-900">Artist (A-Z)</option>
-            <option value="duration" class="bg-zinc-900">Duration</option>
+            <option value="default" class="bg-panel">Default</option>
+            <option value="title" class="bg-panel">Title (A-Z)</option>
+            <option value="artist" class="bg-panel">Artist (A-Z)</option>
+            <option value="duration" class="bg-panel">Duration</option>
           </select>
         </div>
       </div>
     {/if}
 
     <!-- Tracks List -->
-    <div class="hidden sm:flex items-center gap-3 px-3 pb-1.5 mb-1 border-b border-white/[0.06] text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-500 select-none">
+    <div class="hidden sm:flex items-center gap-3 px-3 pb-1.5 mb-1 border-b border-white/[0.06] text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-fg/80 select-none">
       <span class="w-7 text-center shrink-0">#</span>
       <span class="flex-1 min-w-0">Title</span>
       <span class="w-16 text-right pr-2 shrink-0">Duration</span>

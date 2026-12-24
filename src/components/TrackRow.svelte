@@ -169,8 +169,11 @@
       if (!longPressTriggered) onMenu?.(e);
     }}
     style="transform: translateX({touchDeltaX}px); transition: {isSwiping ? 'none' : 'transform 0.2s cubic-bezier(0.2, 0, 0, 1)'};"
-    class="group flex items-center justify-between gap-3 px-2 sm:px-3 py-2.5 rounded-xl {isCurrent ? 'bg-white/[0.06]' : 'hover:bg-white/[0.05]'} active:bg-white/10 active:scale-[0.99] transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
+    class="relative group flex items-center justify-between gap-3 px-2 sm:px-3 py-2.5 rounded-xl {isCurrent ? 'bg-white/[0.07] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]' : 'hover:bg-white/[0.045]'} active:bg-white/10 active:scale-[0.99] transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer"
   >
+    {#if isCurrent}
+      <span class="absolute left-0 top-2.5 bottom-2.5 w-[2.5px] rounded-full" style="background-color: var(--accent-primary, #2dd4bf);"></span>
+    {/if}
     <div class="flex items-center gap-3 min-w-0 flex-1 mr-1 sm:mr-2">
       {#if typeof index === 'number'}
         <div class="w-5 text-center shrink-0 hidden sm:flex items-center justify-center font-mono tabular-nums">
@@ -183,7 +186,7 @@
             </span>
           {:else}
             <!-- Regular Track Number (Transforms to Play icon on desktop hover) -->
-            <span class="text-xs text-zinc-500 group-hover:hidden">{index + 1}</span>
+            <span class="text-xs text-muted-fg/70 group-hover:hidden">{index + 1}</span>
             <span class="hidden group-hover:inline-block text-white">
               <Icon name="play" size={13} class="fill-current text-white" />
             </span>
@@ -197,7 +200,7 @@
           alt=""
           loading="lazy"
           decoding="async"
-          class="h-full w-full object-cover group-hover:scale-105 transition-transform"
+          class="h-full w-full object-cover transition-transform"
         />
         {#if isCurrent && isPlaying}
           <div class="{typeof index === 'number' ? 'sm:hidden ' : ''}absolute inset-0 bg-black/55 flex items-center justify-center">
@@ -210,7 +213,7 @@
         <h4 class="truncate text-[13px] sm:text-sm text-[#F5F5F7] {isCurrent ? 'font-bold' : 'font-semibold'}">
           {track.title}
         </h4>
-        <div class="flex items-center gap-1.5 text-[11px] sm:text-xs text-zinc-400 mt-0.5 font-medium min-w-0">
+        <div class="flex items-center gap-1.5 text-[11px] sm:text-xs text-muted-fg mt-0.5 font-medium min-w-0">
           {#if isDownloaded}
             <Icon name="download" downloadState="downloaded" size={11} class="shrink-0" />
           {/if}
@@ -232,7 +235,7 @@
     <!-- Right side: Duration + Hover-reveal Like & Options -->
     <div class="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
       {#if track.duration_secs}
-        <span class="text-[11px] sm:text-xs text-zinc-500 font-mono tabular-nums tracking-tight mr-1 shrink-0">{formatTime(track.duration_secs)}</span>
+        <span class="text-[11px] sm:text-xs text-muted-fg/80 font-mono tabular-nums tracking-tight mr-1 shrink-0">{formatTime(track.duration_secs)}</span>
       {/if}
       {#if onToggleLike}
         <button
@@ -243,7 +246,7 @@
             if (typeof navigator !== 'undefined' && 'vibrate' in navigator) { try { navigator.vibrate(10); } catch {} }
             onToggleLike(e);
           }}
-          class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-zinc-400 hover:text-white active:scale-90 active:bg-white/10 transition-all shrink-0 {isLiked ? '' : 'md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100'}"
+          class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-muted-fg hover:text-white active:scale-90 active:bg-white/10 transition-[background-color,color,transform,opacity,width,height] shrink-0 {isLiked ? '' : 'md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100'}"
           style={isLiked ? 'color: var(--accent-primary, #f5f5f5)' : ''}
         >
           <Icon name="heart" filled={isLiked} size={14} class={isLiked ? 'animate-heart-pop' : ''} />
@@ -258,7 +261,7 @@
             if (typeof navigator !== 'undefined' && 'vibrate' in navigator) { try { navigator.vibrate(10); } catch {} }
             onMenu(e);
           }}
-          class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-zinc-400 hover:text-white active:scale-90 active:bg-white/10 transition-all shrink-0 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
+          class="w-9 h-9 sm:w-8 sm:h-8 flex items-center justify-center rounded-full text-muted-fg hover:text-white active:scale-90 active:bg-white/10 transition-[background-color,color,transform,opacity,width,height] shrink-0 md:opacity-0 md:group-hover:opacity-100 focus-visible:opacity-100"
         >
           <Icon name="more-vertical" size={15} />
         </button>

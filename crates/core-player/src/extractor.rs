@@ -3077,8 +3077,8 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
         artist: &str,
         duration_secs: u32,
     ) -> Result<TrackLyrics> {
-        // v2: old cache may hold badly-interpolated (never-synced) results; ignore it.
-        let cache_dir = resolve_app_data_dir().join("lyrics_cache_v2");
+        // v3: v2 cached interpolated plain lyrics as synced=true, so drop it.
+        let cache_dir = resolve_app_data_dir().join("lyrics_cache_v3");
         let cache_file = cache_dir.join(format!("{}.json", crate::downloader::sanitize_video_id(video_id)));
         if let Ok(content) = std::fs::read_to_string(&cache_file) {
             if let Ok(cached) = serde_json::from_str::<TrackLyrics>(&content) {
@@ -3105,12 +3105,24 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
             }
         }
 
-        // 2. YouTube Music official lyrics via Innertube fallback
+        // 2. YouTube Music official lyrics via Innertube fallback (plain text → not synced)
         if res.is_none() {
             if let Ok(details) = self.rp.read().await.query().music_details(video_id).await {
                 if let Some(lyrics_id) = details.lyrics_id {
                     if let Ok(lyrics) = self.rp.read().await.query().music_lyrics(&lyrics_id).await {
-                        let lines = parse_or_interpolate_lyrics(&lyrics.body, duration_secs);
+                        let raw_lines: Vec<&str> = lyrics
+                            .body
+                            .lines()
+                            .map(str::trim)
+                            .filter(|l| !l.is_empty())
+                            .collect();
+                        let lines: Vec<LyricLine> = raw_lines
+                            .into_iter()
+                            .map(|text| LyricLine {
+                                start_secs: 0.0,
+                                text: text.to_string(),
+                            })
+                            .collect();
                         if !lines.is_empty() {
                             res = Some(TrackLyrics {
                                 video_id: video_id.to_string(),
@@ -3226,7 +3238,9 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
         None
     }
 
-    async fn fetch_lrclib_synced(&self, title: &str, artist: &str, duration_secs: u32) -> Result<Vec<LyricLine>> {
+    async fn fetch_lrclib_synced(&self, title: &str, artist: &str, _duration_secs: u32) -> Result<Vec<LyricLine>> {
+        // LRCLIB only returns real timestamps here; plain fallback stays unsynced so
+        // the UI never pretends an even line spread is real sync data.
         if let Some(raw) = self.fetch_lrclib_raw_synced(title, artist).await {
             let parsed = parse_lrc_timestamps(&raw);
             if !parsed.is_empty() {
@@ -3234,61 +3248,9 @@ pub async fn get_home_feed(&self, recent_artists: Vec<String>, region: Option<St
             }
         }
 
-        // Try exact match first for plain lyrics
-        let mut url = url::Url::parse("https://lrclib.net/api/get")?;
-        url.query_pairs_mut()
-            .append_pair("track_name", title)
-            .append_pair("artist_name", artist);
-
-        let resp = self
-            .http
-            .get(url)
-            .header("User-Agent", "RMusic/1.0 (https://github.com/rmusic)")
-            .timeout(Duration::from_millis(2500))
-            .send()
-            .await;
-
-        if let Ok(r) = resp {
-            if r.status().is_success() {
-                if let Ok(body) = r.text().await {
-                    if let Ok(json) = serde_json::from_str::<serde_json::Value>(&body) {
-                        if let Some(plain) = json.get("plainLyrics").and_then(|v| v.as_str()) {
-                            return Ok(parse_or_interpolate_lyrics(plain, duration_secs));
-                        }
-                    }
-                }
-            }
-        }
-
-        // Search fallback on LRCLIB for plain lyrics
-        let mut search_url = url::Url::parse("https://lrclib.net/api/search")?;
-        search_url.query_pairs_mut().append_pair("q", &format!("{title} {artist}"));
-        let search_resp = self
-            .http
-            .get(search_url)
-            .header("User-Agent", "RMusic/1.0 (https://github.com/rmusic)")
-            .timeout(Duration::from_millis(2500))
-            .send()
-            .await;
-
-        if let Ok(r) = search_resp {
-            if r.status().is_success() {
-                if let Ok(body) = r.text().await {
-                    if let Ok(arr) = serde_json::from_str::<Vec<serde_json::Value>>(&body) {
-                        for item in arr.iter().take(3) {
-                            if let Some(plain) = item.get("plainLyrics").and_then(|v| v.as_str()) {
-                                return Ok(parse_or_interpolate_lyrics(plain, duration_secs));
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
         Ok(Vec::new())
     }
 }
-
 
 pub fn parse_query_param(stream_url: &str, key: &str) -> Option<String> {
     let parsed = url::Url::parse(stream_url).ok()?;

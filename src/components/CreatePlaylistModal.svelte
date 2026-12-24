@@ -48,12 +48,12 @@
     >
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-white flex items-center gap-2">
-          <svg class="h-4 w-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
-          </svg>
+          <Icon name="plus" size={17} class="text-white" />
           Create Playlist
         </h3>
-        <button type="button" onclick={handleClose} aria-label="Close" class="text-white/40 hover:text-white text-xs">✕</button>
+        <button type="button" onclick={handleClose} aria-label="Close" class="rm-icon-btn h-8 w-8 rounded-full flex items-center justify-center cursor-pointer">
+          <Icon name="x" size={15} />
+        </button>
       </div>
 
       <p class="text-xs text-white/50">Enter a name for your new playlist:</p>
@@ -67,8 +67,10 @@
       />
 
       {#if isYtLoggedIn}
-        <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-panel border border-white/[0.08] text-xs text-zinc-300">
-          <Icon name="user" size={14} class="text-[#2dd4bf] shrink-0" />
+        <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-panel border border-white/[0.08] text-xs text-white/75">
+          <span style="color: var(--accent-primary, #2dd4bf);" class="shrink-0 flex items-center">
+            <Icon name="user" size={14} />
+          </span>
           <span>Otomatis tersinkron ke RMusic Cloud</span>
         </div>
       {/if}
@@ -77,7 +79,7 @@
         <button
           type="button"
           onclick={() => { handleClose(); onOpenImport(); }}
-          class="text-[11px] text-zinc-400 hover:text-white transition-colors"
+          class="text-[11px] text-muted-fg hover:text-white transition-colors"
         >
           Or <span class="text-white font-semibold underline">Import Playlist from Spotify</span> / <span class="text-white font-semibold underline">YouTube</span>
         </button>
@@ -87,14 +89,14 @@
         <button
           type="button"
           onclick={handleClose}
-          class="rounded-xl bg-white/5 px-4 py-2 text-xs font-semibold text-white/70 hover:bg-white/10 hover:text-white"
+          class="rm-btn-ghost rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
         >
           Cancel
         </button>
         <button
           type="button"
           onclick={handleConfirm}
-          class="rounded-full bg-white hover:bg-zinc-200 px-4 py-2 text-xs font-semibold text-black shadow-md transition-all active:scale-95"
+          class="rm-btn-primary rounded-full px-4 py-2 text-xs font-semibold cursor-pointer"
         >
           Create Playlist
         </button>

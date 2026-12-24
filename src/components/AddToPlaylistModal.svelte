@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { TrackInfo } from '../types';
   import type { CustomPlaylist } from '../library';
+  import Icon from './Icon.svelte';
 
   interface Props {
     isOpen: boolean;
@@ -52,7 +53,9 @@
     >
       <div class="flex items-center justify-between">
         <h3 class="text-base font-bold text-white">Add to Playlist</h3>
-        <button type="button" onclick={handleClose} aria-label="Close" class="text-white/40 hover:text-white text-xs">✕</button>
+        <button type="button" onclick={handleClose} aria-label="Close" class="rm-icon-btn h-8 w-8 rounded-full flex items-center justify-center cursor-pointer">
+          <Icon name="x" size={15} />
+        </button>
       </div>
       <p class="text-xs text-white/50 truncate">Choose playlist for "{track.title}":</p>
 
@@ -68,9 +71,10 @@
         <button
           type="button"
           onclick={handleCreate}
-          class="rounded-full bg-white hover:bg-zinc-200 px-4 py-2 text-xs font-semibold text-black transition-colors"
+          class="rm-btn-primary rounded-full px-4 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
         >
-          + Create
+          <Icon name="plus" size={13} />
+          <span>Create</span>
         </button>
       </div>
 
@@ -79,7 +83,7 @@
           <button
             type="button"
             onclick={() => { onAddToPlaylist(pl.id); onClose(); }}
-            class="flex w-full items-center justify-between rounded-xl bg-white/5 px-4 py-2.5 text-left text-xs font-medium text-white hover:bg-white/10 transition-all"
+            class="flex w-full items-center justify-between rounded-xl bg-white/5 px-4 py-2.5 text-left text-xs font-medium text-white hover:bg-white/10 transition-[background-color,color,transform,opacity,width,height]"
           >
             <span class="truncate">{pl.name}</span>
             <span class="text-xs text-white/40 font-mono">{pl.tracks.length} tracks</span>

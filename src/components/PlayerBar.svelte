@@ -125,7 +125,8 @@
 </script>
 
 <footer
-  class="hidden md:flex fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[1040px] h-[68px] rounded-[24px] bc-glass-dock ring-1 ring-white/[0.12] hover:ring-white/[0.18] shadow-[0_22px_54px_rgba(0,0,0,0.82),inset_0_1px_0_rgba(255,255,255,0.1)] px-5 py-2 items-center justify-between gap-4 z-50 select-none transition-all animate-mini-dock-in"
+  class="hidden md:flex fixed bottom-3.5 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[1060px] h-[70px] rounded-[20px] bc-glass-dock px-5 py-2 items-center justify-between gap-4 z-50 select-none transition-shadow duration-300 animate-mini-dock-in"
+  style="background-image: radial-gradient(ellipse 46% 140% at 8% 50%, var(--ambient-glow, rgba(45, 212, 191, 0.14)) 0%, transparent 72%);"
   onwheel={(e) => {
     if ((e.target as HTMLElement).tagName !== 'INPUT') {
       e.preventDefault();
@@ -152,11 +153,11 @@
               src={currentTrack.thumbnail_url}
               alt=""
               onerror={(e) => { (e.currentTarget as HTMLElement).style.display = 'none'; }}
-              class="h-full w-full object-cover group-hover:scale-105 transition-transform animate-cover-swap"
+              class="h-full w-full object-cover transition-transform animate-cover-swap"
             />
           {/if}
         {/key}
-        <div class="absolute inset-0 bg-neutral-900 flex items-center justify-center text-zinc-500 -z-10">
+        <div class="absolute inset-0 bg-neutral-900 flex items-center justify-center text-muted-fg/80 -z-10">
           <Icon name="music" size={16} />
         </div>
         <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white">
@@ -175,7 +176,7 @@
         <button
           type="button"
           onclick={() => onNavigateToArtist(currentTrack!.artist, currentTrack!.artist_id)}
-          class="truncate text-xs text-zinc-400 hover:text-white hover:underline transition-colors block text-left leading-tight mt-0.5 w-full"
+          class="truncate text-xs text-muted-fg hover:text-white hover:underline transition-colors block text-left leading-tight mt-0.5 w-full"
           title="View Artist"
         >
           {currentTrack.artist}
@@ -184,7 +185,7 @@
       <button
         type="button"
         onclick={onToggleLike}
-        class="w-7 h-7 rounded-full hover:bg-white/10 active:scale-90 flex items-center justify-center transition-all shrink-0 {isLiked ? '' : 'text-zinc-400 hover:text-white'}"
+        class="w-7 h-7 rounded-full hover:bg-white/10 active:scale-90 flex items-center justify-center transition-[background-color,color,transform,opacity,width,height] shrink-0 {isLiked ? '' : 'text-muted-fg hover:text-white'}"
         style={isLiked ? 'color: var(--accent-primary, #2dd4bf)' : ''}
         title="Favorite"
       >
@@ -195,7 +196,7 @@
         <div class="w-11 h-11 rounded-lg bg-white/5 flex items-center justify-center text-white/20">
           <Icon name="music" size={16} />
         </div>
-        <span class="text-xs text-zinc-400">Not Playing</span>
+        <span class="text-xs text-muted-fg">Not Playing</span>
       </div>
     {/if}
   </div>
@@ -208,14 +209,15 @@
       <button
         type="button"
         onclick={onCycleShuffleMode}
-        class="transition-all active:scale-90 relative p-1.5 rounded-full {shuffleMode !== 'off' ? 'text-white bg-white/[0.14]' : 'text-zinc-400 hover:text-white'}"
+        class="transition-[background-color,color,transform] active:scale-90 relative p-1.5 rounded-full {shuffleMode !== 'off' ? 'bg-white/[0.08]' : 'text-muted-fg hover:text-white'}"
+        style={shuffleMode !== 'off' ? 'color: var(--accent-primary, #2dd4bf);' : ''}
         title={shuffleMode === 'enhanced' ? 'Enhanced AI Shuffle' : shuffleMode === 'smart' ? 'Smart Shuffle' : 'Shuffle Off'}
       >
         <Icon name="shuffle" size={14} />
         {#if shuffleMode === 'enhanced'}
-          <span class="absolute -top-1 -right-1 h-3 w-3 text-white"><Icon name="sparkles" size={10} /></span>
+          <span class="absolute -top-1 -right-1 h-3 w-3" style="color: var(--accent-primary, #2dd4bf);"><Icon name="sparkles" size={10} /></span>
         {:else if shuffleMode === 'smart'}
-          <span class="absolute bottom-0.5 right-0.5 w-1 h-1 rounded-full bg-white"></span>
+          <span class="absolute bottom-0.5 right-0.5 w-1 h-1 rounded-full" style="background-color: var(--accent-primary, #2dd4bf);"></span>
         {/if}
       </button>
 
@@ -223,25 +225,27 @@
       <button
         type="button"
         onclick={onPrev}
-        class="p-1 text-zinc-300 hover:text-white active:scale-90 transition-all"
+        class="h-8 w-8 rounded-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/[0.07] active:scale-90 transition-[background-color,color,transform]"
         title="Previous"
+        aria-label="Previous"
       >
-        <Icon name="skip-back" size={15} />
+        <Icon name="skip-back" size={16} />
       </button>
 
-      <!-- RMusic Play/Pause Button (36x36px) -->
+      <!-- RMusic Sculpted Play/Pause Disc -->
       <button
         type="button"
         onclick={onTogglePlay}
-        class="w-9 h-9 rounded-full bg-white text-black hover:scale-105 active:scale-95 flex items-center justify-center shadow-lg shrink-0 cursor-pointer transition-all duration-150"
+        class="rm-btn-play w-9 h-9 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
         title={isPlaying ? 'Pause' : 'Play'}
+        aria-label={isPlaying ? 'Pause' : 'Play'}
       >
         {#if isBuffering}
-          <div class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-black/30 border-t-black"></div>
+          <div class="h-3.5 w-3.5 animate-spin rounded-full border-2 border-black/25 border-t-black"></div>
         {:else if isPlaying}
-          <Icon name="pause" size={15} class="fill-black text-black" />
+          <Icon name="pause" size={16} class="text-current" />
         {:else}
-          <Icon name="play" size={15} class="fill-black text-black" />
+          <Icon name="play" size={16} class="text-current" />
         {/if}
       </button>
 
@@ -249,29 +253,31 @@
       <button
         type="button"
         onclick={onNext}
-        class="p-1 text-zinc-300 hover:text-white active:scale-90 transition-all"
+        class="h-8 w-8 rounded-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/[0.07] active:scale-90 transition-[background-color,color,transform]"
         title="Next"
+        aria-label="Next"
       >
-        <Icon name="skip-forward" size={15} />
+        <Icon name="skip-forward" size={16} />
       </button>
 
       <!-- Repeat -->
       <button
         type="button"
         onclick={onCycleRepeat}
-        class="transition-all active:scale-90 relative p-1.5 rounded-full {repeatMode !== 'off' ? 'text-white bg-white/[0.14]' : 'text-zinc-400 hover:text-white'}"
+        class="transition-[background-color,color,transform] active:scale-90 relative p-1.5 rounded-full {repeatMode !== 'off' ? 'bg-white/[0.08]' : 'text-muted-fg hover:text-white'}"
+        style={repeatMode !== 'off' ? 'color: var(--accent-primary, #2dd4bf);' : ''}
         title="Repeat"
       >
         <Icon name="repeat" size={14} />
         {#if repeatMode === 'one'}
-          <span class="absolute -top-0.5 -right-0.5 text-[9px] font-black bg-white text-black rounded-full w-3.5 h-3.5 flex items-center justify-center">1</span>
+          <span class="absolute -top-0.5 -right-0.5 text-[9px] font-black rounded-full w-3.5 h-3.5 flex items-center justify-center" style="background-color: var(--accent-primary, #2dd4bf); color: var(--accent-on, #04211d);">1</span>
         {/if}
       </button>
     </div>
 
     <!-- RMusic Hairline Seekbar Row with Negative Remaining Time (-3:40) -->
     <div class="w-full flex items-center gap-2">
-      <span class="text-[10px] font-mono tabular-nums text-zinc-400 w-8 text-right shrink-0 select-none">{formatTime(isScrubbing ? scrubPos : positionSecs)}</span>
+      <span class="text-[10px] font-mono tabular-nums text-muted-fg w-8 text-right shrink-0 select-none">{formatTime(isScrubbing ? scrubPos : positionSecs)}</span>
       <div
         class="relative flex-1 h-2.5 flex items-center group cursor-pointer"
         onmousemove={(e) => {
@@ -299,7 +305,7 @@
             {formatTime(seekHoverPct * durationSecs)}
           </div>
         {/if}
-        <div class="w-full h-1 group-hover:h-1.5 rounded-full bg-white/20 relative transition-all duration-150 overflow-hidden">
+        <div class="w-full h-1 group-hover:h-1.5 rounded-full bg-white/20 relative transition-[background-color,color,transform,opacity,width,height] duration-150 overflow-hidden">
           <div
             class="absolute left-0 top-0 bottom-0 rounded-full will-change-[width]"
             style="width: {seekPct}%; background-color: var(--accent-primary, #ffffff);"
@@ -334,7 +340,7 @@
           class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
         />
       </div>
-      <span class="text-[10px] font-mono tabular-nums text-zinc-400 w-8 text-left shrink-0 select-none">{formatTimeRemaining(isScrubbing ? scrubPos : positionSecs, durationSecs)}</span>
+      <span class="text-[10px] font-mono tabular-nums text-muted-fg w-8 text-left shrink-0 select-none">{formatTimeRemaining(isScrubbing ? scrubPos : positionSecs, durationSecs)}</span>
     </div>
   </div>
 
@@ -344,7 +350,7 @@
     <button
       type="button"
       onclick={onToggleLyricsDrawer}
-      class="p-1.5 rounded-lg transition-all active:scale-90 {showLyricsPanel && rightDrawerTab === 'lyrics' ? 'text-white bg-white/[0.14]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'}"
+      class="p-1.5 rounded-lg transition-[background-color,color,transform] active:scale-90 {showLyricsPanel && rightDrawerTab === 'lyrics' ? 'text-white bg-white/[0.14]' : 'text-muted-fg hover:text-white hover:bg-white/[0.06]'}"
       title="Lyrics"
     >
       <Icon name="lyrics" size={15} />
@@ -354,7 +360,7 @@
     <button
       type="button"
       onclick={onToggleQueueDrawer}
-      class="p-1.5 rounded-lg transition-all active:scale-90 {showLyricsPanel && rightDrawerTab === 'queue' ? 'text-white bg-white/[0.14]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'}"
+      class="p-1.5 rounded-lg transition-[background-color,color,transform] active:scale-90 {showLyricsPanel && rightDrawerTab === 'queue' ? 'text-white bg-white/[0.14]' : 'text-muted-fg hover:text-white hover:bg-white/[0.06]'}"
       title="Up Next"
     >
       <Icon name="queue" size={15} />
@@ -365,7 +371,7 @@
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); showDevicesMenu = !showDevicesMenu; showMoreMenu = false; }}
-        class="p-1.5 rounded-lg transition-all active:scale-90 {showDevicesMenu ? 'text-white bg-white/[0.14]' : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'}"
+        class="p-1.5 rounded-lg transition-[background-color,color,transform] active:scale-90 {showDevicesMenu ? 'text-white bg-white/[0.14]' : 'text-muted-fg hover:text-white hover:bg-white/[0.06]'}"
         title="Perangkat"
         aria-label="Perangkat"
         aria-expanded={showDevicesMenu}
@@ -403,9 +409,9 @@
             role="menuitemradio"
             aria-checked={!remoteTargetDeviceId}
             onclick={() => { showDevicesMenu = false; onSelectLocalDevice?.(); }}
-            class="w-full flex items-center gap-2.5 px-3.5 py-[7px] text-xs font-medium transition-colors {!remoteTargetDeviceId ? 'text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.06]'}"
+            class="w-full flex items-center gap-2.5 px-3.5 py-[7px] text-xs font-medium transition-colors {!remoteTargetDeviceId ? 'text-white' : 'text-white/75 hover:text-white hover:bg-white/[0.06]'}"
           >
-            <Icon name={myDevice?.deviceType === 'mobile' ? 'smartphone' : 'devices'} size={14} class={!remoteTargetDeviceId ? 'text-white' : 'text-zinc-500'} />
+            <Icon name={myDevice?.deviceType === 'mobile' ? 'smartphone' : 'devices'} size={14} class={!remoteTargetDeviceId ? 'text-white' : 'text-muted-fg/80'} />
             <span class="flex-1 truncate">{myDevice?.deviceName || 'Perangkat Ini'}</span>
             {#if !remoteTargetDeviceId}
               <Icon name="check" size={13} class="text-cast shrink-0" />
@@ -437,12 +443,12 @@
                   role="menuitemradio"
                   aria-checked={isTarget}
                   onclick={() => { showDevicesMenu = false; onSelectRemoteDevice?.(dev); }}
-                  class="w-full flex items-center gap-2.5 px-3.5 py-[7px] rounded-lg text-xs transition-colors {isTarget ? 'text-white bg-white/[0.07]' : 'text-zinc-300 hover:text-white hover:bg-white/[0.05]'}"
+                  class="w-full flex items-center gap-2.5 px-3.5 py-[7px] rounded-lg text-xs transition-colors {isTarget ? 'text-white bg-white/[0.07]' : 'text-white/75 hover:text-white hover:bg-white/[0.05]'}"
                 >
-                  <Icon name={dev.deviceType === 'mobile' ? 'smartphone' : 'devices'} size={14} class={isTarget ? 'text-white' : 'text-zinc-500'} />
+                  <Icon name={dev.deviceType === 'mobile' ? 'smartphone' : 'devices'} size={14} class={isTarget ? 'text-white' : 'text-muted-fg/80'} />
                   <span class="flex-1 min-w-0">
                     <span class="block truncate font-medium">{dev.deviceName}</span>
-                    <span class="block text-[10px] text-zinc-500 truncate">{dev.trackTitle ? `${dev.isPlaying ? 'Memutar' : 'Dijeda'} · ${dev.trackTitle}` : 'Online · Siap diputar'}</span>
+                    <span class="block text-[10px] text-muted-fg/80 truncate">{dev.trackTitle ? `${dev.isPlaying ? 'Memutar' : 'Dijeda'} · ${dev.trackTitle}` : 'Online · Siap diputar'}</span>
                   </span>
                   {#if isTarget}
                     <Icon name="check" size={13} class="text-cast shrink-0" />
@@ -460,7 +466,7 @@
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); showMoreMenu = !showMoreMenu; }}
-        class="p-1.5 rounded-lg transition-all active:scale-90 relative {showMoreMenu ? 'text-white bg-white/10' : 'text-zinc-400 hover:text-white hover:bg-white/[0.06]'}"
+        class="p-1.5 rounded-lg transition-[background-color,color,transform] active:scale-90 relative {showMoreMenu ? 'text-white bg-white/10' : 'text-muted-fg hover:text-white hover:bg-white/[0.06]'}"
         title="More Options"
       >
         <Icon name="more-horizontal" size={15} />
@@ -482,10 +488,10 @@
             <button
               type="button"
               onclick={() => { showMoreMenu = false; onOpenAudioFx?.(); }}
-              class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.08] transition-colors"
+              class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white/85 hover:text-white hover:bg-white/[0.08] transition-colors"
             >
               <div class="flex items-center gap-2.5">
-                <Icon name="sliders" size={14} class={isDspActive ? 'text-white' : 'text-zinc-400'} />
+                <Icon name="sliders" size={14} class={isDspActive ? 'text-white' : 'text-muted-fg'} />
                 <span>Equalizer &amp; DSP</span>
               </div>
               {#if isDspActive}
@@ -498,10 +504,10 @@
             <button
               type="button"
               onclick={() => { showMoreMenu = false; onOpenSleepTimer?.(); }}
-              class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.08] transition-colors"
+              class="w-full flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white/85 hover:text-white hover:bg-white/[0.08] transition-colors"
             >
               <div class="flex items-center gap-2.5">
-                <Icon name="moon" size={14} class={sleepTimerMinutes ? 'text-amber-400' : 'text-zinc-400'} />
+                <Icon name="moon" size={14} class={sleepTimerMinutes ? 'text-amber-400' : 'text-muted-fg'} />
                 <span>Sleep Timer</span>
               </div>
               {#if sleepTimerMinutes}
@@ -518,12 +524,12 @@
             <button
               type="button"
               onclick={(e) => { showMoreMenu = false; onTriggerDownload(currentTrack, e); }}
-              class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.08] transition-colors"
+              class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white/85 hover:text-white hover:bg-white/[0.08] transition-colors"
             >
               <Icon
                 name={isTrackDownloaded ? 'download-check' : 'download'}
                 size={14}
-                class={isTrackDownloaded ? 'text-white' : isTrackDownloading ? 'text-amber-400 animate-pulse' : 'text-zinc-400'}
+                class={isTrackDownloaded ? 'text-white' : isTrackDownloading ? 'text-amber-400 animate-pulse' : 'text-muted-fg'}
               />
               <span>{isTrackDownloaded ? 'Downloaded Offline' : isTrackDownloading ? 'Downloading...' : 'Download Offline'}</span>
             </button>
@@ -534,9 +540,9 @@
           <button
             type="button"
             onclick={() => { showMoreMenu = false; onOpenZenPlayer(); }}
-            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-zinc-200 hover:text-white hover:bg-white/[0.08] transition-colors"
+            class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white/85 hover:text-white hover:bg-white/[0.08] transition-colors"
           >
-            <Icon name="maximize-2" size={14} class="text-zinc-400" />
+            <Icon name="maximize-2" size={14} class="text-muted-fg" />
             <span>Full Screen</span>
           </button>
         </div>
@@ -556,7 +562,7 @@
       <button
         type="button"
         onclick={() => onVolumeChange(volume === 0 ? 0.8 : 0)}
-        class="text-zinc-400 hover:text-white p-1"
+        class="text-muted-fg hover:text-white p-1"
         title={volume === 0 ? 'Unmute' : 'Mute'}
       >
         {#if volume === 0}
@@ -566,7 +572,7 @@
         {/if}
       </button>
       <div class="relative w-20 h-2 flex items-center group cursor-pointer">
-        <div class="absolute inset-x-0 h-1 group-hover:h-1.5 rounded-full bg-white/20 transition-all duration-150 overflow-hidden pointer-events-none">
+        <div class="absolute inset-x-0 h-1 group-hover:h-1.5 rounded-full bg-white/20 transition-[background-color,color,transform,opacity,width,height] duration-150 overflow-hidden pointer-events-none">
           <div
             class="h-full rounded-full relative"
             style="width: {Math.round(volume * 100)}%; background-color: var(--accent-primary, #ffffff);"

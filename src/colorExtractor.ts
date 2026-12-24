@@ -44,10 +44,21 @@ function getVibrancyScore(r: number, g: number, b: number): number {
   return saturation * 1.5 + lightnessScore;
 }
 
+function accentTextOn(hex: string): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return '#04211d';
+  const r = parseInt(clean.slice(0, 2), 16);
+  const g = parseInt(clean.slice(2, 4), 16);
+  const b = parseInt(clean.slice(4, 6), 16);
+  const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+  return luma >= 145 ? '#061110' : '#ffffff';
+}
+
 function applyThemeColors(accent: string, glow: string) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
   root.style.setProperty('--accent-primary', accent);
+  root.style.setProperty('--accent-on', accentTextOn(accent));
   root.style.setProperty('--ambient-glow', glow);
 }
 

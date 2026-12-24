@@ -170,7 +170,7 @@
           type="button"
           onclick={triggerSync}
           disabled={isSyncing}
-          class="w-full h-11 px-5 rounded-full text-sm font-bold bg-white hover:bg-zinc-200 disabled:opacity-60 text-black transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] shadow-lg"
+          class="rm-btn-primary w-full h-11 px-5 rounded-full text-sm font-bold disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer"
         >
           <Icon name="refresh" size={16} class={isSyncing ? 'animate-spin' : ''} />
           {isSyncing ? 'Menyinkronkan...' : 'Sinkronkan Sekarang'}
@@ -179,7 +179,7 @@
         <button
           type="button"
           onclick={handleLogout}
-          class="w-full h-11 px-5 rounded-full text-sm font-semibold text-[#F5F5F7] bg-transparent hover:bg-white/[0.06] border border-white/[0.14] hover:border-white/30 transition cursor-pointer active:scale-[0.98]"
+          class="rm-btn-ghost w-full h-11 px-5 rounded-full text-sm font-semibold cursor-pointer"
         >
           Keluar dari Akun
         </button>
@@ -260,10 +260,10 @@
         <button
           type="submit"
           disabled={isSubmitting}
-          class="w-full h-12 px-5 rounded-full text-sm font-bold bg-[#2dd4bf] hover:bg-[#5eead4] disabled:opacity-60 text-[#04211d] transition flex items-center justify-center gap-2 cursor-pointer active:scale-[0.98] shadow-lg mt-2"
+          class="rm-btn-accent w-full h-12 px-5 rounded-full text-sm font-bold disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer mt-2"
         >
           {#if isSubmitting}
-            <span class="w-4 h-4 border-2 border-[#04211d] border-t-transparent rounded-full animate-spin"></span>
+            <span class="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></span>
             Memproses...
           {:else}
             {authMode === 'login' ? 'Masuk' : 'Buat Akun'}

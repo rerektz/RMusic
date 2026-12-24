@@ -19,6 +19,7 @@
     toggleRomanize,
     getLyricsOffset,
     subscribeLyricsOffset,
+    findActiveLyricIndex,
     type TranslationLang
   } from '../lib/lyricsTranslate';
 
@@ -28,6 +29,7 @@
     isPlaying: boolean;
     isBuffering: boolean;
     positionSecs: number;
+    lyricPos?: number;
     durationSecs: number;
     isLiked: boolean;
     isShuffled: boolean;
@@ -53,6 +55,7 @@
     isPlaying,
     isBuffering,
     positionSecs,
+    lyricPos = positionSecs,
     durationSecs,
     isLiked,
     isShuffled,
@@ -231,31 +234,18 @@
     return `${m}:${s < 10 ? '0' : ''}${s}`;
   }
 
-  // Active lyric index
-  let activeLyricIndex = $derived.by(() => {
-    if (!lyrics?.lines || lyrics.lines.length === 0) return -1;
-    let idx = -1;
-    const leadPosition = positionSecs + 0.25 + lyricsOffset;
-    for (let i = 0; i < lyrics.lines.length; i++) {
-      const lineTime = lyrics.lines[i].start_secs ?? lyrics.lines[i].start_time ?? 0;
-      if (leadPosition >= lineTime) {
-        idx = i;
-      } else {
-        break;
-      }
-    }
-    return idx;
-  });
+  // Active lyric index (binary search; position is frame-interpolated)
+  let activeLyricIndex = $derived(findActiveLyricIndex(lyrics?.lines || [], lyricPos, lyricsOffset));
 
   // Auto scroll lyrics with Apple Music centered focal point.
-  // Guard per-index: positionSecs ticks 10x/s and repeated scrollIntoView caused microlag.
+  // Guard per-index: only scroll when the active line actually changes.
   let lastScrolledLyricIndex = -1;
   $effect(() => {
     const idx = activeLyricIndex;
     if (idx >= 0 && lyricsContainerEl && !userScrollingLyrics && idx !== lastScrolledLyricIndex) {
       lastScrolledLyricIndex = idx;
       const activeEl = lyricsContainerEl.children[idx] as HTMLElement;
-      activeEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      activeEl?.scrollIntoView({ behavior: 'auto', block: 'center' });
     }
   });
 
@@ -331,7 +321,7 @@
   {#if currentTrack?.thumbnail_url}
     {#key currentTrack.id}
       <div
-        class="absolute inset-0 bg-cover bg-center filter blur-[100px] scale-125 opacity-32 saturate-150 pointer-events-none transition-all duration-1000 ease-out animate-backdrop-fade"
+        class="absolute inset-0 bg-cover bg-center filter blur-[64px] scale-125 opacity-30 saturate-150 pointer-events-none animate-backdrop-fade"
         style="background-image: url('{currentTrack.thumbnail_url}'); animation-duration: 500ms;"
       ></div>
     {/key}
@@ -349,7 +339,7 @@
             <button
               type="button"
               onclick={() => selectTranslationLang('id')}
-              class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer {showTranslation && effectiveLang === 'id' ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
+              class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] cursor-pointer {showTranslation && effectiveLang === 'id' ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
               title="Translate lyrics to Indonesian"
             >
               {isTranslating && showTranslation && effectiveLang === 'id' ? '...' : 'ID'}
@@ -357,7 +347,7 @@
             <button
               type="button"
               onclick={() => selectTranslationLang('en')}
-              class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer {showTranslation && effectiveLang === 'en' ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
+              class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] cursor-pointer {showTranslation && effectiveLang === 'en' ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
               title="Translate lyrics to English"
             >
               {isTranslating && showTranslation && effectiveLang === 'en' ? '...' : 'EN'}
@@ -368,7 +358,7 @@
                 romanizeOn = toggleRomanize();
                 if (!romanizeOn) romanLines = [];
               }}
-              class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition-all cursor-pointer {romanizeOn ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
+              class="px-2.5 py-1 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] cursor-pointer {romanizeOn ? 'bg-white text-black shadow-sm' : 'text-white/75 hover:text-white'}"
               title="Romanize (Latin)"
             >
               ROM
@@ -381,7 +371,7 @@
               setTranslationLang('id');
               toggleTranslation();
             }}
-            class="px-3 py-1 rounded-full text-[11px] font-semibold transition-all ring-1 ring-white/[0.1] cursor-pointer {showTranslation ? 'bg-white text-black shadow-sm' : 'bg-white/[0.08] text-white/80 hover:text-white'}"
+            class="px-3 py-1 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] ring-1 ring-white/[0.1] cursor-pointer {showTranslation ? 'bg-white text-black shadow-sm' : 'bg-white/[0.08] text-white/80 hover:text-white'}"
             title="Indonesian Lyrics Translation"
           >
             {isTranslating && showTranslation ? '...' : 'ID'}
@@ -392,8 +382,9 @@
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); showZenMenu = !showZenMenu; }}
-        class="h-9 w-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] ring-1 ring-white/[0.1] flex items-center justify-center text-white/80 hover:text-white transition-all active:scale-95"
+        class="rm-icon-btn h-9 w-9 rounded-full flex items-center justify-center"
         title="Options"
+        aria-label="Options"
       >
         <Icon name="more-horizontal" size={16} />
       </button>
@@ -415,13 +406,13 @@
         >
           <!-- Size S / M / L -->
           <div class="flex items-center justify-between px-1.5">
-            <span class="text-[11px] font-medium text-zinc-400">Size</span>
+            <span class="text-[11px] font-medium text-muted-fg">Size</span>
             <div class="flex items-center gap-1 rounded-full bg-white/[0.06] p-0.5">
               {#each ([['compact', 'S'], ['normal', 'M'], ['large', 'L']] as const) as [scaleKey, label]}
                 <button
                   type="button"
                   onclick={() => setZenScale(scaleKey)}
-                  class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-all {zenScale === scaleKey ? 'bg-white text-zinc-950' : 'text-zinc-400 hover:text-white'}"
+                  class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition-[background-color,color,transform,opacity,width,height] {zenScale === scaleKey ? 'bg-white text-abyss' : 'text-muted-fg hover:text-white'}"
                 >
                   {label}
                 </button>
@@ -437,10 +428,10 @@
             class="w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl hover:bg-white/[0.08] transition-colors"
           >
             <span class="flex items-center gap-2 font-medium">
-              <Icon name="mic" size={14} class={isFocusMode ? 'text-white' : 'text-zinc-400'} />
+              <Icon name="mic" size={14} class={isFocusMode ? 'text-white' : 'text-muted-fg'} />
               <span>Focus Mode</span>
             </span>
-            <span class="text-[11px] font-semibold {isFocusMode ? 'text-white' : 'text-zinc-500'}">{isFocusMode ? 'On' : 'Off'}</span>
+            <span class="text-[11px] font-semibold {isFocusMode ? 'text-white' : 'text-muted-fg/80'}">{isFocusMode ? 'On' : 'Off'}</span>
           </button>
 
           {#if onOpenStats}
@@ -449,7 +440,7 @@
               onclick={() => { showZenMenu = false; onOpenStats(); }}
               class="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl hover:bg-white/[0.08] font-medium transition-colors"
             >
-              <Icon name="info" size={14} class="text-zinc-400" />
+              <Icon name="info" size={14} class="text-muted-fg" />
               <span>Audio Stats</span>
             </button>
           {/if}
@@ -459,7 +450,7 @@
       <button
         type="button"
         onclick={requestClose}
-        class="h-9 w-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] ring-1 ring-white/[0.1] flex items-center justify-center text-white/80 hover:text-white transition-all active:scale-95"
+        class="h-9 w-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] ring-1 ring-white/[0.1] flex items-center justify-center text-white/80 hover:text-white transition-[background-color,color,transform,opacity,width,height] active:scale-95"
         title="Exit Full Screen (Esc / F)"
       >
         <Icon name="x" size={16} />
@@ -473,10 +464,10 @@
     <div class="lg:col-span-5 flex flex-col items-center lg:items-start justify-center space-y-5 max-w-lg mx-auto lg:mx-0 w-full">
       <!-- Breathing Cover Art -->
       <div class="relative group">
-        <div class="relative aspect-square rounded-3xl overflow-hidden transition-all duration-700 ease-out shrink-0 {
+        <div class="relative aspect-square rounded-3xl overflow-hidden transition-[background-color,color,transform,opacity,width,height] duration-700 ease-out shrink-0 {
           isPlaying
-            ? 'scale-[1.02] shadow-[0_30px_90px_rgba(0,0,0,0.85)] ring-1 ring-white/20'
-            : 'scale-95 shadow-[0_20px_50px_rgba(0,0,0,0.85)] ring-1 ring-white/10'
+            ? 'scale-[1.02] ring-1 ring-white/20'
+            : 'scale-95 ring-1 ring-white/10'
         } {
           zenScale === 'compact'
             ? 'w-36 sm:w-44 lg:w-52 max-h-[26vh]'
@@ -558,7 +549,7 @@
             <button
               type="button"
               onclick={() => onSeek(line.start_secs ?? line.start_time ?? 0)}
-              class="w-full text-left transition-all duration-300 block focus:outline-none rounded-xl px-2 py-0.5 -mx-2 hover:bg-white/[0.04] {
+              class="w-full text-left transition-[color,opacity] duration-150 block focus:outline-none rounded-xl px-2 py-0.5 -mx-2 hover:bg-white/[0.04] {
                 isActive
                   ? isFocusMode
                     ? 'text-white text-3xl sm:text-4xl xl:text-5xl font-black scale-105 origin-left'
@@ -637,9 +628,9 @@
           onclick={() => {
             userScrollingLyrics = false;
             const activeEl = lyricsContainerEl?.children[activeLyricIndex] as HTMLElement;
-            activeEl?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            activeEl?.scrollIntoView({ behavior: 'auto', block: 'center' });
           }}
-          class="absolute bottom-4 right-4 z-20 px-3.5 py-1.5 rounded-full bg-white/20 hover:bg-white/30 border border-white/20 backdrop-blur-xl text-xs font-semibold text-white flex items-center gap-1.5 shadow-xl transition-all"
+          class="absolute bottom-4 right-4 z-20 px-3.5 py-1.5 rounded-full bg-white/20 hover:bg-white/30 border border-white/20 backdrop-blur-xl text-xs font-semibold text-white flex items-center gap-1.5 shadow-xl transition-[background-color,color,transform,opacity,width,height]"
         >
           <Icon name="chevron-down" size={14} />
           <span>Sync Lyrics</span>
@@ -668,51 +659,55 @@
             class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
           />
           <div
-            class="h-full bg-white rounded-full relative pointer-events-none"
-            style="width: {progressPercent}%;"
+            class="h-full rounded-full relative pointer-events-none"
+            style="width: {progressPercent}%; background-color: var(--accent-primary, #ffffff);"
           >
-            <div class="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-white shadow-md transform scale-0 group-hover:scale-100 transition-transform"></div>
+            <div class="absolute right-0 top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full shadow-md transform scale-0 transition-transform" style="background-color: var(--accent-primary, #ffffff);"></div>
           </div>
         </div>
         <span class="text-xs font-mono text-white/60 w-10">{formatTime(durationSecs)}</span>
       </div>
 
-      <!-- Hero Transport Controls Row (BitChord Bare White Icons) -->
+      <!-- Hero Transport Controls Row -->
       <div class="flex items-center justify-between px-4">
         <!-- Shuffle -->
         <button
           type="button"
           onclick={onToggleShuffle}
-          class="h-9 w-9 rounded-full flex items-center justify-center transition-all {isShuffled ? 'text-white bg-white/[0.14]' : 'text-white/50 hover:text-white'}"
+          class="h-9 w-9 rounded-full flex items-center justify-center transition-[background-color,color,transform] active:scale-90 {isShuffled ? 'bg-white/[0.1]' : 'text-white/55 hover:text-white hover:bg-white/[0.07]'}"
+          style={isShuffled ? 'color: var(--accent-primary, #2dd4bf);' : ''}
           title="Shuffle"
+          aria-label="Shuffle"
         >
-          <Icon name="shuffle" size={18} />
+          <Icon name="shuffle" size={17} />
         </button>
 
-        <div class="flex items-center gap-6">
+        <div class="flex items-center gap-5">
           <!-- Previous -->
           <button
             type="button"
             onclick={onPrev}
-            class="h-11 w-11 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/10 transition-all active:scale-95"
+            class="h-10 w-10 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/[0.08] transition-[background-color,color,transform] active:scale-92"
             title="Previous (P)"
+            aria-label="Previous"
           >
-            <Icon name="skip-back" size={24} />
+            <Icon name="skip-back" size={22} />
           </button>
 
-          <!-- Bare Oversized White Play / Pause (BitChord DNA) -->
+          <!-- Sculpted Play / Pause Disc -->
           <button
             type="button"
             onclick={onTogglePlay}
-            class="h-14 w-14 rounded-full text-white flex items-center justify-center hover:scale-105 active:scale-95 transition-all relative"
+            class="rm-btn-play h-13 w-13 rounded-full flex items-center justify-center cursor-pointer"
             title="Play / Pause (Space)"
+            aria-label={isPlaying ? 'Pause' : 'Play'}
           >
             {#if isBuffering}
-              <div class="h-8 w-8 rounded-full border-2 border-white/25 border-t-white animate-spin"></div>
+              <div class="h-5 w-5 rounded-full border-2 border-black/25 border-t-black animate-spin"></div>
             {:else if isPlaying}
-              <Icon name="pause" size={36} class="text-white" />
+              <Icon name="pause" size={22} class="text-current" />
             {:else}
-              <Icon name="play" size={36} class="text-white" />
+              <Icon name="play" size={22} class="text-current" />
             {/if}
           </button>
 
@@ -720,10 +715,11 @@
           <button
             type="button"
             onclick={onNext}
-            class="h-11 w-11 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/10 transition-all active:scale-95"
+            class="h-10 w-10 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/[0.08] transition-[background-color,color,transform] active:scale-92"
             title="Next (N)"
+            aria-label="Next"
           >
-            <Icon name="skip-forward" size={24} />
+            <Icon name="skip-forward" size={22} />
           </button>
         </div>
 
@@ -732,8 +728,9 @@
             <button
               type="button"
               onclick={onOpenAudioFx}
-              class="h-9 w-9 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/10 transition-all"
+              class="h-9 w-9 rounded-full flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.08] active:scale-92 transition-[background-color,color,transform]"
               title="Audio FX & Equalizer"
+              aria-label="Audio FX and Equalizer"
             >
               <Icon name="sliders" size={17} />
             </button>
@@ -743,21 +740,24 @@
           <button
             type="button"
             onclick={onToggleLike}
-            class="h-9 w-9 rounded-full flex items-center justify-center transition-all {isLiked ? '' : 'text-white/50 hover:text-white'}"
+            class="h-9 w-9 rounded-full flex items-center justify-center hover:bg-white/[0.08] active:scale-90 transition-[background-color,color,transform] {isLiked ? '' : 'text-white/55 hover:text-white'}"
             style={isLiked ? 'color: var(--accent-primary, #2dd4bf)' : ''}
             title="Like (2-way YouTube Sync)"
+            aria-label={isLiked ? 'Unlike' : 'Like'}
           >
-            <Icon name="heart" size={18} filled={isLiked} />
+            <Icon name="heart" size={17} filled={isLiked} />
           </button>
 
           <!-- Repeat -->
           <button
             type="button"
             onclick={onCycleRepeat}
-            class="h-9 w-9 rounded-full flex items-center justify-center transition-all {repeatMode !== 'off' ? 'text-white bg-white/[0.14]' : 'text-white/50 hover:text-white'}"
+            class="h-9 w-9 rounded-full flex items-center justify-center transition-[background-color,color,transform] active:scale-90 {repeatMode !== 'off' ? 'bg-white/[0.1]' : 'text-white/55 hover:text-white hover:bg-white/[0.07]'}"
+            style={repeatMode !== 'off' ? 'color: var(--accent-primary, #2dd4bf);' : ''}
             title="Repeat"
+            aria-label="Repeat"
           >
-            <Icon name="repeat" size={18} {repeatMode} />
+            <Icon name="repeat" size={17} {repeatMode} />
           </button>
 
           <!-- Volume slider in Zen mode -->
@@ -780,7 +780,7 @@
                 <Icon name={volume === 0 ? "volume-x" : "volume-2"} size={16} />
               </button>
               <div class="relative w-16 h-2 flex items-center group cursor-pointer">
-                <div class="absolute inset-x-0 h-1 rounded-full bg-white/20 transition-all overflow-hidden pointer-events-none">
+                <div class="absolute inset-x-0 h-1 rounded-full bg-white/20 transition-[background-color,color,transform,opacity,width,height] overflow-hidden pointer-events-none">
                   <div
                     class="h-full bg-white rounded-full"
                     style="width: {Math.round(volume * 100)}%;"

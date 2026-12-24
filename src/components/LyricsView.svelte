@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { LyricLine } from '../types';
+  import { findActiveLyricIndex } from '../lib/lyricsTranslate';
 
   interface Props {
     lines: LyricLine[];
@@ -9,6 +10,7 @@
     footer?: string;
     loading?: boolean;
     onSeek?: (seconds: number) => void;
+    onAdjustOffset?: (delta: number) => void;
     translations?: string[];
     showTranslation?: boolean;
     romanizations?: string[];
@@ -22,6 +24,7 @@
     footer = '',
     loading = false,
     onSeek,
+    onAdjustOffset,
     translations = [],
     showTranslation = false,
     romanizations = []
@@ -43,33 +46,22 @@
     if (resumeAutoScrollTimer) clearTimeout(resumeAutoScrollTimer);
     userScrolled = false;
     const activeNode = containerEl?.querySelector<HTMLElement>(`[data-lyric-idx="${activeIndex}"]`);
-    activeNode?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    activeNode?.scrollIntoView({ behavior: 'auto', block: 'center' });
   }
 
   let activeIndex = $derived.by(() => {
-    if (!lines.length) return -1;
-    let idx = 0;
-    const leadPos = positionSecs + 0.25 + lyricsOffset;
-    for (let i = 0; i < lines.length; i++) {
-      const t = lines[i].start_secs ?? lines[i].start_time ?? 0;
-      if (leadPos >= t) {
-        idx = i;
-      } else {
-        break;
-      }
-    }
-    return idx;
+    if (!lines.length || !synced) return -1;
+    return findActiveLyricIndex(lines, positionSecs, lyricsOffset);
   });
 
   let lastScrolledIndex = -1;
   $effect(() => {
-    // Only scroll when the active line actually changes — positionSecs ticks
-    // 10x/s and repeated scrollIntoView caused visible microlag.
+    // Only scroll when the active line actually changes.
     const idx = activeIndex;
     if (idx < 0 || idx === lastScrolledIndex || !containerEl || userScrolled) return;
     lastScrolledIndex = idx;
     const activeNode = containerEl.querySelector<HTMLElement>(`[data-lyric-idx="${idx}"]`);
-    activeNode?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    activeNode?.scrollIntoView({ behavior: 'auto', block: 'center' });
   });
 
   // Reset auto-scroll guard when the lyric set changes (new array on track change).
@@ -87,11 +79,19 @@
 </script>
 
 <div class="relative h-full">
+  {#if synced && lines.length > 0 && onAdjustOffset}
+    <div class="absolute bottom-4 left-4 z-20 flex items-center gap-1 rounded-full bg-obsidian/90 ring-1 ring-white/[0.12] px-1 py-0.5 text-[11px] font-semibold text-white">
+      <button type="button" onclick={() => onAdjustOffset(-0.5)} class="h-6 w-6 rounded-full hover:bg-white/10" title="Lyrics later">−</button>
+      <span class="w-11 text-center tabular-nums">{lyricsOffset > 0 ? '+' : ''}{lyricsOffset.toFixed(1)}s</span>
+      <button type="button" onclick={() => onAdjustOffset(0.5)} class="h-6 w-6 rounded-full hover:bg-white/10" title="Lyrics earlier">+</button>
+    </div>
+  {/if}
+
   {#if userScrolled && synced && lines.length > 0}
     <button
       type="button"
       onclick={resumeAutoScrollNow}
-      class="absolute bottom-4 right-4 z-20 rounded-full bg-[#1c1c21]/90 backdrop-blur-xl ring-1 ring-white/[0.12] px-3 py-1.5 text-xs font-semibold text-white shadow-xl hover:bg-white/15 active:scale-95 transition-all"
+      class="absolute bottom-4 right-4 z-20 rounded-full bg-obsidian/90 ring-1 ring-white/[0.12] px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/15 active:scale-95 transition-colors"
     >
       Sync
     </button>
@@ -103,7 +103,7 @@
     aria-label="Lyrics"
     onwheel={pauseAutoScroll}
     ontouchmove={pauseAutoScroll}
-    class="flex h-full flex-col overflow-y-auto px-6 py-10 scroll-smooth no-scrollbar [mask-image:linear-gradient(to_bottom,transparent_0%,black_12%,black_88%,transparent_100%)]"
+    class="flex h-full flex-col overflow-y-auto px-6 py-10 no-scrollbar [mask-image:linear-gradient(to_bottom,transparent_0%,black_12%,black_88%,transparent_100%)]"
   >
     {#if loading}
       <div class="flex flex-1 flex-col justify-center gap-5 py-16">
@@ -120,6 +120,15 @@
         </div>
         <p class="text-base font-bold text-white/80">No Lyrics Available</p>
         <p class="mt-1.5 text-xs text-white/40 max-w-xs">Instrumental or unindexed track on YouTube Music</p>
+      </div>
+    {:else if !synced}
+      <div class="space-y-4 py-24 px-2">
+        {#each lines as line, idx (idx)}
+          <p class="text-base md:text-lg font-medium leading-relaxed text-white/85">{line.text}</p>
+        {/each}
+        {#if footer}
+          <p class="pt-6 text-sm text-white/40 font-medium">{footer}</p>
+        {/if}
       </div>
     {:else}
       <div class="space-y-6 py-24 px-2">
@@ -175,9 +184,6 @@
   }
   .lyric-active {
     opacity: 1;
-    transform: scale(1.02);
-    transform-origin: left center;
-    text-shadow: 0 2px 24px rgba(255, 255, 255, 0.22);
   }
   @media (prefers-reduced-motion: reduce) {
     .lyric-line {

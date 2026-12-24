@@ -39,7 +39,7 @@
           </div>
           <div>
             <h3 class="font-bold text-sm text-white">Sleep Timer</h3>
-            <p class="text-[11px] text-zinc-400">
+            <p class="text-[11px] text-muted-fg">
               {sleepTimerMinutes === -1 ? 'Stops at end of track' : sleepTimerRemainingSecs ? `Stops in ${Math.ceil(sleepTimerRemainingSecs / 60)} min` : 'Auto-stop music while you sleep'}
             </p>
           </div>
@@ -48,7 +48,7 @@
           type="button"
           onclick={onClose}
           aria-label="Close"
-          class="h-7 w-7 rounded-full bg-white/10 flex items-center justify-center text-zinc-400 hover:text-white"
+          class="h-7 w-7 rounded-full bg-white/10 flex items-center justify-center text-muted-fg hover:text-white"
         >
           <Icon name="x" size={16} />
         </button>
@@ -59,7 +59,7 @@
           <button
             type="button"
             onclick={() => { onSetTimer(m); onClose(); }}
-            class="py-3 px-4 rounded-2xl text-xs font-bold transition-all border {sleepTimerMinutes === m ? 'bg-white text-black border-transparent shadow' : 'bg-panel border-white/[0.06] text-zinc-300 hover:bg-white/10'}"
+            class="py-3 px-4 rounded-2xl text-xs font-bold transition-[background-color,color,transform,opacity,width,height] border {sleepTimerMinutes === m ? 'bg-white text-black border-transparent shadow' : 'bg-panel border-white/[0.06] text-white/75 hover:bg-white/10'}"
           >
             {m} Min
           </button>
@@ -67,7 +67,7 @@
         <button
           type="button"
           onclick={() => { onSetTimer(-1); onClose(); }}
-          class="col-span-2 py-3 px-4 rounded-2xl text-xs font-bold transition-all border {sleepTimerMinutes === -1 ? 'bg-white text-black border-transparent shadow' : 'bg-panel border-white/[0.06] text-zinc-300 hover:bg-white/10'}"
+          class="col-span-2 py-3 px-4 rounded-2xl text-xs font-bold transition-[background-color,color,transform,opacity,width,height] border {sleepTimerMinutes === -1 ? 'bg-white text-black border-transparent shadow' : 'bg-panel border-white/[0.06] text-white/75 hover:bg-white/10'}"
         >
           End of Track
         </button>
@@ -77,7 +77,7 @@
         <button
           type="button"
           onclick={() => { onSetTimer(null); onClose(); }}
-          class="w-full py-2.5 rounded-2xl bg-rose-500/20 text-rose-300 font-bold text-xs hover:bg-rose-500/30 transition-all"
+          class="w-full py-2.5 rounded-2xl bg-rose-500/20 text-rose-300 font-bold text-xs hover:bg-rose-500/30 transition-[background-color,color,transform,opacity,width,height]"
         >
           Turn Off Sleep Timer
         </button>

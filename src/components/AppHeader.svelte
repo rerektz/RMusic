@@ -77,14 +77,14 @@
   );
 </script>
 
-<header data-tauri-drag-region class="flex min-h-12 md:h-14 shrink-0 items-center justify-between px-4 md:px-6 border-b transition-colors duration-200 {isScrolled ? 'bc-glass md:bg-zinc-950/60 md:backdrop-blur-2xl border-white/[0.05]' : 'bg-[#08080A] border-transparent md:bg-transparent md:backdrop-blur-none'} relative z-50 gap-3 select-none pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 md:pt-0 md:pb-0" aria-label="App header">
+<header data-tauri-drag-region class="flex min-h-12 md:h-14 shrink-0 items-center justify-between px-4 md:px-6 border-b transition-colors duration-200 {isScrolled ? 'bc-glass md:bg-abyss/70 md:backdrop-blur-2xl border-white/[0.06]' : 'bg-abyss border-transparent md:bg-transparent md:backdrop-blur-none'} relative z-50 gap-3 select-none pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 md:pt-0 md:pb-0" aria-label="App header">
   {#snippet avatarContent(iconSize: number)}
     {#if isYtLoggedIn && ytAccountInfo?.avatar}
       <img src={ytAccountInfo.avatar} alt="" class="w-full h-full object-cover" />
     {:else if displayInitial}
       <span class="text-xs font-bold text-white leading-none">{displayInitial}</span>
     {:else}
-      <Icon name="user" size={iconSize} class="text-zinc-200" />
+      <Icon name="user" size={iconSize} class="text-white/85" />
     {/if}
   {/snippet}
   <!-- DESKTOP LEFT: Nav History (< and >) -->
@@ -93,8 +93,9 @@
       type="button"
       onclick={onGoBack}
       disabled={navHistoryLength === 0 && !hasViewingLocalPlaylist}
-      class="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-white transition-all disabled:opacity-30 disabled:hover:bg-white/[0.06] active:scale-95"
+      class="rm-icon-btn flex h-8 w-8 items-center justify-center rounded-full"
       title="Back"
+      aria-label="Back"
     >
       <Icon name="chevron-left" size={16} />
     </button>
@@ -102,10 +103,11 @@
       type="button"
       onclick={onGoForward}
       disabled={navForwardHistoryLength === 0}
-      class="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-white transition-all disabled:opacity-30 disabled:hover:bg-white/[0.06] active:scale-95"
+      class="rm-icon-btn flex h-8 w-8 items-center justify-center rounded-full"
       title="Forward"
+      aria-label="Forward"
     >
-      <Icon name="chevron-left" size={16} class="rotate-180" />
+      <Icon name="chevron-right" size={16} />
     </button>
   </div>
 
@@ -116,7 +118,7 @@
         <img src="/logo.png" alt="RMusic" class="w-7 h-7 rounded-lg object-cover ring-1 ring-white/[0.1] shrink-0" />
         <span class="text-[17px] font-bold tracking-tight text-white">RMusic</span>
         {#if offlineModeOnly}
-          <span class="text-[11px] font-medium text-zinc-300 bg-white/[0.08] px-2 py-0.5 rounded-full leading-none">Offline</span>
+          <span class="text-[11px] font-medium text-white/75 bg-white/[0.08] px-2 py-0.5 rounded-full leading-none">Offline</span>
         {:else if !isOnline}
           <span class="text-[11px] font-medium text-red-400 bg-red-500/10 px-2 py-0.5 rounded-full leading-none">No Connection</span>
         {/if}
@@ -126,18 +128,18 @@
       <button
         type="button"
         onclick={onOpenSettings}
-        class="h-9 w-9 rounded-full overflow-hidden bg-panel ring-1 ring-white/[0.12] flex items-center justify-center text-zinc-200 active:scale-95 transition-transform shrink-0"
+        class="h-9 w-9 rounded-full overflow-hidden bg-panel ring-1 ring-white/[0.12] flex items-center justify-center text-white/85 active:scale-95 transition-transform shrink-0"
         title={userDisplayName ? `${userDisplayName} • Settings` : 'Settings'}
       >
         {@render avatarContent(16)}
       </button>
 
     {:else if activeNav === 'explore'}
-      <h1 class="{isScrolled ? 'text-[17px]' : 'text-[24px]'} leading-none font-bold text-white tracking-tight transition-all duration-200">Explore</h1>
+      <h1 class="{isScrolled ? 'text-[17px]' : 'text-[24px]'} leading-none font-bold text-white tracking-tight transition-[background-color,color,transform,opacity,width,height] duration-200">Explore</h1>
       <button
         type="button"
         onclick={onOpenSettings}
-        class="h-9 w-9 rounded-full overflow-hidden bg-panel ring-1 ring-white/[0.12] flex items-center justify-center text-zinc-200 active:scale-95 transition-transform shrink-0"
+        class="h-9 w-9 rounded-full overflow-hidden bg-panel ring-1 ring-white/[0.12] flex items-center justify-center text-white/85 active:scale-95 transition-transform shrink-0"
         title={userDisplayName ? `${userDisplayName} • Settings` : 'Settings'}
       >
         {@render avatarContent(16)}
@@ -154,14 +156,14 @@
             oninput={onSearchInput}
             onkeydown={(e) => e.key === 'Enter' && onExecuteSearch()}
             placeholder="Search songs, artists, or albums..."
-            class="w-full h-10 rounded-full bg-white/[0.07] ring-1 ring-inset ring-white/[0.1] pl-10 pr-9 text-sm text-white placeholder-zinc-400 outline-none focus:ring-white/25"
+            class="w-full h-10 rounded-full bg-white/[0.07] ring-1 ring-inset ring-white/[0.1] pl-10 pr-9 text-sm text-white placeholder-muted-fg outline-none focus:ring-white/25"
           />
-          <Icon name="search" size={16} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none" />
+          <Icon name="search" size={16} class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-fg pointer-events-none" />
           {#if searchQuery}
             <button
               type="button"
               onclick={onClearSearch}
-              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 active:text-white p-1"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-fg active:text-white p-1"
             >
               <Icon name="x" size={16} />
             </button>
@@ -170,7 +172,7 @@
         <button
           type="button"
           onclick={onOpenSettings}
-          class="h-9 w-9 shrink-0 rounded-full overflow-hidden bg-panel ring-1 ring-white/[0.12] flex items-center justify-center text-zinc-200 active:scale-95 transition-transform"
+          class="h-9 w-9 shrink-0 rounded-full overflow-hidden bg-panel ring-1 ring-white/[0.12] flex items-center justify-center text-white/85 active:scale-95 transition-transform"
           title={userDisplayName ? `${userDisplayName} • Settings` : 'Settings'}
         >
           {@render avatarContent(16)}
@@ -184,7 +186,7 @@
                 onclick={() => onExecuteSearch(s)}
                 class="flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-sm text-white/90 active:bg-white/10 truncate"
               >
-                <Icon name="search" size={15} class="text-zinc-400 shrink-0" />
+                <Icon name="search" size={15} class="text-muted-fg shrink-0" />
                 <span class="truncate">{s}</span>
               </button>
             {/each}
@@ -193,13 +195,13 @@
       </div>
 
     {:else if activeNav === 'library'}
-      <h1 class="{isScrolled ? 'text-[17px]' : 'text-[24px]'} leading-none font-bold text-white tracking-tight transition-all duration-200">Library</h1>
+      <h1 class="{isScrolled ? 'text-[17px]' : 'text-[24px]'} leading-none font-bold text-white tracking-tight transition-[background-color,color,transform,opacity,width,height] duration-200">Library</h1>
       <!-- BitChord Unified History + Avatar Capsule -->
       <div class="rounded-full bg-panel ring-1 ring-white/[0.12] p-1 flex items-center gap-1 shrink-0">
         <button
           type="button"
           onclick={onOpenStats}
-          class="h-8 w-8 rounded-full flex items-center justify-center text-zinc-200 active:bg-white/10 transition-colors"
+          class="h-8 w-8 rounded-full flex items-center justify-center text-white/85 active:bg-white/10 transition-colors"
           title="Activity & History"
         >
           <Icon name="history" size={16} />
@@ -207,7 +209,7 @@
         <button
           type="button"
           onclick={onOpenSettings}
-          class="h-8 w-8 rounded-full overflow-hidden bg-[#222226] ring-1 ring-white/[0.08] flex items-center justify-center text-zinc-200 active:scale-95 transition-transform"
+          class="h-8 w-8 rounded-full overflow-hidden bg-[#222226] ring-1 ring-white/[0.08] flex items-center justify-center text-white/85 active:scale-95 transition-transform"
           title={userDisplayName ? `${userDisplayName} • Settings` : 'Settings'}
         >
           {@render avatarContent(15)}
@@ -226,7 +228,7 @@
           </button>
           <h1 class="text-lg font-bold text-white tracking-tight">Downloads</h1>
         </div>
-        <span class="text-[11px] font-semibold tabular-nums text-zinc-200 bg-white/[0.1] px-2.5 py-0.5 rounded-full">
+        <span class="text-[11px] font-semibold tabular-nums text-white/85 bg-white/[0.1] px-2.5 py-0.5 rounded-full">
           {downloadedCount} Songs
         </span>
       </div>
@@ -246,7 +248,7 @@
         <button
           type="button"
           onclick={onOpenSettings}
-          class="h-9 w-9 rounded-full overflow-hidden bg-panel ring-1 ring-white/[0.12] flex items-center justify-center text-zinc-200 active:scale-95 transition-transform shrink-0"
+          class="h-9 w-9 rounded-full overflow-hidden bg-panel ring-1 ring-white/[0.12] flex items-center justify-center text-white/85 active:scale-95 transition-transform shrink-0"
           title={userDisplayName ? `${userDisplayName} • Settings` : 'Settings'}
         >
           {@render avatarContent(16)}
@@ -257,11 +259,11 @@
 
   <!-- DESKTOP CENTER: Sleek Pill Search Bar -->
   <div class="hidden md:flex items-center justify-center flex-1 max-w-xl mx-auto min-w-0" data-tauri-drag-region="false">
-    <div class="relative w-full max-w-[480px] h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.09] focus-within:bg-panel/95 focus-within:ring-1 focus-within:ring-white/25 border border-white/[0.08] px-3.5 flex items-center gap-2 text-sm backdrop-blur-xl transition-all">
+    <div class="relative w-full max-w-[480px] h-9 rounded-full bg-white/[0.06] hover:bg-white/[0.09] focus-within:bg-panel/95 focus-within:ring-1 focus-within:ring-white/25 border border-white/[0.08] px-3.5 flex items-center gap-2 text-sm backdrop-blur-xl transition-[background-color,color,transform,opacity,width,height]">
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); onExecuteSearch(); }}
-        class="text-zinc-400 hover:text-white shrink-0 p-0.5 transition-colors"
+        class="text-muted-fg hover:text-white shrink-0 p-0.5 transition-colors"
         title="Search"
       >
         <Icon name="search" size={15} />
@@ -274,10 +276,10 @@
         onfocus={() => { if (activeNav !== 'search') onNavigateTo('search'); }}
         onkeydown={(e) => e.key === 'Enter' && onExecuteSearch()}
         placeholder="Search artists, songs, albums..."
-        class="w-full bg-transparent text-[13px] text-white placeholder-zinc-400 outline-none font-normal"
+        class="w-full bg-transparent text-[13px] text-white placeholder-muted-fg outline-none font-normal"
       />
       {#if !searchQuery}
-        <span class="hidden lg:inline-flex items-center text-[10px] font-mono text-zinc-500 bg-white/[0.06] px-1.5 py-0.5 rounded-md border border-white/[0.07] shrink-0 pointer-events-none">Ctrl K</span>
+        <span class="hidden lg:inline-flex items-center text-[10px] font-mono text-muted-fg/80 bg-white/[0.06] px-1.5 py-0.5 rounded-md border border-white/[0.07] shrink-0 pointer-events-none">Ctrl K</span>
       {/if}
       {#if searchQuery}
         <button
@@ -299,7 +301,7 @@
               onclick={(e) => { e.stopPropagation(); onExecuteSearch(s); }}
               class="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-xs text-white/85 hover:bg-white/10 hover:text-white transition-colors truncate"
             >
-              <Icon name="search" size={14} class="text-zinc-400 shrink-0" />
+              <Icon name="search" size={14} class="text-muted-fg shrink-0" />
               {s}
             </button>
           {/each}
@@ -315,7 +317,7 @@
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); showProfileMenu = !showProfileMenu; }}
-        class="h-8 w-8 rounded-full overflow-hidden {isYtLoggedIn || displayInitial ? 'ring-1 ring-white/25 bg-white/[0.08]' : 'bg-white/[0.07] hover:bg-white/[0.12] text-zinc-300 hover:text-white'} flex items-center justify-center active:scale-95 transition-all"
+        class="h-8 w-8 rounded-full overflow-hidden {isYtLoggedIn || displayInitial ? 'ring-1 ring-white/25 bg-white/[0.08]' : 'bg-white/[0.07] hover:bg-white/[0.12] text-white/75 hover:text-white'} flex items-center justify-center active:scale-95 transition-[background-color,color,transform,opacity,width,height]"
         title={isYtLoggedIn ? (ytAccountInfo?.name ? `@${ytAccountInfo.name} (Cloud Sync)` : 'Akun RMusic Cloud') : (userDisplayName || 'Masuk ke RMusic Cloud')}
       >
         {@render avatarContent(16)}
@@ -334,14 +336,14 @@
           <!-- User / Cloud Status Card -->
           <div class="p-3 rounded-xl bg-white/[0.04] mb-2">
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-full overflow-hidden {isYtLoggedIn || displayInitial ? 'ring-1 ring-white/20 bg-white/[0.1]' : 'bg-white/10 text-zinc-400'} flex items-center justify-center font-bold shrink-0">
+              <div class="w-10 h-10 rounded-full overflow-hidden {isYtLoggedIn || displayInitial ? 'ring-1 ring-white/20 bg-white/[0.1]' : 'bg-white/10 text-muted-fg'} flex items-center justify-center font-bold shrink-0">
                 {@render avatarContent(18)}
               </div>
               <div class="min-w-0 flex-1">
                 <div class="text-xs font-semibold text-white truncate">
                   {isYtLoggedIn ? (ytAccountInfo?.name ? `@${ytAccountInfo.name}` : userDisplayName || 'RMusic Cloud') : (userDisplayName || 'Guest Account')}
                 </div>
-                <div class="text-[11px] text-zinc-400 truncate">
+                <div class="text-[11px] text-muted-fg truncate">
                   {isYtLoggedIn ? (ytAccountInfo?.email || 'Cloud Sync Aktif') : (userDisplayName ? 'Profil Lokal • Masuk untuk sync' : 'Masuk untuk sinkronisasi library')}
                 </div>
               </div>
@@ -350,7 +352,7 @@
             <button
               type="button"
               onclick={() => { showProfileMenu = false; onOpenYtSync(); }}
-              class="w-full mt-2.5 py-1.5 px-3 rounded-full text-xs font-semibold text-center transition-all {isYtLoggedIn ? 'bg-white/10 hover:bg-white/15 text-zinc-200' : 'bg-white text-black hover:bg-zinc-200 shadow'}"
+              class="w-full mt-2.5 py-2 px-3 rounded-full text-xs font-semibold text-center cursor-pointer {isYtLoggedIn ? 'rm-btn-ghost' : 'rm-btn-primary'}"
             >
               {isYtLoggedIn ? 'Kelola Akun Cloud' : 'Masuk Akun RMusic'}
             </button>
@@ -362,9 +364,9 @@
               <button
                 type="button"
                 onclick={() => { showProfileMenu = false; onOpenListenTogether(); }}
-                class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors"
+                class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-white/75 hover:text-white hover:bg-white/[0.06] transition-colors"
               >
-                <Icon name="users" size={15} class="text-zinc-400" />
+                <Icon name="users" size={15} class="text-muted-fg" />
                 <span>Listen Together</span>
               </button>
             {/if}
@@ -372,27 +374,27 @@
             <button
               type="button"
               onclick={() => { showProfileMenu = false; onOpenImport(); }}
-              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors"
+              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-white/75 hover:text-white hover:bg-white/[0.06] transition-colors"
             >
-              <Icon name="spotify" size={15} class="text-zinc-400" />
+              <Icon name="spotify" size={15} class="text-muted-fg" />
               <span>Import Playlist</span>
             </button>
 
             <button
               type="button"
               onclick={() => { showProfileMenu = false; onOpenStats(); }}
-              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors"
+              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-white/75 hover:text-white hover:bg-white/[0.06] transition-colors"
             >
-              <Icon name="log" size={15} class="text-zinc-400" />
+              <Icon name="log" size={15} class="text-muted-fg" />
               <span>Activity &amp; Stats</span>
             </button>
 
             <button
               type="button"
               onclick={() => { showProfileMenu = false; onOpenSettings(); }}
-              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.06] transition-colors"
+              class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-white/75 hover:text-white hover:bg-white/[0.06] transition-colors"
             >
-              <Icon name="settings" size={15} class="text-zinc-400" />
+              <Icon name="settings" size={15} class="text-muted-fg" />
               <span>Settings</span>
             </button>
           </div>
@@ -401,7 +403,7 @@
     </div>
 
     {#if offlineModeOnly}
-      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.1] text-zinc-200 text-xs font-semibold">
+      <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/[0.1] text-white/85 text-xs font-semibold">
         <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
         <span>Offline</span>
       </div>
@@ -413,40 +415,42 @@
     {/if}
 
     <!-- Native Window Controls -->
-    <div class="flex items-center gap-1 pl-2 border-l border-white/10" data-tauri-drag-region="false">
+    <div class="flex items-center gap-0.5 pl-2 border-l border-white/[0.08]" data-tauri-drag-region="false">
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); onToggleMiniPiP(); }}
-        class="flex h-7 w-7 items-center justify-center rounded-md hover:bg-white/10 text-white/60 hover:text-white transition-all"
-        title="Mini-PiP Mode (⧉)"
+        class="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/[0.1] active:scale-92 text-white/60 hover:text-white transition-[background-color,color,transform]"
+        title="Mini-PiP Mode"
+        aria-label="Mini-PiP Mode"
       >
-        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M15 3h6v6m0 0l-7 7m7-7v6M9 21H3v-6m0 0l7-7m-7 7h6" />
-        </svg>
+        <Icon name="pip" size={14} />
       </button>
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); onWindowMinimize(); }}
-        class="flex h-7 w-7 rounded-md hover:bg-white/10 flex items-center justify-center text-white/60 hover:text-white transition-colors"
+        class="flex h-7 w-7 rounded-full hover:bg-white/[0.1] active:scale-92 items-center justify-center text-white/60 hover:text-white transition-[background-color,color,transform]"
         title="Minimize"
+        aria-label="Minimize"
       >
-        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/></svg>
+        <Icon name="window-min" size={14} />
       </button>
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); onWindowMaximize(); }}
-        class="flex h-7 w-7 rounded-md hover:bg-white/10 flex items-center justify-center text-white/60 hover:text-white transition-colors"
+        class="flex h-7 w-7 rounded-full hover:bg-white/[0.1] active:scale-92 items-center justify-center text-white/60 hover:text-white transition-[background-color,color,transform]"
         title="Maximize"
+        aria-label="Maximize"
       >
-        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+        <Icon name="window-max" size={13} />
       </button>
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); onWindowClose(); }}
-        class="flex h-7 w-7 rounded-md hover:bg-red-500/80 hover:text-white flex items-center justify-center text-white/60 transition-colors"
+        class="flex h-7 w-7 rounded-full hover:bg-rose-500/85 active:scale-92 hover:text-white items-center justify-center text-white/60 transition-[background-color,color,transform]"
         title="Close"
+        aria-label="Close"
       >
-        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        <Icon name="window-close" size={14} />
       </button>
     </div>
   </div>

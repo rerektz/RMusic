@@ -79,7 +79,7 @@
   });
 </script>
 
-<aside class="hidden md:flex shrink-0 {isCollapsed ? 'w-[72px]' : 'w-[236px] lg:w-[252px]'} bg-zinc-950/60 backdrop-blur-2xl border-r border-white/[0.08] flex-col h-full overflow-hidden select-none transition-all duration-300">
+<aside class="hidden md:flex shrink-0 {isCollapsed ? 'w-[72px]' : 'w-[236px] lg:w-[252px]'} bg-abyss/60 backdrop-blur-2xl border-r border-white/[0.08] flex-col h-full overflow-hidden select-none transition-[background-color,color,transform,opacity,width,height] duration-300">
   <!-- DESKTOP BRAND HEADER WITH COLLAPSE TOGGLE -->
   {#if isCollapsed}
     <div data-tauri-drag-region class="h-14 px-2 flex items-center justify-center shrink-0">
@@ -87,7 +87,7 @@
         type="button"
         data-tauri-drag-region="false"
         onclick={toggleCollapsed}
-        class="w-10 h-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95 group"
+        class="w-10 h-10 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] flex items-center justify-center transition-[background-color,color,transform,opacity,width,height] cursor-pointer hover:scale-105 active:scale-95 group"
         title="Expand sidebar"
       >
         <div class="relative w-6 h-6 flex items-center justify-center text-white">
@@ -102,13 +102,13 @@
     <div data-tauri-drag-region class="h-14 px-4 flex items-center justify-between shrink-0">
       <div class="flex items-center gap-2.5 overflow-hidden pointer-events-none">
         <img src="/logo.png" alt="RMusic" class="w-7 h-7 rounded-lg object-cover ring-1 ring-white/[0.1] shrink-0" />
-        <span class="text-base font-bold tracking-tight text-white truncate">RMusic<span class="text-[#2dd4bf]">.</span></span>
+        <span class="text-base font-bold tracking-tight text-white truncate">RMusic<span style="color: var(--accent-primary, #2dd4bf);">.</span></span>
       </div>
       <button
         type="button"
         data-tauri-drag-region="false"
         onclick={toggleCollapsed}
-        class="w-7 h-7 flex items-center justify-center rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-zinc-400 hover:text-white transition-all text-xs shrink-0"
+        class="w-7 h-7 flex items-center justify-center rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-muted-fg hover:text-white transition-[background-color,color,transform,opacity,width,height] text-xs shrink-0"
         title="Collapse sidebar"
       >
         <Icon name="chevron-left" size={13} />
@@ -122,9 +122,12 @@
       type="button"
       onclick={() => onNavigate('home')}
       title="Home"
-      class="w-full flex items-center {isCollapsed ? 'justify-center px-0' : 'gap-3.5 px-3'} py-2.5 rounded-xl text-[14px] font-medium transition-colors {activeNav === 'home' && !viewingLocalPlaylist ? 'bg-white/[0.09] text-white font-semibold' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}"
+      class="relative w-full flex items-center {isCollapsed ? 'justify-center px-0' : 'gap-3.5 px-3'} py-2.5 rounded-xl text-[14px] font-medium transition-colors {activeNav === 'home' && !viewingLocalPlaylist ? 'bg-white/[0.07] text-white font-semibold' : 'text-muted-fg hover:text-white hover:bg-white/[0.04]'}"
     >
-      <Icon name="home" size={19} filled={activeNav === 'home' && !viewingLocalPlaylist} class={activeNav === 'home' && !viewingLocalPlaylist ? 'text-white' : 'text-zinc-400'} />
+      {#if activeNav === 'home' && !viewingLocalPlaylist}
+        <span class="absolute left-0 top-2.5 bottom-2.5 w-[2.5px] rounded-full" style="background-color: var(--accent-primary, #2dd4bf);"></span>
+      {/if}
+      <Icon name="home" size={19} filled={activeNav === 'home' && !viewingLocalPlaylist} class={activeNav === 'home' && !viewingLocalPlaylist ? 'text-white' : 'text-muted-fg'} />
       {#if !isCollapsed}<span>Home</span>{/if}
     </button>
 
@@ -132,9 +135,12 @@
       type="button"
       onclick={() => onNavigate('explore')}
       title="Explore"
-      class="w-full flex items-center {isCollapsed ? 'justify-center px-0' : 'gap-3.5 px-3'} py-2.5 rounded-xl text-[14px] font-medium transition-colors {activeNav === 'explore' ? 'bg-white/[0.09] text-white font-semibold' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}"
+      class="relative w-full flex items-center {isCollapsed ? 'justify-center px-0' : 'gap-3.5 px-3'} py-2.5 rounded-xl text-[14px] font-medium transition-colors {activeNav === 'explore' ? 'bg-white/[0.07] text-white font-semibold' : 'text-muted-fg hover:text-white hover:bg-white/[0.04]'}"
     >
-      <Icon name="grid" size={19} filled={activeNav === 'explore'} class={activeNav === 'explore' ? 'text-white' : 'text-zinc-400'} />
+      {#if activeNav === 'explore'}
+        <span class="absolute left-0 top-2.5 bottom-2.5 w-[2.5px] rounded-full" style="background-color: var(--accent-primary, #2dd4bf);"></span>
+      {/if}
+      <Icon name="grid" size={19} filled={activeNav === 'explore'} class={activeNav === 'explore' ? 'text-white' : 'text-muted-fg'} />
       {#if !isCollapsed}<span>Explore</span>{/if}
     </button>
 
@@ -142,9 +148,12 @@
       type="button"
       onclick={() => onNavigate('library')}
       title="Library"
-      class="w-full flex items-center {isCollapsed ? 'justify-center px-0' : 'gap-3.5 px-3'} py-2.5 rounded-xl text-[14px] font-medium transition-colors {activeNav === 'library' && !viewingLocalPlaylist && librarySubTab !== 'songs' && librarySubTab !== 'downloads' ? 'bg-white/[0.09] text-white font-semibold' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}"
+      class="relative w-full flex items-center {isCollapsed ? 'justify-center px-0' : 'gap-3.5 px-3'} py-2.5 rounded-xl text-[14px] font-medium transition-colors {activeNav === 'library' && !viewingLocalPlaylist && librarySubTab !== 'songs' && librarySubTab !== 'downloads' ? 'bg-white/[0.07] text-white font-semibold' : 'text-muted-fg hover:text-white hover:bg-white/[0.04]'}"
     >
-      <Icon name="library" size={19} class={activeNav === 'library' && !viewingLocalPlaylist && librarySubTab !== 'songs' && librarySubTab !== 'downloads' ? 'text-white' : 'text-zinc-400'} />
+      {#if activeNav === 'library' && !viewingLocalPlaylist && librarySubTab !== 'songs' && librarySubTab !== 'downloads'}
+        <span class="absolute left-0 top-2.5 bottom-2.5 w-[2.5px] rounded-full" style="background-color: var(--accent-primary, #2dd4bf);"></span>
+      {/if}
+      <Icon name="library" size={19} class={activeNav === 'library' && !viewingLocalPlaylist && librarySubTab !== 'songs' && librarySubTab !== 'downloads' ? 'text-white' : 'text-muted-fg'} />
       {#if !isCollapsed}<span>Library</span>{/if}
     </button>
   </div>
@@ -165,7 +174,7 @@
               if (!showPlaylistSearch) playlistQuery = '';
             }}
             title="Search library"
-            class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.08] transition-all {showPlaylistSearch ? 'text-white bg-white/[0.08]' : 'text-zinc-400 hover:text-white'}"
+            class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.08] transition-[background-color,color,transform,opacity,width,height] {showPlaylistSearch ? 'text-white bg-white/[0.08]' : 'text-muted-fg hover:text-white'}"
           >
             <Icon name="search" size={13} />
           </button>
@@ -175,7 +184,7 @@
             type="button"
             onclick={onOpenCreatePlaylist}
             title="New Playlist"
-            class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.08] text-zinc-400 hover:text-white active:scale-90 transition-all"
+            class="w-6 h-6 flex items-center justify-center rounded-md hover:bg-white/[0.08] text-muted-fg hover:text-white active:scale-90 transition-[background-color,color,transform,opacity,width,height]"
           >
             <Icon name="plus" size={14} />
           </button>
@@ -188,7 +197,7 @@
           type="text"
           bind:value={playlistQuery}
           placeholder="Search playlists..."
-          class="w-full rounded-lg bg-white/[0.05] focus:bg-white/[0.08] px-3 py-1.5 text-xs text-white placeholder-zinc-500 outline-none transition-colors"
+          class="w-full rounded-lg bg-white/[0.05] focus:bg-white/[0.08] px-3 py-1.5 text-xs text-white placeholder-muted-fg outline-none transition-colors"
         />
       </div>
     {/if}
@@ -200,15 +209,15 @@
       type="button"
       onclick={onOpenLikedSongs ? onOpenLikedSongs : () => onNavigate('library', 'songs')}
       title="Liked Songs • {favoriteTracks.length} songs"
-      class="group w-full flex items-center {isCollapsed ? 'justify-center p-1.5' : 'gap-3 px-2 py-2'} rounded-xl transition-all {activeNav === 'library' && librarySubTab === 'songs' && !viewingLocalPlaylist ? 'bg-white/[0.09] text-white' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}"
+      class="group w-full flex items-center {isCollapsed ? 'justify-center p-1.5' : 'gap-3 px-2 py-2'} rounded-xl transition-[background-color,color,transform,opacity,width,height] {activeNav === 'library' && librarySubTab === 'songs' && !viewingLocalPlaylist ? 'bg-white/[0.09] text-white' : 'text-muted-fg hover:text-white hover:bg-white/[0.05]'}"
     >
       <div class="w-11 h-11 rounded-lg bg-white flex items-center justify-center text-black shrink-0">
         <Icon name="heart" size={18} filled={true} />
       </div>
       {#if !isCollapsed}
         <div class="min-w-0 flex-1 text-left">
-          <div class="truncate text-[13.5px] leading-snug {activeNav === 'library' && librarySubTab === 'songs' && !viewingLocalPlaylist ? 'text-white font-semibold' : 'text-zinc-200 group-hover:text-white font-medium'}">Liked Songs</div>
-          <div class="truncate text-[11.5px] text-zinc-400">Playlist • {favoriteTracks.length} songs</div>
+          <div class="truncate text-[13.5px] leading-snug {activeNav === 'library' && librarySubTab === 'songs' && !viewingLocalPlaylist ? 'text-white font-semibold' : 'text-white/85 group-hover:text-white font-medium'}">Liked Songs</div>
+          <div class="truncate text-[11.5px] text-muted-fg">Playlist • {favoriteTracks.length} songs</div>
         </div>
       {/if}
     </button>
@@ -218,15 +227,15 @@
       type="button"
       onclick={onOpenDownloads ? onOpenDownloads : () => onNavigate('library', 'downloads')}
       title="Downloads • {downloadedTracks.length} songs"
-      class="group w-full flex items-center {isCollapsed ? 'justify-center p-1.5' : 'gap-3 px-2 py-2'} rounded-xl transition-all {(activeNav === 'downloads' || (activeNav === 'library' && librarySubTab === 'downloads')) && !viewingLocalPlaylist ? 'bg-white/[0.09] text-white' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}"
+      class="group w-full flex items-center {isCollapsed ? 'justify-center p-1.5' : 'gap-3 px-2 py-2'} rounded-xl transition-[background-color,color,transform,opacity,width,height] {(activeNav === 'downloads' || (activeNav === 'library' && librarySubTab === 'downloads')) && !viewingLocalPlaylist ? 'bg-white/[0.09] text-white' : 'text-muted-fg hover:text-white hover:bg-white/[0.05]'}"
     >
-      <div class="w-11 h-11 rounded-lg bg-white/[0.07] ring-1 ring-inset ring-white/[0.08] flex items-center justify-center text-white shrink-0 transition-transform group-hover:scale-[1.03]">
+      <div class="w-11 h-11 rounded-lg bg-white/[0.07] ring-1 ring-inset ring-white/[0.08] flex items-center justify-center text-white shrink-0 transition-transform ">
         <Icon name="download" size={18} />
       </div>
       {#if !isCollapsed}
         <div class="min-w-0 flex-1 text-left">
-          <div class="truncate text-[13.5px] leading-snug {(activeNav === 'downloads' || (activeNav === 'library' && librarySubTab === 'downloads')) && !viewingLocalPlaylist ? 'text-white font-semibold' : 'text-zinc-200 group-hover:text-white font-medium'}">Downloads</div>
-          <div class="truncate text-[11.5px] text-zinc-400">Offline • {downloadedTracks.length} songs</div>
+          <div class="truncate text-[13.5px] leading-snug {(activeNav === 'downloads' || (activeNav === 'library' && librarySubTab === 'downloads')) && !viewingLocalPlaylist ? 'text-white font-semibold' : 'text-white/85 group-hover:text-white font-medium'}">Downloads</div>
+          <div class="truncate text-[11.5px] text-muted-fg">Offline • {downloadedTracks.length} songs</div>
         </div>
       {/if}
     </button>
@@ -260,11 +269,11 @@
               } catch {}
             }
           }}
-          class="group w-full flex items-center {isCollapsed ? 'justify-center p-1.5' : 'justify-between gap-3 px-2 py-2'} rounded-xl transition-all {dragOverPlaylistId === pl.id ? 'ring-1 ring-white/60 bg-white/[0.12] text-white' : isActive ? 'bg-white/[0.09] text-white' : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'}"
+          class="group w-full flex items-center {isCollapsed ? 'justify-center p-1.5' : 'justify-between gap-3 px-2 py-2'} rounded-xl transition-[background-color,color,transform,opacity,width,height] {dragOverPlaylistId === pl.id ? 'ring-1 ring-white/60 bg-white/[0.12] text-white' : isActive ? 'bg-white/[0.09] text-white' : 'text-muted-fg hover:text-white hover:bg-white/[0.05]'}"
           title="{pl.name} • {pl.tracks?.length || 0} songs"
         >
           <div class="flex items-center {isCollapsed ? 'justify-center' : 'gap-3 min-w-0 flex-1'}">
-            <div class="w-11 h-11 rounded-lg overflow-hidden shrink-0 ring-1 ring-inset ring-white/[0.08] flex items-center justify-center bg-dock transition-transform group-hover:scale-[1.03]">
+            <div class="w-11 h-11 rounded-lg overflow-hidden shrink-0 ring-1 ring-inset ring-white/[0.08] flex items-center justify-center bg-dock transition-transform ">
               {#if pl.tracks && pl.tracks.length >= 4}
                 <div class="grid grid-cols-2 grid-rows-2 w-full h-full">
                   {#each pl.tracks.slice(0, 4) as pt}
@@ -278,13 +287,13 @@
                   <Icon name="heart" size={16} filled={true} />
                 </div>
               {:else}
-                <Icon name="music" size={16} class="text-zinc-500 group-hover:text-zinc-300 transition-colors" />
+                <Icon name="music" size={16} class="text-muted-fg/80 group-hover:text-white transition-colors" />
               {/if}
             </div>
             {#if !isCollapsed}
               <div class="min-w-0 flex-1 text-left">
-                <div class="truncate text-[13.5px] leading-snug {isActive ? 'text-white font-semibold' : 'text-zinc-200 group-hover:text-white font-medium'}">{pl.name}</div>
-                <div class="truncate text-[11.5px] text-zinc-400">Playlist • {pl.tracks?.length || 0} songs</div>
+                <div class="truncate text-[13.5px] leading-snug {isActive ? 'text-white font-semibold' : 'text-white/85 group-hover:text-white font-medium'}">{pl.name}</div>
+                <div class="truncate text-[11.5px] text-muted-fg">Playlist • {pl.tracks?.length || 0} songs</div>
               </div>
             {/if}
           </div>
@@ -295,7 +304,7 @@
       {/each}
     {:else if !isCollapsed}
       <div class="px-3 py-4 text-center">
-        <p class="text-xs text-zinc-500">No playlists yet</p>
+        <p class="text-xs text-muted-fg/80">No playlists yet</p>
         {#if onOpenCreatePlaylist}
           <button
             type="button"

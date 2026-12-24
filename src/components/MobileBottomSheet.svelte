@@ -123,7 +123,7 @@
     </div>
     <div class="min-w-0 flex-1">
       <div class="font-bold text-white text-base truncate">{track.title}</div>
-      <div class="flex items-center gap-2 mt-1 text-xs text-zinc-400 truncate">
+      <div class="flex items-center gap-2 mt-1 text-xs text-muted-fg truncate">
         {#if isDownloaded}
           <span class="inline-flex items-center gap-1 text-white font-semibold shrink-0">
             <Icon name="download-badge" downloadState="downloaded" size={16} />
@@ -134,7 +134,7 @@
         <span class="truncate">{track.artist}</span>
         {#if track.duration_secs}
           <span>•</span>
-          <span class="shrink-0 font-mono text-[11px] text-zinc-500">
+          <span class="shrink-0 font-mono text-[11px] text-muted-fg/80">
             {Math.floor(track.duration_secs / 60)}:{(track.duration_secs % 60).toString().padStart(2, '0')}
           </span>
         {/if}
@@ -148,16 +148,13 @@
     <button
       type="button"
       onclick={() => onToggleLike(track)}
-      class="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl {isLiked ? 'bg-white/[0.14]' : 'bg-white/[0.05]'} active:bg-white/[0.16] transition-all"
+      class="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl active:scale-95 transition-[background-color,transform] {isLiked ? 'rm-surface' : 'bg-white/[0.045] hover:bg-white/[0.08]'}"
+      style={isLiked ? 'box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px color-mix(in oklab, var(--accent-primary, #2dd4bf) 35%, transparent); background-color: color-mix(in oklab, var(--accent-primary, #2dd4bf) 12%, transparent);' : ''}
     >
-      <Icon
-        name="heart"
-        size={22}
-        filled={isLiked}
-        class={isLiked ? 'text-white' : 'text-zinc-400'}
-        isPop={isLiked}
-      />
-      <span class="text-[11px] {isLiked ? 'text-white font-bold' : 'text-zinc-400 font-medium'}">
+      <span style={isLiked ? 'color: var(--accent-primary, #2dd4bf);' : ''} class={isLiked ? '' : 'text-muted-fg'}>
+        <Icon name="heart" size={20} filled={isLiked} isPop={isLiked} />
+      </span>
+      <span class="text-[11px] {isLiked ? 'text-white font-semibold' : 'text-muted-fg font-medium'}">
         {isLiked ? 'Liked' : 'Like'}
       </span>
     </button>
@@ -169,14 +166,15 @@
         if (isDownloaded) onDeleteDownload(track);
         else onDownload(track);
       }}
-      class="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl {isDownloaded ? 'bg-white/[0.14]' : 'bg-white/[0.05]'} active:bg-white/[0.16] transition-all"
+      class="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl active:scale-95 transition-[background-color,transform] {isDownloaded ? 'rm-surface' : 'bg-white/[0.045] hover:bg-white/[0.08]'}"
+      style={isDownloaded ? 'box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px color-mix(in oklab, var(--accent-primary, #2dd4bf) 35%, transparent); background-color: color-mix(in oklab, var(--accent-primary, #2dd4bf) 12%, transparent);' : ''}
     >
       {#if isDownloaded}
-        <Icon name="download-badge" downloadState="downloaded" size={22} />
+        <Icon name="download-badge" downloadState="downloaded" size={20} />
         <span class="text-[11px] text-white font-semibold">Saved</span>
       {:else}
-        <Icon name="download" size={22} class="text-zinc-400" />
-        <span class="text-[11px] text-zinc-400 font-medium">Download</span>
+        <Icon name="download" size={20} class="text-muted-fg" />
+        <span class="text-[11px] text-muted-fg font-medium">Download</span>
       {/if}
     </button>
 
@@ -184,20 +182,20 @@
     <button
       type="button"
       onclick={() => { onPlayNext(track); onClose(); }}
-      class="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-white/[0.05] active:bg-white/[0.12] transition-all"
+      class="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-white/[0.045] hover:bg-white/[0.08] active:bg-white/[0.12] active:scale-95 transition-[background-color,transform]"
     >
-      <Icon name="skip-forward" size={22} class="text-zinc-200" />
-      <span class="text-[11px] text-zinc-400 font-medium">Play Next</span>
+      <Icon name="skip-forward" size={20} class="text-white/85" />
+      <span class="text-[11px] text-muted-fg font-medium">Play Next</span>
     </button>
 
     <!-- 4. Add to Playlist -->
     <button
       type="button"
       onclick={() => (showPlaylistsPicker = !showPlaylistsPicker)}
-      class="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-white/[0.05] active:bg-white/[0.12] transition-all"
+      class="flex flex-col items-center justify-center gap-1.5 p-2.5 rounded-2xl bg-white/[0.045] hover:bg-white/[0.08] active:bg-white/[0.12] active:scale-95 transition-[background-color,transform]"
     >
-      <Icon name="plus" size={22} class="text-zinc-200" />
-      <span class="text-[11px] text-zinc-400 font-medium">Playlist</span>
+      <Icon name="plus" size={20} class="text-white/85" />
+      <span class="text-[11px] text-muted-fg font-medium">Playlist</span>
     </button>
   </div>
 
@@ -222,7 +220,7 @@
             class="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs text-white/90 hover:bg-white/10 transition-colors text-left truncate"
           >
             <span class="truncate font-medium">{p.name}</span>
-            <span class="text-[11px] text-zinc-500 shrink-0">{p.tracks.length} songs</span>
+            <span class="text-[11px] text-muted-fg/80 shrink-0">{p.tracks.length} songs</span>
           </button>
         {/each}
       </div>
@@ -234,7 +232,7 @@
       onclick={() => { onAddToQueue(track); onClose(); }}
       class="flex w-full items-center gap-3.5 rounded-2xl px-3.5 py-3 text-sm text-white/90 hover:bg-white/10 active:bg-white/15 transition-colors text-left"
     >
-      <Icon name="queue" size={20} class="text-zinc-300 shrink-0" />
+      <Icon name="queue" size={20} class="text-white/75 shrink-0" />
       <span>Add to Queue</span>
     </button>
 
@@ -244,7 +242,7 @@
       onclick={() => { onStartRadio(track); onClose(); }}
       class="flex w-full items-center gap-3.5 rounded-2xl px-3.5 py-3 text-sm text-white/90 hover:bg-white/10 active:bg-white/15 transition-colors text-left"
     >
-      <Icon name="radio" size={20} class="text-zinc-300 shrink-0" />
+      <Icon name="radio" size={20} class="text-white/75 shrink-0" />
       <span>Start Track Radio (Infinite Mix)</span>
     </button>
 
@@ -254,9 +252,7 @@
       onclick={sendHandoff}
       class="flex w-full items-center gap-3.5 rounded-2xl px-3.5 py-3 text-sm text-white/90 hover:bg-white/10 active:bg-white/15 transition-colors text-left"
     >
-      <svg class="h-5 w-5 text-zinc-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-      </svg>
+      <Icon name="handoff" size={19} class="text-white/70 shrink-0" />
       <span>Continue on Another Device</span>
     </button>
 
@@ -267,10 +263,7 @@
         onclick={() => { onGoToArtist(track.artist, track.artist_id); onClose(); }}
         class="flex w-full items-center gap-3.5 rounded-2xl px-3.5 py-3 text-sm text-white/90 hover:bg-white/10 active:bg-white/15 transition-colors text-left"
       >
-        <svg class="h-5 w-5 text-zinc-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <circle cx="12" cy="8" r="4" />
-          <path d="M20 21a8 8 0 1 0-16 0" />
-        </svg>
+        <Icon name="user" size={19} class="text-white/70 shrink-0" />
         <span class="truncate">Go to Artist ({track.artist})</span>
       </button>
     {/if}
@@ -282,7 +275,7 @@
         onclick={() => { onGoToAlbum(track.album || '', track.album_id); onClose(); }}
         class="flex w-full items-center gap-3.5 rounded-2xl px-3.5 py-3 text-sm text-white/90 hover:bg-white/10 active:bg-white/15 transition-colors text-left"
       >
-        <Icon name="music" size={20} class="text-zinc-300 shrink-0" />
+        <Icon name="disc" size={19} class="text-white/70 shrink-0" />
         <span class="truncate">Go to Album</span>
       </button>
     {/if}
@@ -294,10 +287,10 @@
       class="flex w-full items-center justify-between rounded-2xl px-3.5 py-3 text-sm text-white/90 hover:bg-white/10 active:bg-white/15 transition-colors text-left"
     >
       <div class="flex items-center gap-3.5">
-        <Icon name="moon" size={20} class="text-zinc-300 shrink-0" />
+        <Icon name="moon" size={20} class="text-white/75 shrink-0" />
         <span>Sleep Timer</span>
       </div>
-      <Icon name={showSleepTimerPicker ? 'chevron-down' : 'chevron-left'} size={16} class="text-zinc-500" />
+      <Icon name={showSleepTimerPicker ? 'chevron-down' : 'chevron-left'} size={16} class="text-muted-fg/80" />
     </button>
 
     {#if showSleepTimerPicker && onSetSleepTimer}
@@ -320,7 +313,7 @@
       onclick={() => { onCopyLink(track); onClose(); }}
       class="flex w-full items-center gap-3.5 rounded-2xl px-3.5 py-3 text-sm text-white/90 hover:bg-white/10 active:bg-white/15 transition-colors text-left"
     >
-      <Icon name="share" size={20} class="text-zinc-400 shrink-0" />
+      <Icon name="share" size={20} class="text-muted-fg shrink-0" />
       <span>Share Song Link</span>
     </button>
 
@@ -341,7 +334,7 @@
   <button
     type="button"
     onclick={onClose}
-    class="w-full mt-2 py-3 rounded-2xl bg-white/10 active:bg-white/20 text-white font-semibold text-sm transition-colors text-center shrink-0"
+    class="rm-btn-ghost w-full mt-2 py-3 rounded-2xl font-semibold text-sm text-center shrink-0 cursor-pointer"
   >
     Close
   </button>

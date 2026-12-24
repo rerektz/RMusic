@@ -138,17 +138,17 @@
     onkeydown={handleKey}
     tabindex="-1"
   >
-    <div class="w-full max-w-lg rounded-2xl bg-modal/96 backdrop-blur-3xl ring-1 ring-white/[0.12] shadow-[0_24px_70px_rgba(0,0,0,0.75)] overflow-hidden animate-menu-open">
+    <div class="w-full max-w-lg rounded-2xl bg-modal/96 backdrop-blur-3xl ring-1 ring-white/[0.12] overflow-hidden animate-menu-open">
       <div class="flex items-center gap-3 px-4 py-3 border-b border-white/[0.06]">
-        <Icon name="search" size={16} class="text-zinc-400 shrink-0" />
+        <Icon name="search" size={16} class="text-muted-fg shrink-0" />
         <input
           bind:this={inputEl}
           type="text"
           bind:value={query}
           placeholder="Type a command, playlist, or search..."
-          class="flex-1 bg-transparent text-sm text-white placeholder-zinc-500 outline-none"
+          class="flex-1 bg-transparent text-sm text-white placeholder-muted-fg/80 outline-none"
         />
-        <kbd class="px-1.5 py-0.5 rounded bg-white/[0.07] text-[10px] font-mono text-zinc-400">Esc</kbd>
+        <kbd class="px-1.5 py-0.5 rounded bg-white/[0.07] text-[10px] font-mono text-muted-fg">Esc</kbd>
       </div>
 
       <div class="max-h-80 overflow-y-auto thin-scrollbar p-1.5 space-y-0.5">
@@ -157,14 +157,14 @@
             type="button"
             onclick={() => runItem(item)}
             onmouseenter={() => (selectedIndex = idx)}
-            class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-xs transition-colors {selectedIndex === idx ? 'bg-white/[0.12] text-white font-semibold' : 'text-zinc-300 hover:bg-white/[0.06]'}"
+            class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-xs transition-colors {selectedIndex === idx ? 'bg-white/[0.12] text-white font-semibold' : 'text-white/75 hover:bg-white/[0.06]'}"
           >
             <span class="flex items-center gap-2.5 min-w-0">
-              <Icon name={item.icon} size={15} class={selectedIndex === idx ? 'text-white' : 'text-zinc-400'} />
+              <Icon name={item.icon} size={15} class={selectedIndex === idx ? 'text-white' : 'text-muted-fg'} />
               <span class="truncate">{item.label}</span>
             </span>
             {#if item.hint}
-              <span class="text-[10px] font-mono text-zinc-500 shrink-0">{item.hint}</span>
+              <span class="text-[10px] font-mono text-muted-fg/80 shrink-0">{item.hint}</span>
             {/if}
           </button>
         {/each}

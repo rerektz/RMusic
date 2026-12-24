@@ -18,12 +18,12 @@
     <div class="hidden md:block">
       {#key coverUrl}
         <div
-          class="absolute -top-36 left-1/2 -translate-x-1/2 w-full max-w-[1040px] h-[580px] transition-all duration-1000 ease-out pointer-events-none will-change-transform animate-ambient-breathe {mode === 'vibrant' ? 'opacity-55' : 'opacity-35'}"
+          class="absolute -top-36 left-1/2 -translate-x-1/2 w-full max-w-[1040px] h-[580px] transition-[background-color,color,transform,opacity,width,height] duration-1000 ease-out pointer-events-none will-change-transform animate-ambient-breathe {mode === 'vibrant' ? 'opacity-55' : 'opacity-35'}"
           style="background: radial-gradient(ellipse 70% 58% at 50% 20%, var(--ambient-glow, rgba(250,45,72,0.28)) 0%, rgba(12,12,16,0.35) 55%, transparent 82%);"
         ></div>
       {/key}
       <div
-        class="absolute -bottom-48 -right-24 w-[62vw] max-w-[760px] h-[480px] rounded-full transition-all duration-1000 ease-out pointer-events-none will-change-transform {mode === 'vibrant' ? 'opacity-30' : 'opacity-18'}"
+        class="absolute -bottom-48 -right-24 w-[62vw] max-w-[760px] h-[480px] rounded-full transition-[background-color,color,transform,opacity,width,height] duration-1000 ease-out pointer-events-none will-change-transform {mode === 'vibrant' ? 'opacity-30' : 'opacity-18'}"
         style="background: radial-gradient(circle at 50% 50%, var(--ambient-glow, rgba(250,45,72,0.24)) 0%, transparent 72%);"
       ></div>
     </div>

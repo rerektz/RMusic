@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { ArtistDetail, TrackInfo } from '../types';
   import TrackRow from '../components/TrackRow.svelte';
+  import Icon from '../components/Icon.svelte';
 
   interface Props {
     artistDetail: ArtistDetail | null;
@@ -75,11 +76,11 @@
           {artistDetail.name}
         </h1>
         {#if artistDetail.subscriber_count}
-          <p class="text-xs sm:text-sm text-zinc-300 font-medium tracking-wide tabular-nums">
+          <p class="text-xs sm:text-sm text-white/75 font-medium tracking-wide tabular-nums">
             {(artistDetail.subscriber_count).toLocaleString()} monthly listeners
           </p>
         {:else}
-          <p class="text-xs sm:text-sm text-zinc-300 font-medium tracking-wide">
+          <p class="text-xs sm:text-sm text-white/75 font-medium tracking-wide">
             Verified Artist
           </p>
         {/if}
@@ -89,27 +90,34 @@
             <button
               type="button"
               onclick={() => onSelectTrack(0, artistDetail!.tracks)}
-              class="h-10 sm:h-11 px-6 rounded-full bg-white hover:bg-zinc-200 text-black text-sm font-semibold flex items-center gap-2 shadow-xl active:scale-95 transition-all shrink-0"
+              class="rm-btn-primary h-10 sm:h-11 px-6 rounded-full text-sm font-semibold flex items-center gap-2 shrink-0 cursor-pointer"
               title="Play Popular"
             >
-              <svg class="h-4 w-4 fill-black" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg>
+              <Icon name="play" size={15} filled={true} class="text-current" />
               <span>Play</span>
             </button>
           {/if}
           <button
             type="button"
             onclick={onToggleSaveArtist}
-            class="h-10 sm:h-11 rounded-full ring-1 ring-inset px-5 text-xs sm:text-sm font-semibold transition-all active:scale-95 {isArtistSaved ? 'bg-white/[0.18] ring-white/25 text-white' : 'bg-white/[0.08] hover:bg-white/[0.14] ring-white/[0.12] text-zinc-200 hover:text-white'}"
+            class="rm-btn-ghost h-10 sm:h-11 rounded-full px-5 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            style={isArtistSaved ? 'color: var(--accent-primary, #2dd4bf); box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), inset 0 0 0 1px color-mix(in oklab, var(--accent-primary, #2dd4bf) 38%, transparent); background-color: color-mix(in oklab, var(--accent-primary, #2dd4bf) 10%, transparent);' : ''}
           >
-            {isArtistSaved ? '✓ Following' : 'Follow'}
+            {#if isArtistSaved}
+              <Icon name="check" size={14} class="shrink-0" />
+              <span>Following</span>
+            {:else}
+              <span>Follow</span>
+            {/if}
           </button>
           {#if artistDetail.tracks.length > 0}
             <button
               type="button"
               onclick={() => onStartRadio(artistDetail!.tracks[0])}
-              class="h-10 sm:h-11 rounded-full bg-white/[0.06] hover:bg-white/[0.12] px-4 text-xs sm:text-sm font-semibold text-zinc-200 hover:text-white transition-all active:scale-95"
+              class="rm-btn-ghost h-10 sm:h-11 rounded-full px-4 text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              Radio
+              <Icon name="infinity" size={15} class="shrink-0" />
+              <span>Radio</span>
             </button>
           {/if}
         </div>
@@ -137,7 +145,7 @@
             {/each}
           </div>
         {:else}
-          <p class="text-sm text-zinc-400 py-6">No tracks listed.</p>
+          <p class="text-sm text-muted-fg py-6">No tracks listed.</p>
         {/if}
       </div>
 
@@ -154,18 +162,18 @@
                 onkeydown={(e) => e.key === 'Enter' && onSelectAlbum(alb.id)}
                 class="group cursor-pointer active:scale-[0.98] transition-transform"
               >
-                <div class="aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 shadow-[0_8px_24px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/[0.08]">
-                  <img src={alb.cover_url} alt="" class="h-full w-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+                <div class="aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.08]">
+                  <img src={alb.cover_url} alt="" class="h-full w-full object-cover transition-transform duration-300" />
                 </div>
-                <h4 class="mt-2 truncate text-sm font-semibold text-white group-hover:text-zinc-200 transition-colors">{alb.name}</h4>
+                <h4 class="mt-2 truncate text-sm font-semibold text-white group-hover:text-white/85 transition-colors">{alb.name}</h4>
                 {#if alb.year}
-                  <p class="truncate text-xs text-zinc-400 mt-0.5">{alb.year}</p>
+                  <p class="truncate text-xs text-muted-fg mt-0.5">{alb.year}</p>
                 {/if}
               </div>
             {/each}
           </div>
         {:else}
-          <p class="text-sm text-zinc-400 py-6">No albums found.</p>
+          <p class="text-sm text-muted-fg py-6">No albums found.</p>
         {/if}
       </div>
     </div>
