@@ -39,6 +39,19 @@ class RMusicAppWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         val action = intent.action ?: return
+        if (action == AppWidgetManager.ACTION_APPWIDGET_UPDATE ||
+            action == AppWidgetManager.ACTION_APPWIDGET_OPTIONS_CHANGED ||
+            action == AppWidgetManager.ACTION_APPWIDGET_ENABLED ||
+            action == AppWidgetManager.ACTION_APPWIDGET_DISABLED ||
+            action == AppWidgetManager.ACTION_APPWIDGET_DELETED
+        ) {
+            return
+        }
+        // Reject custom playback/like intents not signed by our internal widget PendingIntent token.
+        val expected = getOrCreateWidgetToken(context)
+        if (intent.getStringExtra(EXTRA_WIDGET_TOKEN) != expected) {
+            return
+        }
         when (action) {
             MainActivity.ACTION_PLAY -> {
                 isPlaying = true
@@ -83,6 +96,20 @@ class RMusicAppWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
+        private const val PREFS_NAME = "rmusic_widget_prefs"
+        private const val KEY_TOKEN = "widget_action_token"
+        private const val EXTRA_WIDGET_TOKEN = "rmusic_widget_token"
+
+        private fun getOrCreateWidgetToken(context: Context): String {
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            prefs.getString(KEY_TOKEN, null)?.takeIf { it.length >= 32 }?.let { return it }
+            val bytes = ByteArray(16)
+            java.security.SecureRandom().nextBytes(bytes)
+            val token = bytes.joinToString("") { "%02x".format(it) }
+            prefs.edit().putString(KEY_TOKEN, token).apply()
+            return token
+        }
+
         var currentTitle: String = "RMusic"
         var currentArtist: String = "Not Playing"
         var isPlaying: Boolean = false
@@ -219,6 +246,7 @@ class RMusicAppWidgetProvider : AppWidgetProvider() {
             val intent = Intent(context, RMusicAppWidgetProvider::class.java).apply {
                 this.action = action
                 setPackage(context.packageName)
+                putExtra(EXTRA_WIDGET_TOKEN, getOrCreateWidgetToken(context))
             }
             return PendingIntent.getBroadcast(
                 context,

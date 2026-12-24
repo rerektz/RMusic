@@ -2793,8 +2793,24 @@
       img.dataset.broken = 'true';
       const ph = document.createElement('div');
       ph.className = 'img-fallback';
-      ph.innerHTML =
-        '<svg width="40%" height="40%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      svg.setAttribute('width', '40%');
+      svg.setAttribute('height', '40%');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '1.6');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      const note = document.createElementNS(ns, 'path');
+      note.setAttribute('d', 'M9 18V5l12-2v13');
+      const c1 = document.createElementNS(ns, 'circle');
+      c1.setAttribute('cx', '6'); c1.setAttribute('cy', '18'); c1.setAttribute('r', '3');
+      const c2 = document.createElementNS(ns, 'circle');
+      c2.setAttribute('cx', '18'); c2.setAttribute('cy', '16'); c2.setAttribute('r', '3');
+      svg.append(note, c1, c2);
+      ph.append(svg);
       const parent = img.parentElement;
       if (parent) {
         if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
@@ -2833,40 +2849,71 @@
     const stopHandoffListen = deviceSyncMgr.listenForHandoff(acceptHandoff);
 
     // Check RMusic Cloud (Supabase) account status & connect Realtime
+    let transferSeekTimer: ReturnType<typeof setTimeout> | null = null;
+    let transferPauseTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearTransferTimers = () => {
+      if (transferSeekTimer) { clearTimeout(transferSeekTimer); transferSeekTimer = null; }
+      if (transferPauseTimer) { clearTimeout(transferPauseTimer); transferPauseTimer = null; }
+    };
     async function handleRemoteCommand(cmd: ConnectCommand) {
+      if (!cmd || typeof cmd !== 'object') return;
       if (cmd.type === 'transfer') {
+        clearTransferTimers();
+        if (!cmd.track || typeof cmd.track.id !== 'string' || !cmd.track.id) return;
         remoteTargetDeviceId = null;
-        const list = cmd.queue && cmd.queue.length > 0 ? cmd.queue : [cmd.track];
-        const idx = typeof cmd.queueIndex === 'number' && cmd.queueIndex >= 0 && cmd.queueIndex < list.length
+        const rawList = Array.isArray(cmd.queue) && cmd.queue.length > 0 ? cmd.queue.slice(0, 500) : [cmd.track];
+        const list = rawList.filter((t) => t && typeof t.id === 'string' && t.id.length > 0);
+        if (list.length === 0) return;
+        const idx = typeof cmd.queueIndex === 'number' && Number.isInteger(cmd.queueIndex) && cmd.queueIndex >= 0 && cmd.queueIndex < list.length
           ? cmd.queueIndex
           : Math.max(0, list.findIndex(t => t.id === cmd.track.id));
+        const targetTrackId = list[idx].id;
         await selectTrack(idx, list, true);
-        if (cmd.positionSecs && cmd.positionSecs > 2) {
-          setTimeout(() => { void seek(cmd.positionSecs!); }, 600);
+        if (typeof cmd.positionSecs === 'number' && Number.isFinite(cmd.positionSecs) && cmd.positionSecs > 2) {
+          const safePos = Math.min(86400, Math.max(0, cmd.positionSecs));
+          transferSeekTimer = setTimeout(() => {
+            transferSeekTimer = null;
+            if (currentTrack?.id === targetTrackId) void seek(safePos);
+          }, 600);
         }
         if (cmd.isPlaying === false) {
-          setTimeout(() => { if (isPlaying) void togglePlay(); }, 800);
+          transferPauseTimer = setTimeout(() => {
+            transferPauseTimer = null;
+            if (currentTrack?.id === targetTrackId && isPlaying) void togglePlay();
+          }, 800);
         }
         showToast(`Memutar di perangkat ini: ${cmd.track.title}`);
       } else if (cmd.type === 'play_track') {
+        clearTransferTimers();
+        if (!cmd.track || typeof cmd.track.id !== 'string' || !cmd.track.id) return;
         remoteTargetDeviceId = null;
-        const list = cmd.queue && cmd.queue.length > 0 ? cmd.queue : [cmd.track];
-        const idx = typeof cmd.queueIndex === 'number' && cmd.queueIndex >= 0 && cmd.queueIndex < list.length
+        const rawList = Array.isArray(cmd.queue) && cmd.queue.length > 0 ? cmd.queue.slice(0, 500) : [cmd.track];
+        const list = rawList.filter((t) => t && typeof t.id === 'string' && t.id.length > 0);
+        if (list.length === 0) return;
+        const idx = typeof cmd.queueIndex === 'number' && Number.isInteger(cmd.queueIndex) && cmd.queueIndex >= 0 && cmd.queueIndex < list.length
           ? cmd.queueIndex
           : Math.max(0, list.findIndex(t => t.id === cmd.track.id));
         await selectTrack(idx, list, true);
       } else if (cmd.type === 'toggle_play') {
+        clearTransferTimers();
         await togglePlay();
       } else if (cmd.type === 'pause') {
+        clearTransferTimers();
         if (isPlaying) await togglePlay();
       } else if (cmd.type === 'next') {
+        clearTransferTimers();
         await handleNext();
       } else if (cmd.type === 'prev') {
+        clearTransferTimers();
         handlePrev();
       } else if (cmd.type === 'seek') {
-        await seek(cmd.seconds);
+        if (typeof cmd.seconds === 'number' && Number.isFinite(cmd.seconds)) {
+          await seek(Math.max(0, Math.min(86400, cmd.seconds)));
+        }
       } else if (cmd.type === 'volume') {
-        setVolume(cmd.volume);
+        if (typeof cmd.volume === 'number' && Number.isFinite(cmd.volume)) {
+          setVolume(Math.max(0, Math.min(1, cmd.volume)));
+        }
       }
       if (currentTrack) {
         broadcastPlaybackState({
@@ -2881,6 +2928,7 @@
 
     function applyCloudAccountState(acc: { loggedIn: boolean; userId: string | null; username: string | null }) {
       isYtLoggedIn = acc.loggedIn;
+      deviceSyncMgr.setHandoffScope(acc.loggedIn && acc.userId ? acc.userId : null);
       ytAccountInfo = acc.loggedIn
         ? { name: acc.username, email: acc.username ? `@${acc.username}` : 'Cloud Sync Aktif', avatar: null }
         : {};

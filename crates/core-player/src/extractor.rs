@@ -55,7 +55,9 @@ const BOTGUARD_REAL_BYTES: &[u8] = include_bytes!("../../../bin/rustypipe-botgua
 fn write_embedded_if_needed(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
     if let Ok(meta) = std::fs::metadata(path) {
         if meta.is_file() && meta.len() == bytes.len() as u64 {
-            return Ok(());
+            if std::fs::read(path).ok().as_deref() == Some(bytes) {
+                return Ok(());
+            }
         }
     }
     if let Some(parent) = path.parent() {

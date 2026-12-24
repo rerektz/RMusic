@@ -60,8 +60,8 @@
     try {
       await deviceSyncMgr.sendHandoff({ video_id: track.id, position_secs: positionSecs, title: track.title, sent_at: Date.now() });
       showToast('Handoff sent to other devices');
-    } catch {
-      showToast('Failed to send handoff');
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Failed to send handoff');
     }
   }
 

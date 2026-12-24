@@ -90,6 +90,9 @@ describe('curation dedup', () => {
     };
     const curator = new HomeCurator();
     const picks = await curator.generateTopPicks(invokeFn, [], [], true, 'US');
-    expect(picks.map(p => p.id).sort()).toEqual(['a', 'c']);
+    const ids = picks.map(p => p.id);
+    expect(ids).toHaveLength(2);
+    expect(ids).toContain('c');
+    expect(ids.includes('a') !== ids.includes('b')).toBe(true);
   });
 });

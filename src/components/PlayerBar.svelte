@@ -125,8 +125,7 @@
 </script>
 
 <footer
-  class="hidden md:flex fixed bottom-3.5 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[1060px] h-[70px] rounded-[20px] bc-glass-dock px-5 py-2 items-center justify-between gap-4 z-50 select-none transition-shadow duration-300 animate-mini-dock-in"
-  style="background-image: radial-gradient(ellipse 46% 140% at 8% 50%, var(--ambient-glow, rgba(45, 212, 191, 0.14)) 0%, transparent 72%);"
+  class="hidden md:flex fixed bottom-3.5 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[1060px] h-[72px] rounded-[20px] bc-glass-dock px-5 py-2 items-center justify-between gap-4 z-50 select-none"
   onwheel={(e) => {
     if ((e.target as HTMLElement).tagName !== 'INPUT') {
       e.preventDefault();
@@ -136,6 +135,13 @@
     }
   }}
 >
+  <!-- Ambient glow lives on its own layer so it never overrides .bc-glass-dock's dark base -->
+  <div
+    class="pointer-events-none absolute inset-0 rounded-[inherit] overflow-hidden -z-10"
+    style="background: radial-gradient(ellipse 42% 150% at 6% 50%, var(--ambient-glow, rgba(45, 212, 191, 0.16)) 0%, transparent 70%); opacity: 0.75;"
+    aria-hidden="true"
+  ></div>
+
   <!-- COLUMN 1: NOW PLAYING TRACK INFO -->
   <div class="w-[30%] min-w-[180px] max-w-[300px] flex items-center gap-3 shrink">
     {#if currentTrack}
@@ -176,7 +182,7 @@
         <button
           type="button"
           onclick={() => onNavigateToArtist(currentTrack!.artist, currentTrack!.artist_id)}
-          class="truncate text-xs text-muted-fg hover:text-white hover:underline transition-colors block text-left leading-tight mt-0.5 w-full"
+          class="truncate text-xs text-white/75 hover:text-white hover:underline transition-colors block text-left leading-tight mt-0.5 w-full"
           title="View Artist"
         >
           {currentTrack.artist}
@@ -185,9 +191,10 @@
       <button
         type="button"
         onclick={onToggleLike}
-        class="w-7 h-7 rounded-full hover:bg-white/10 active:scale-90 flex items-center justify-center transition-[background-color,color,transform,opacity,width,height] shrink-0 {isLiked ? '' : 'text-muted-fg hover:text-white'}"
+        class="w-7 h-7 rounded-full hover:bg-white/[0.1] active:scale-90 flex items-center justify-center transition-[background-color,color,transform] shrink-0 {isLiked ? 'bg-white/[0.08]' : 'text-white/70 hover:text-white'}"
         style={isLiked ? 'color: var(--accent-primary, #2dd4bf)' : ''}
-        title="Favorite"
+        title={isLiked ? 'Remove from Favorites' : 'Save to Favorites'}
+        aria-label={isLiked ? 'Remove from Favorites' : 'Save to Favorites'}
       >
         <Icon name="heart" size={15} filled={isLiked} class="text-current" />
       </button>
@@ -209,9 +216,10 @@
       <button
         type="button"
         onclick={onCycleShuffleMode}
-        class="transition-[background-color,color,transform] active:scale-90 relative p-1.5 rounded-full {shuffleMode !== 'off' ? 'bg-white/[0.08]' : 'text-muted-fg hover:text-white'}"
+        class="transition-[background-color,color,transform] active:scale-90 relative p-1.5 rounded-full {shuffleMode !== 'off' ? 'bg-white/[0.1]' : 'text-white/70 hover:text-white hover:bg-white/[0.08]'}"
         style={shuffleMode !== 'off' ? 'color: var(--accent-primary, #2dd4bf);' : ''}
         title={shuffleMode === 'enhanced' ? 'Enhanced AI Shuffle' : shuffleMode === 'smart' ? 'Smart Shuffle' : 'Shuffle Off'}
+        aria-label={shuffleMode === 'enhanced' ? 'Enhanced AI Shuffle' : shuffleMode === 'smart' ? 'Smart Shuffle' : 'Shuffle Off'}
       >
         <Icon name="shuffle" size={14} />
         {#if shuffleMode === 'enhanced'}
@@ -264,9 +272,10 @@
       <button
         type="button"
         onclick={onCycleRepeat}
-        class="transition-[background-color,color,transform] active:scale-90 relative p-1.5 rounded-full {repeatMode !== 'off' ? 'bg-white/[0.08]' : 'text-muted-fg hover:text-white'}"
+        class="transition-[background-color,color,transform] active:scale-90 relative p-1.5 rounded-full {repeatMode !== 'off' ? 'bg-white/[0.1]' : 'text-white/70 hover:text-white hover:bg-white/[0.08]'}"
         style={repeatMode !== 'off' ? 'color: var(--accent-primary, #2dd4bf);' : ''}
-        title="Repeat"
+        title={repeatMode === 'one' ? 'Repeat One' : repeatMode === 'all' ? 'Repeat All' : 'Repeat Off'}
+        aria-label={repeatMode === 'one' ? 'Repeat One' : repeatMode === 'all' ? 'Repeat All' : 'Repeat Off'}
       >
         <Icon name="repeat" size={14} />
         {#if repeatMode === 'one'}
@@ -277,9 +286,9 @@
 
     <!-- RMusic Hairline Seekbar Row with Negative Remaining Time (-3:40) -->
     <div class="w-full flex items-center gap-2">
-      <span class="text-[10px] font-mono tabular-nums text-muted-fg w-8 text-right shrink-0 select-none">{formatTime(isScrubbing ? scrubPos : positionSecs)}</span>
+      <span class="text-[10.5px] font-mono tabular-nums text-white/75 w-8 text-right shrink-0 select-none">{formatTime(isScrubbing ? scrubPos : positionSecs)}</span>
       <div
-        class="relative flex-1 h-2.5 flex items-center group cursor-pointer"
+        class="relative flex-1 h-3 flex items-center group cursor-pointer"
         onmousemove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           seekHoverPct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
@@ -287,6 +296,7 @@
         }}
         onmouseleave={() => { isHoveringSeek = false; }}
         role="slider"
+        aria-label="Seek track position"
         aria-valuenow={isScrubbing ? scrubPos : positionSecs}
         aria-valuemin={0}
         aria-valuemax={durationSecs}
@@ -305,15 +315,15 @@
             {formatTime(seekHoverPct * durationSecs)}
           </div>
         {/if}
-        <div class="w-full h-1 group-hover:h-1.5 rounded-full bg-white/20 relative transition-[background-color,color,transform,opacity,width,height] duration-150 overflow-hidden">
+        <div class="w-full h-[3.5px] group-hover:h-1.5 rounded-full bg-white/25 relative transition-[height] duration-150 overflow-hidden">
           <div
-            class="absolute left-0 top-0 bottom-0 rounded-full will-change-[width]"
-            style="width: {seekPct}%; background-color: var(--accent-primary, #ffffff);"
+            class="absolute left-0 top-0 bottom-0 rounded-full"
+            style="width: {seekPct}%; background-color: var(--accent-primary, #2dd4bf);"
           ></div>
         </div>
         <div
-          class="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full shadow opacity-0 group-hover:opacity-100 transition-opacity duration-150"
-          style="left: {seekPct}%; background-color: var(--accent-primary, #ffffff);"
+          class="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full shadow opacity-75 group-hover:opacity-100 group-hover:scale-110 transition-[opacity,transform] duration-150 ring-2 ring-black/40"
+          style="left: {seekPct}%; background-color: var(--accent-primary, #2dd4bf);"
         ></div>
         <input
           type="range"
@@ -340,7 +350,7 @@
           class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
         />
       </div>
-      <span class="text-[10px] font-mono tabular-nums text-muted-fg w-8 text-left shrink-0 select-none">{formatTimeRemaining(isScrubbing ? scrubPos : positionSecs, durationSecs)}</span>
+      <span class="text-[10.5px] font-mono tabular-nums text-white/75 w-8 text-left shrink-0 select-none">{formatTimeRemaining(isScrubbing ? scrubPos : positionSecs, durationSecs)}</span>
     </div>
   </div>
 
@@ -350,8 +360,9 @@
     <button
       type="button"
       onclick={onToggleLyricsDrawer}
-      class="p-1.5 rounded-lg transition-[background-color,color,transform] active:scale-90 {showLyricsPanel && rightDrawerTab === 'lyrics' ? 'text-white bg-white/[0.14]' : 'text-muted-fg hover:text-white hover:bg-white/[0.06]'}"
+      class="p-1.5 rounded-lg transition-[background-color,color,transform] active:scale-90 {showLyricsPanel && rightDrawerTab === 'lyrics' ? 'text-white bg-white/[0.16]' : 'text-white/75 hover:text-white hover:bg-white/[0.08]'}"
       title="Lyrics"
+      aria-label="Lyrics"
     >
       <Icon name="lyrics" size={15} />
     </button>
@@ -360,8 +371,9 @@
     <button
       type="button"
       onclick={onToggleQueueDrawer}
-      class="p-1.5 rounded-lg transition-[background-color,color,transform] active:scale-90 {showLyricsPanel && rightDrawerTab === 'queue' ? 'text-white bg-white/[0.14]' : 'text-muted-fg hover:text-white hover:bg-white/[0.06]'}"
-      title="Up Next"
+      class="p-1.5 rounded-lg transition-[background-color,color,transform] active:scale-90 {showLyricsPanel && rightDrawerTab === 'queue' ? 'text-white bg-white/[0.16]' : 'text-white/75 hover:text-white hover:bg-white/[0.08]'}"
+      title="Up Next Queue"
+      aria-label="Up Next Queue"
     >
       <Icon name="queue" size={15} />
     </button>
@@ -371,8 +383,8 @@
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); showDevicesMenu = !showDevicesMenu; showMoreMenu = false; }}
-        class="p-1.5 rounded-lg transition-[background-color,color,transform] active:scale-90 {showDevicesMenu ? 'text-white bg-white/[0.14]' : 'text-muted-fg hover:text-white hover:bg-white/[0.06]'}"
-        title="Perangkat"
+        class="p-1.5 rounded-lg transition-[background-color,color,transform] active:scale-90 {showDevicesMenu ? 'text-white bg-white/[0.16]' : 'text-white/75 hover:text-white hover:bg-white/[0.08]'}"
+        title="Perangkat / Connect"
         aria-label="Perangkat"
         aria-expanded={showDevicesMenu}
       >
@@ -466,8 +478,9 @@
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); showMoreMenu = !showMoreMenu; }}
-        class="p-1.5 rounded-lg transition-[background-color,color,transform] active:scale-90 relative {showMoreMenu ? 'text-white bg-white/10' : 'text-muted-fg hover:text-white hover:bg-white/[0.06]'}"
-        title="More Options"
+        class="p-1.5 rounded-lg transition-[background-color,color,transform] active:scale-90 relative {showMoreMenu ? 'text-white bg-white/[0.16]' : 'text-white/75 hover:text-white hover:bg-white/[0.08]'}"
+        title="More Options (EQ, Sleep Timer, Download)"
+        aria-label="More Options"
       >
         <Icon name="more-horizontal" size={15} />
         {#if sleepTimerMinutes}
@@ -562,8 +575,9 @@
       <button
         type="button"
         onclick={() => onVolumeChange(volume === 0 ? 0.8 : 0)}
-        class="text-muted-fg hover:text-white p-1"
+        class="text-white/75 hover:text-white p-1 transition-colors"
         title={volume === 0 ? 'Unmute' : 'Mute'}
+        aria-label={volume === 0 ? 'Unmute' : 'Mute'}
       >
         {#if volume === 0}
           <Icon name="volume-x" size={15} />
@@ -571,21 +585,26 @@
           <Icon name="volume-2" size={15} />
         {/if}
       </button>
-      <div class="relative w-20 h-2 flex items-center group cursor-pointer">
-        <div class="absolute inset-x-0 h-1 group-hover:h-1.5 rounded-full bg-white/20 transition-[background-color,color,transform,opacity,width,height] duration-150 overflow-hidden pointer-events-none">
+      <div class="relative w-20 h-3 flex items-center group cursor-pointer">
+        <div class="absolute inset-x-0 h-[3.5px] group-hover:h-1.5 rounded-full bg-white/25 transition-[height] duration-150 overflow-hidden pointer-events-none">
           <div
             class="h-full rounded-full relative"
-            style="width: {Math.round(volume * 100)}%; background-color: var(--accent-primary, #ffffff);"
+            style="width: {Math.round(volume * 100)}%; background-color: var(--accent-primary, #2dd4bf);"
           ></div>
         </div>
+        <div
+          class="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full shadow opacity-0 group-hover:opacity-100 transition-opacity duration-150 ring-2 ring-black/40"
+          style="left: {Math.round(volume * 100)}%; background-color: var(--accent-primary, #2dd4bf);"
+        ></div>
         <input
           type="range"
           min="0"
           max="1"
           step="0.01"
+          aria-label="Volume"
           value={volume}
           oninput={(e) => onVolumeChange(parseFloat((e.target as HTMLInputElement).value))}
-          class="absolute inset-0 w-full h-full opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity z-10 accent-white"
+          class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
         />
       </div>
     </div>

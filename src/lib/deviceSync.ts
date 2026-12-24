@@ -37,10 +37,12 @@ function validatePayload(raw: unknown): LibraryExportData {
 const CODE_CHARS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 
 function generateCode(): string {
-  // 6 chars keeps casual guessing impractical without backend infrastructure.
+  // 6 chars from 32-char CSPRNG alphabet for library sync convenience codes.
+  const buf = new Uint8Array(6);
+  crypto.getRandomValues(buf);
   let code = '';
   for (let i = 0; i < 6; i++) {
-    code += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)];
+    code += CODE_CHARS[buf[i] % CODE_CHARS.length];
   }
   return code;
 }
@@ -50,39 +52,76 @@ export interface HandoffPayload {
   position_secs: number;
   title: string;
   sent_at: number;
+  sender_id?: string;
 }
 
 function validateHandoff(raw: unknown): HandoffPayload | null {
   if (!raw || typeof raw !== 'object') return null;
   const p = raw as Record<string, unknown>;
-  if (typeof p.video_id !== 'string' || !p.video_id || typeof p.position_secs !== 'number') return null;
+  if (typeof p.video_id !== 'string' || !p.video_id || p.video_id.length > 64) return null;
+  if (typeof p.position_secs !== 'number' || !Number.isFinite(p.position_secs)) return null;
   return {
     video_id: p.video_id,
-    position_secs: Math.max(0, p.position_secs),
-    title: typeof p.title === 'string' ? p.title : '',
-    sent_at: typeof p.sent_at === 'number' ? p.sent_at : 0,
+    position_secs: Math.max(0, Math.min(86400, p.position_secs)),
+    title: typeof p.title === 'string' ? p.title.slice(0, 200) : '',
+    sent_at: typeof p.sent_at === 'number' && Number.isFinite(p.sent_at) ? p.sent_at : 0,
+    sender_id: typeof p.sender_id === 'string' ? p.sender_id.slice(0, 64) : undefined,
   };
 }
 
 class DeviceSyncManager {
   private client: MqttClient | null = null;
+  private handoffScopeId: string | null = null;
+  private readonly selfSenderId: string = (() => {
+    const b = new Uint8Array(8);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) crypto.getRandomValues(b);
+    return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  })();
+  private activeHandoffCb: ((payload: HandoffPayload) => void) | null = null;
+
+  public setHandoffScope(userId: string | null): void {
+    const next = userId && /^[a-zA-Z0-9-]{8,64}$/.test(userId) ? userId : null;
+    if (this.handoffScopeId === next) return;
+    this.handoffScopeId = next;
+    this.handoffCleanup?.();
+    this.handoffCleanup = null;
+    if (next && this.activeHandoffCb) {
+      this.startHandoffSubscription(next, this.activeHandoffCb);
+    }
+  }
 
   private async getClient(): Promise<MqttClient> {
     if (this.client && this.client.connected) return this.client;
     return new Promise((resolve, reject) => {
+      let settled = false;
       const c = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', {
-        clientId: 'rm_sync_' + Math.random().toString(36).substring(2, 9),
+        clientId: 'rm_sync_' + generateCode().toLowerCase() + Date.now().toString(36),
         clean: true,
         connectTimeout: 7000,
       });
+      const timer = setTimeout(() => {
+        if (!settled && !c.connected) {
+          settled = true;
+          try { c.end(true); } catch {}
+          reject(new Error('Koneksi sync broker timeout'));
+        }
+      }, 8000);
       c.on('connect', () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         this.client = c;
         resolve(c);
       });
-      c.on('error', (err) => console.warn('MQTT sync err:', err));
-      setTimeout(() => {
-        if (!c.connected) reject(new Error('Koneksi sync broker timeout'));
-      }, 8000);
+      c.on('error', (err) => {
+        console.warn('MQTT sync err:', err);
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          try { c.end(true); } catch {}
+          reject(new Error('Gagal terhubung ke sync broker'));
+        }
+      });
     });
   }
 
@@ -100,8 +139,9 @@ class DeviceSyncManager {
     const handleMessage = (topic: string) => {
       if (topic === topicReq) {
         onProgress('Perangkat penerima terdeteksi. Mengirim data...');
-        client.publish(topicData, JSON.stringify(data), { qos: 1 });
-        onProgress('Data berhasil terkirim ke perangkat!');
+        client.publish(topicData, JSON.stringify(data), { qos: 1 }, (err) => {
+          onProgress(err ? 'Gagal mengirim data ke perangkat.' : 'Data berhasil terkirim ke perangkat!');
+        });
       }
     };
 
@@ -175,40 +215,59 @@ class DeviceSyncManager {
       }, 15000);
     });
   }
-  // Publish a handoff prompt on the shared broadcast topic. One-shot.
+  // Publish a handoff prompt scoped to the signed-in account (no public global broadcast).
   public async sendHandoff(payload: HandoffPayload): Promise<void> {
+    if (!this.handoffScopeId) {
+      throw new Error('Masuk ke akun RMusic Cloud untuk Handoff antar perangkat.');
+    }
     const client = await this.getClient();
-    client.publish(HANDOFF_TOPIC, JSON.stringify(payload), { qos: 1 });
+    const topic = `${HANDOFF_TOPIC_PREFIX}/${this.handoffScopeId}`;
+    const body = JSON.stringify({ ...payload, sender_id: this.selfSenderId });
+    await new Promise<void>((res, rej) => {
+      client.publish(topic, body, { qos: 1 }, (err) => (err ? rej(err) : res()));
+    });
   }
 
-  // Persistent listener for incoming handoff prompts (idempotent).
-  public listenForHandoff(
+  private startHandoffSubscription(
+    scopeId: string,
     onHandoff: (payload: HandoffPayload) => void
-  ): () => void {
-    let cancelled = false;
+  ): void {
+    const topic = `${HANDOFF_TOPIC_PREFIX}/${scopeId}`;
     (async () => {
       try {
         const client = await this.getClient();
-        if (cancelled) return;
-        client.subscribe(HANDOFF_TOPIC, { qos: 1 });
-        const handler = (_t: string, message: Buffer) => {
+        if (this.handoffScopeId !== scopeId) return;
+        client.subscribe(topic, { qos: 1 });
+        const handler = (t: string, message: Buffer) => {
+          if (t !== topic) return;
           try {
             if (message.length > 8192) return;
             const payload = validateHandoff(JSON.parse(message.toString()));
-            if (payload) onHandoff(payload);
+            if (!payload || payload.sender_id === this.selfSenderId) return;
+            onHandoff(payload);
           } catch {}
         };
         client.on('message', handler);
         this.handoffCleanup = () => {
           try {
-            client.unsubscribe(HANDOFF_TOPIC);
+            client.unsubscribe(topic);
             client.removeListener('message', handler);
           } catch {}
         };
       } catch {}
     })();
+  }
+
+  // Persistent listener for account-scoped incoming handoff prompts (idempotent).
+  public listenForHandoff(
+    onHandoff: (payload: HandoffPayload) => void
+  ): () => void {
+    this.activeHandoffCb = onHandoff;
+    if (this.handoffScopeId) {
+      this.startHandoffSubscription(this.handoffScopeId, onHandoff);
+    }
     return () => {
-      cancelled = true;
+      this.activeHandoffCb = null;
       this.handoffCleanup?.();
       this.handoffCleanup = null;
     };
@@ -217,8 +276,6 @@ class DeviceSyncManager {
   private handoffCleanup: (() => void) | null = null;
 }
 
-// Handoff: broadcast topic — any online RMusic device shows a "continue here?"
-// prompt; each device self-registers a random id only to dedupe its own send.
-export const HANDOFF_TOPIC = 'rmusic/handoff/v1';
+export const HANDOFF_TOPIC_PREFIX = 'rmusic/handoff/v2';
 
 export const deviceSync = new DeviceSyncManager();

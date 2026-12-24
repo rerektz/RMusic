@@ -3,7 +3,7 @@ use std::time::Duration;
 use core_player::{
     AppSettings, ArtistDetail, CollectionDetail, CustomPlaylist, DownloadProgress,
     HistoryEntry, LibraryDatabase, OfflineTrackInfo, PlayerPhase, ResolvedStream,
-    SearchAllResult, StreamPlayer, TrackInfo, TrackLyrics, YtAccountSyncResult,
+    SearchAllResult, StreamPlayer, TrackInfo, TrackLyrics,
     HomeFeedData, SpotifyPlaylistInfo, AudioDeviceInfo, DspSettings,
 };
 use serde::{Deserialize, Serialize};
@@ -1320,11 +1320,38 @@ async fn get_local_lyrics(
 ) -> Result<TrackLyrics, String> {
     let dur = duration_secs.unwrap_or(180);
 
-    // 1. Direct file_path lookup (e.g. /path/to/song.mp3 -> /path/to/song.lrc)
+    // 1. Direct file_path lookup (restricted to allowed music/download/app-data roots)
     if let Some(ref fp) = file_path {
         let p = std::path::PathBuf::from(fp);
         let lrc_path = p.with_extension("lrc");
-        if lrc_path.is_file() {
+        let mut allowed_roots: Vec<std::path::PathBuf> = vec![
+            resolve_download_dir(),
+            state.player.downloader().get_effective_audio_dir().await,
+            core_player::resolve_app_data_dir(),
+        ];
+        if let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) {
+            let h = std::path::PathBuf::from(home);
+            allowed_roots.push(h.join("Music"));
+            allowed_roots.push(h.join("Downloads"));
+        }
+        #[cfg(target_os = "android")]
+        {
+            allowed_roots.push(std::path::PathBuf::from("/storage/emulated/0/Music"));
+            allowed_roots.push(std::path::PathBuf::from("/storage/emulated/0/Download"));
+            if let Ok(extra) = std::env::var("RMUSIC_STORAGE_DIRS") {
+                for entry in extra.split('|').filter(|s| !s.trim().is_empty()) {
+                    allowed_roots.push(std::path::PathBuf::from(entry.trim()));
+                }
+            }
+        }
+        let allowed_canon: Vec<std::path::PathBuf> = allowed_roots
+            .into_iter()
+            .filter_map(|r| std::fs::canonicalize(r).ok())
+            .collect();
+        let is_allowed_lrc = std::fs::canonicalize(&lrc_path)
+            .ok()
+            .is_some_and(|cp| cp.is_file() && allowed_canon.iter().any(|root| cp.starts_with(root)));
+        if is_allowed_lrc {
             if let Ok(content) = tokio::fs::read_to_string(&lrc_path).await {
                 let lines = core_player::parse_lrc_timestamps(&content);
                 let (synced, lines) = if !lines.is_empty() {
@@ -1405,92 +1432,6 @@ fn set_media_metadata(
         cover_url.as_deref(),
         duration_secs,
     );
-}
-
-#[tauri::command]
-async fn yt_set_cookie(cookie: String, state: State<'_, AppState>) -> Result<bool, String> {
-    state
-        .player
-        .extractor()
-        .yt_set_cookie(cookie)
-        .await
-        .map(|_| true)
-        .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-async fn yt_logout(state: State<'_, AppState>) -> Result<(), String> {
-    state
-        .player
-        .extractor()
-        .yt_logout()
-        .await
-        .map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-async fn yt_get_status(state: State<'_, AppState>) -> Result<YtAccountSyncResult, String> {
-    // fetch_yt_account_info inside can stall on a dead connection; cap the whole check.
-    match tokio::time::timeout(Duration::from_secs(30), state.player.extractor().yt_get_status()).await {
-        Ok(res) => Ok(res),
-        Err(_) => Err("Status akun YouTube timeout: batas 30 detik terlampaui. Periksa koneksi internet lalu coba lagi.".into()),
-    }
-}
-
-#[tauri::command]
-async fn yt_sync_account(state: State<'_, AppState>) -> Result<YtAccountSyncResult, String> {
-    // 5 browse parallel + up to 30 playlist browses + account info fetch; a dead
-    // connection would hang forever otherwise. 30s covers a full sync on a slow
-    // network while still failing fast enough for the UI race to win.
-    match tokio::time::timeout(Duration::from_secs(30), state.player.extractor().yt_sync_account()).await {
-        Ok(res) => res.map_err(|e| e.to_string()),
-        Err(_) => Err("Sinkronisasi akun YouTube timeout: batas 30 detik terlampaui. Periksa koneksi internet lalu coba lagi.".into()),
-    }
-}
-
-#[tauri::command]
-async fn yt_create_playlist(
-    title: String,
-    description: Option<String>,
-    video_ids: Option<Vec<String>>,
-    state: State<'_, AppState>,
-) -> Result<String, String> {
-    cap(30, state.player.extractor().yt_create_playlist(&title, description.as_deref(), video_ids.unwrap_or_default())).await
-}
-
-#[tauri::command]
-async fn yt_delete_playlist(
-    playlist_id: String,
-    state: State<'_, AppState>,
-) -> Result<(), String> {
-    cap(20, state.player.extractor().yt_delete_playlist(&playlist_id)).await
-}
-
-#[tauri::command]
-async fn yt_like_track(
-    video_id: String,
-    is_liked: bool,
-    state: State<'_, AppState>,
-) -> Result<(), String> {
-    cap(20, state.player.extractor().yt_like_track(&video_id, is_liked)).await
-}
-
-#[tauri::command]
-async fn yt_add_track_to_playlist(
-    playlist_id: String,
-    video_id: String,
-    state: State<'_, AppState>,
-) -> Result<(), String> {
-    cap(20, state.player.extractor().yt_add_track_to_playlist(&playlist_id, &video_id)).await
-}
-
-#[tauri::command]
-async fn yt_sync_playlist_tracks(
-    playlist_id: String,
-    video_ids: Vec<String>,
-    state: State<'_, AppState>,
-) -> Result<(), String> {
-    cap(30, state.player.extractor().yt_add_tracks_to_playlist(&playlist_id, &video_ids)).await
 }
 
 #[tauri::command]
@@ -1611,96 +1552,6 @@ async fn open_external_url(url: String) -> Result<(), String> {
     Ok(())
 }
 
-fn extract_yt_cookies(w: &tauri::WebviewWindow) -> Option<String> {
-    let mut yt_cookies: std::collections::HashMap<String, String> = std::collections::HashMap::new();
-
-    // 1. Primary source: exact cookies for music.youtube.com (RFC 6265 filtered by WebView2)
-    if let Ok(target) = tauri::Url::parse("https://music.youtube.com") {
-        if let Ok(cookies) = w.cookies_for_url(target) {
-            for c in cookies {
-                let is_yt = c.domain().map_or(true, |d| d.ends_with("youtube.com"));
-                if is_yt {
-                    yt_cookies.insert(c.name().to_string(), c.value().to_string());
-                }
-            }
-        }
-    }
-
-    // 2. Secondary fallback: native store, strictly filtering to .youtube.com domain only
-    // NEVER query google.com or accounts.google.com as their SID/SAPISID corrupt YouTube authentication tokens
-    if let Ok(cookies) = w.cookies() {
-        for c in cookies {
-            let is_yt = c.domain().map_or(false, |d| d.ends_with("youtube.com"));
-            if is_yt {
-                yt_cookies.entry(c.name().to_string()).or_insert_with(|| c.value().to_string());
-            }
-        }
-    }
-
-    // LOGIN_INFO is the definitive YouTube sign-in token created only upon successful login.
-    let has_auth = (yt_cookies.contains_key("LOGIN_INFO") || yt_cookies.contains_key("__Secure-3PSID"))
-        && (yt_cookies.contains_key("SAPISID") || yt_cookies.contains_key("__Secure-3PAPISID") || yt_cookies.contains_key("__Secure-1PAPISID"))
-        && (yt_cookies.contains_key("SID") || yt_cookies.contains_key("__Secure-3PSID"));
-
-    if has_auth {
-        let cookie_header = yt_cookies
-            .iter()
-            .map(|(k, v)| format!("{}={}", k, v))
-            .collect::<Vec<_>>()
-            .join("; ");
-        Some(cookie_header)
-    } else {
-        None
-    }
-}
-
-#[tauri::command]
-async fn open_yt_login_window(app: tauri::AppHandle) -> Result<(), String> {
-    if let Some(w) = tauri::Manager::get_webview_window(&app, "yt_login") {
-        let _ = w.show();
-        let _ = w.set_focus();
-        return Ok(());
-    }
-
-    let login_url = "https://accounts.google.com/ServiceLogin?ltmpl=music&service=youtube&prompt=select_account&continue=https%3A%2F%2Fmusic.youtube.com%2F";
-    let parsed = tauri::Url::parse(login_url).map_err(|e| e.to_string())?;
-
-    let _win = tauri::WebviewWindowBuilder::new(&app, "yt_login", tauri::WebviewUrl::External(parsed))
-        .title("Masuk Akun Google / YouTube Music")
-        .inner_size(520.0, 720.0)
-        .build()
-        .map_err(|e| e.to_string())?;
-
-    let app_handle = app.clone();
-    tauri::async_runtime::spawn(async move {
-        // Watcher stops on login success, window close, or after 5 minutes of
-        // inactivity — so a stale loop can never keep the app alive indefinitely.
-        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(300);
-        loop {
-            if std::time::Instant::now() > deadline { break; }
-            tokio::time::sleep(std::time::Duration::from_millis(600)).await;
-            if let Some(w) = tauri::Manager::get_webview_window(&app_handle, "yt_login") {
-                let is_on_yt = w.url().map_or(false, |u| u.as_str().contains("music.youtube.com"));
-                if is_on_yt {
-                    if let Some(cookie_header) = extract_yt_cookies(&w) {
-                        let state = tauri::Manager::state::<AppState>(&app_handle);
-                        if state.player.extractor().yt_set_cookie(cookie_header.clone()).await.is_ok() {
-                            let _ = w.close();
-                            break;
-                        }
-                    }
-                }
-            } else {
-                // yt_login closed without success — do not silently harvest cookies
-                // from the main window; the user abandoned the login flow.
-                break;
-            }
-        }
-    });
-
-    Ok(())
-}
-
 #[tauri::command]
 // Frontend error sink: appends JS errors to logs/js_errors.log (crash log companion).
 async fn append_crash_log(message: String) -> Result<(), String> {
@@ -1736,38 +1587,6 @@ async fn append_crash_log(message: String) -> Result<(), String> {
     })
     .await
     .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-async fn yt_confirm_login_window(app: tauri::AppHandle) -> Result<bool, String> {    // Check yt_login first, fallback to main window (they share the WebView2 cookie store)
-    let win = tauri::Manager::get_webview_window(&app, "yt_login")
-        .or_else(|| tauri::Manager::get_webview_window(&app, "main"));
-
-    if let Some(w) = win {
-        if let Some(cookie_header) = extract_yt_cookies(&w) {
-            let state = tauri::Manager::state::<AppState>(&app);
-            state
-                .player
-                .extractor()
-                .yt_set_cookie(cookie_header.clone())
-                .await
-                .map_err(|e| format!("Validasi sesi gagal: {e}"))?;
-            if let Some(yt_w) = tauri::Manager::get_webview_window(&app, "yt_login") {
-                let _ = yt_w.close();
-            }
-            return Ok(true);
-        }
-    }
-
-    let state = tauri::Manager::state::<AppState>(&app);
-    // Confirm only needs to know the session is valid; triggerSync() right after does the
-    // full sync. yt_get_status can still hit the network once (fetch_yt_account_info), so
-    // cap it here too — a stalled connection must never leave the modal spinner running.
-    match tokio::time::timeout(Duration::from_secs(15), state.player.extractor().yt_get_status()).await {
-        Ok(res) if res.logged_in => Ok(true),
-        Ok(_) => Err("Sesi login belum ditemukan. Silakan klik 'Buka Formulir Login Google' lagi dan pastikan login akun Google berhasil.".into()),
-        Err(_) => Err("Verifikasi login YouTube timeout: batas 15 detik terlampaui. Periksa koneksi internet lalu coba lagi.".into()),
-    }
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -2031,19 +1850,8 @@ pub fn run() {
             sync_player_settings,
             check_system_health,
             append_crash_log,
-            yt_set_cookie,
-            yt_logout,
-            yt_get_status,
-            yt_sync_account,
-            yt_like_track,
-            yt_create_playlist,
-            yt_delete_playlist,
-            yt_add_track_to_playlist,
-            yt_sync_playlist_tracks,
             fetch_spotify_playlist,
             open_external_url,
-            open_yt_login_window,
-            yt_confirm_login_window,
             window_minimize,
             window_maximize,
             window_close,

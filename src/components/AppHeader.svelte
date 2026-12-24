@@ -415,43 +415,46 @@
     {/if}
 
     <!-- Native Window Controls -->
-    <div class="flex items-center gap-0.5 pl-2 border-l border-white/[0.08]" data-tauri-drag-region="false">
+    <div class="flex items-center gap-1.5 pl-2 border-l border-white/[0.08]" data-tauri-drag-region="false">
       <button
         type="button"
         onclick={(e) => { e.stopPropagation(); onToggleMiniPiP(); }}
-        class="flex h-7 w-7 items-center justify-center rounded-full hover:bg-white/[0.1] active:scale-92 text-white/60 hover:text-white transition-[background-color,color,transform]"
+        class="rm-icon-btn flex h-7 w-7 items-center justify-center rounded-full cursor-pointer"
         title="Mini-PiP Mode"
         aria-label="Mini-PiP Mode"
       >
         <Icon name="pip" size={14} />
       </button>
-      <button
-        type="button"
-        onclick={(e) => { e.stopPropagation(); onWindowMinimize(); }}
-        class="flex h-7 w-7 rounded-full hover:bg-white/[0.1] active:scale-92 items-center justify-center text-white/60 hover:text-white transition-[background-color,color,transform]"
-        title="Minimize"
-        aria-label="Minimize"
-      >
-        <Icon name="window-min" size={14} />
-      </button>
-      <button
-        type="button"
-        onclick={(e) => { e.stopPropagation(); onWindowMaximize(); }}
-        class="flex h-7 w-7 rounded-full hover:bg-white/[0.1] active:scale-92 items-center justify-center text-white/60 hover:text-white transition-[background-color,color,transform]"
-        title="Maximize"
-        aria-label="Maximize"
-      >
-        <Icon name="window-max" size={13} />
-      </button>
-      <button
-        type="button"
-        onclick={(e) => { e.stopPropagation(); onWindowClose(); }}
-        class="flex h-7 w-7 rounded-full hover:bg-rose-500/85 active:scale-92 hover:text-white items-center justify-center text-white/60 transition-[background-color,color,transform]"
-        title="Close"
-        aria-label="Close"
-      >
-        <Icon name="window-close" size={14} />
-      </button>
+
+      <div class="flex items-center gap-0.5 rounded-full bg-white/[0.05] ring-1 ring-inset ring-white/[0.08] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] p-0.5">
+        <button
+          type="button"
+          onclick={(e) => { e.stopPropagation(); onWindowMinimize(); }}
+          class="flex h-6 w-7 rounded-full hover:bg-white/[0.12] active:scale-92 items-center justify-center text-white/75 hover:text-white transition-[background-color,color,transform] cursor-pointer"
+          title="Minimize"
+          aria-label="Minimize"
+        >
+          <Icon name="window-min" size={13} />
+        </button>
+        <button
+          type="button"
+          onclick={(e) => { e.stopPropagation(); onWindowMaximize(); }}
+          class="flex h-6 w-7 rounded-full hover:bg-white/[0.12] active:scale-92 items-center justify-center text-white/75 hover:text-white transition-[background-color,color,transform] cursor-pointer"
+          title="Maximize / Restore"
+          aria-label="Maximize or Restore"
+        >
+          <Icon name="window-max" size={12} />
+        </button>
+        <button
+          type="button"
+          onclick={(e) => { e.stopPropagation(); onWindowClose(); }}
+          class="flex h-6 w-7 rounded-full hover:bg-rose-500/90 hover:shadow-[0_0_12px_rgba(244,63,94,0.45)] active:scale-92 hover:text-white items-center justify-center text-white/75 transition-[background-color,color,transform,box-shadow] cursor-pointer"
+          title="Close Window"
+          aria-label="Close Window"
+        >
+          <Icon name="window-close" size={13} />
+        </button>
+      </div>
     </div>
   </div>
 </header>

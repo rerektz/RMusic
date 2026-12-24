@@ -51,6 +51,7 @@
       | 'sidebar-right'
       | 'pip'
       | 'maximize-2'
+      | 'minimize-2'
       | 'devices'
       | 'volume-2'
       | 'volume-x'
@@ -1220,11 +1221,11 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="1.6"
+    stroke-width="1.8"
     stroke-linecap="round"
     class={className}
   >
-    <line x1="6" y1="12" x2="18" y2="12" />
+    <line x1="6.5" y1="12" x2="17.5" y2="12" />
   </svg>
 
 {:else if name === 'window-max'}
@@ -1234,12 +1235,12 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="1.6"
+    stroke-width="1.75"
     stroke-linecap="round"
     stroke-linejoin="round"
     class={className}
   >
-    <rect x="6" y="6" width="12" height="12" rx="2" />
+    <rect x="6" y="6" width="12" height="12" rx="2.5" />
   </svg>
 
 {:else if name === 'window-close'}
@@ -1249,11 +1250,29 @@
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"
-    stroke-width="1.6"
+    stroke-width="1.8"
     stroke-linecap="round"
     class={className}
   >
-    <path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" />
+    <path d="M7 7 17 17M17 7 7 17" />
+  </svg>
+
+{:else if name === 'minimize-2'}
+  <svg
+    width={px}
+    height={px}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.65"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    class={className}
+  >
+    <polyline points="4 14 10 14 10 20" />
+    <polyline points="20 10 14 10 14 4" />
+    <line x1="14" x2="21" y1="10" y2="3" />
+    <line x1="3" x2="10" y1="21" y2="14" />
   </svg>
 
 {:else if name === 'handoff'}

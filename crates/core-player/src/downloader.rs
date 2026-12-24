@@ -634,7 +634,10 @@ impl DownloadManager {
                         let _ = std::fs::remove_file(lrc_p);
                     }
                     if let Some(parent) = audio_p.parent() {
-                        let _ = std::fs::remove_file(parent.join(format!("{safe_id}.lrc")));
+                        let candidate_lrc = parent.join(format!("{safe_id}.lrc"));
+                        if is_safe_path(&candidate_lrc) {
+                            let _ = std::fs::remove_file(candidate_lrc);
+                        }
                     }
                 }
                 if let Some(cp) = info.local_cover_path {
@@ -684,9 +687,12 @@ impl DownloadManager {
                         let _ = std::fs::remove_file(lrc_p);
                     }
                     if let Some(parent) = audio_p.parent() {
-                        let _ = std::fs::remove_file(parent.join(format!("{safe_id}.lrc")));
-                        let _ = std::fs::remove_file(parent.join(format!("{safe_id}.jpg")));
-                        let _ = std::fs::remove_file(parent.join(format!("{safe_id}.cover")));
+                        for ext in ["lrc", "jpg", "cover"] {
+                            let candidate = parent.join(format!("{safe_id}.{ext}"));
+                            if is_safe_path(&candidate) {
+                                let _ = std::fs::remove_file(candidate);
+                            }
+                        }
                     }
                 }
                 if let Some(cp) = info.local_cover_path {

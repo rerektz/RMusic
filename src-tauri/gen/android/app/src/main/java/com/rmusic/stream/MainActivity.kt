@@ -373,22 +373,7 @@ class MainActivity : TauriActivity() {
             registerReceiver(mediaActionReceiver, filter)
         }
 
-        // 7. Background Google/YouTube Music session auto-renew (keeps tokens warm)
-        val renewHandler = Handler(Looper.getMainLooper())
-        renewHandler.postDelayed(object : Runnable {
-            override fun run() {
-                try {
-                    val c = collectYouTubeCookies()
-                    if (c.contains("SAPISID") || c.contains("__Secure-3PAPISID") || c.contains("__Secure-1PAPISID")) {
-                        val escaped = JSONObject.quote(c)
-                        targetWebView?.evaluateJavascript("window.__onYouTubeCookieCaptured ? window.__onYouTubeCookieCaptured($escaped) : null", null)
-                    }
-                } catch (_: Exception) {}
-                renewHandler.postDelayed(this, 25 * 60 * 1000L)
-            }
-        }, 25 * 60 * 1000L)
-
-        // 8. Prepare writable music storage on all volumes (Internal & SD Card)
+        // 7. Prepare writable music storage on all volumes (Internal & SD Card)
         discoverAndPrepareStorageDirs()
     }
 
@@ -629,19 +614,38 @@ class MainActivity : TauriActivity() {
 
             updateMediaPlaybackState(isPlaying, lastPositionSecs)
 
-            // Asynchronously load artwork bitmap if URL changed
+            // Asynchronously load artwork bitmap if URL changed (http/https only, max 5MB)
             if (artworkUrl != null && artworkUrl.isNotEmpty() && artworkUrl != lastArtworkUrl) {
                 lastArtworkUrl = artworkUrl
                 thread {
+                    var conn: HttpURLConnection? = null
                     try {
+                        val parsed = Uri.parse(artworkUrl)
+                        val scheme = parsed.scheme?.lowercase()
+                        if (scheme != "https" && scheme != "http") return@thread
+                        if (parsed.host.isNullOrBlank()) return@thread
                         val url = URL(artworkUrl)
-                        val conn = url.openConnection() as HttpURLConnection
+                        conn = url.openConnection() as HttpURLConnection
                         conn.doInput = true
                         conn.connectTimeout = 3000
                         conn.readTimeout = 3000
                         conn.connect()
-                        val input = conn.inputStream
-                        val decoded = BitmapFactory.decodeStream(input)
+                        val maxBytes = 5 * 1024 * 1024
+                        if (conn.contentLength > maxBytes) return@thread
+                        val rawBytes = conn.inputStream.use { stream ->
+                            val out = java.io.ByteArrayOutputStream()
+                            val buf = ByteArray(8192)
+                            var total = 0
+                            while (true) {
+                                val read = stream.read(buf)
+                                if (read <= 0) break
+                                total += read
+                                if (total > maxBytes) return@thread
+                                out.write(buf, 0, read)
+                            }
+                            out.toByteArray()
+                        }
+                        val decoded = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size)
                         val bmp = if (decoded != null && (decoded.width > 256 || decoded.height > 256)) {
                             val scale = 256f / maxOf(decoded.width, decoded.height)
                             val scaled = Bitmap.createScaledBitmap(
@@ -659,7 +663,9 @@ class MainActivity : TauriActivity() {
                             currentArtworkBitmap = bmp
                             updateMediaMetadata(lastTitle, lastArtist, lastAlbum, lastDurationSecs, isPlayingState, null)
                         }
-                    } catch (_: Exception) {}
+                    } catch (_: Exception) {} finally {
+                        try { conn?.disconnect() } catch (_: Exception) {}
+                    }
                 }
             }
 
@@ -1215,24 +1221,14 @@ class AndroidMediaBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun openBrowser(url: String) {
         try {
-            val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            val uri = Uri.parse(url)
+            val scheme = uri.scheme?.lowercase()
+            if (scheme != "https" && scheme != "http") return
+            if (uri.host.isNullOrBlank()) return
+            val intent = Intent(Intent.ACTION_VIEW, uri)
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             activity.startActivity(intent)
         } catch (_: Exception) {}
-    }
-
-    @JavascriptInterface
-    fun openYouTubeLogin() {
-        try {
-            activity.runOnUiThread {
-                activity.showYouTubeLoginDialog()
-            }
-        } catch (_: Exception) {}
-    }
-
-    @JavascriptInterface
-    fun getYouTubeCookies(): String {
-        return activity.collectYouTubeCookies()
     }
 
     @JavascriptInterface
@@ -1270,14 +1266,27 @@ class AndroidMediaBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun openFolderInFileManager(path: String) {
         try {
+            val allowedRoots = buildList {
+                addAll(activity.discoverAndPrepareStorageDirs().map { java.io.File(it) })
+                activity.getExternalFilesDir(null)?.let { add(it) }
+                add(activity.filesDir)
+                add(activity.cacheDir)
+                add(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC))
+                add(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS))
+            }.mapNotNull { try { it.canonicalFile } catch (_: Exception) { null } }
+
+            val candidate = java.io.File(path).canonicalFile
+            if (allowedRoots.none { root -> candidate.path == root.path || candidate.path.startsWith(root.path + java.io.File.separator) }) {
+                return
+            }
+
             activity.runOnUiThread {
                 try {
-                    val file = java.io.File(path)
-                    if (!file.exists()) file.mkdirs()
+                    if (!candidate.exists()) candidate.mkdirs()
                     val uri = androidx.core.content.FileProvider.getUriForFile(
                         activity,
                         "${activity.packageName}.fileprovider",
-                        file
+                        candidate
                     )
                     val intent = Intent(Intent.ACTION_VIEW).apply {
                         setDataAndType(uri, "*/*")

@@ -33,6 +33,7 @@ function parsePartyPayload(raw: string): PartySyncPayload | null {
   if (!VALID_TYPES.has(o.type)) return null;
   if (typeof o.senderName !== 'string' || o.senderName.length > 64) return null;
   if (typeof o.timestamp !== 'number' || !Number.isFinite(o.timestamp)) return null;
+  if (o.message !== undefined && (typeof o.message !== 'string' || o.message.length > 500)) return null;
   return o as unknown as PartySyncPayload;
 }
 
@@ -81,26 +82,44 @@ class ListenTogetherManager {
     if (this.client && this.client.connected) return this.client;
 
     return new Promise((resolve, reject) => {
-      // Connect to fast public broker HiveMQ over secure WebSockets
+      let settled = false;
       const client = mqtt.connect('wss://broker.hivemq.com:8884/mqtt', {
-        clientId: 'rmusic_' + Math.random().toString(36).substring(2, 10),
+        clientId: 'rmusic_' + Math.random().toString(36).substring(2, 10) + Date.now().toString(36),
         clean: true,
         connectTimeout: 7000,
       });
+      const timer = setTimeout(() => {
+        if (!settled && !client.connected) {
+          settled = true;
+          try { client.end(true); } catch {}
+          reject(new Error('Connection timed out'));
+        }
+      }, 8000);
 
       client.on('connect', () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         this.client = client;
         resolve(client);
       });
 
       client.on('error', (err) => {
         console.warn('MQTT connection warning:', err);
+        if (!settled) {
+          settled = true;
+          clearTimeout(timer);
+          try { client.end(true); } catch {}
+          reject(new Error('Connection failed'));
+        }
       });
 
       client.on('message', (topic, message) => {
         try {
           const payload = parsePartyPayload(message.toString());
           if (!payload || payload.roomCode !== this.currentRoomCode) return;
+          // Drop spoofed non-host sync frames and never let remote frames override the host.
+          if (payload.type === 'sync' && (!payload.isHost || this.isHost)) return;
 
           if (payload.type === 'ping' && payload.senderName) {
             // Reap members whose ping stopped (app closed without `leave`).
@@ -120,12 +139,6 @@ class ListenTogetherManager {
           this.emit(payload);
         } catch {}
       });
-
-      setTimeout(() => {
-        if (!client.connected) {
-          reject(new Error('Connection timed out'));
-        }
-      }, 8000);
     });
   }
 
@@ -136,9 +149,11 @@ class ListenTogetherManager {
     // Room codes are a convenience, not a security boundary — 6 chars from a 32-char
     // alphabet makes casual guessing impractical without adding backend infrastructure.
     const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    const buf = new Uint8Array(6);
+    crypto.getRandomValues(buf);
     let code = 'RM-';
     for (let i = 0; i < 6; i++) {
-      code += chars.charAt(Math.floor(Math.random() * chars.length));
+      code += chars.charAt(buf[i] % chars.length);
     }
 
     this.currentRoomCode = code;

@@ -11,8 +11,6 @@ interface AndroidMediaBridge {
   queryLocalAudioFilesInFolder(folderPath: string): string;
   requestIgnoreBatteryOptimization(): void;
   openBrowser(url: string): void;
-  openYouTubeLogin(): void;
-  getYouTubeCookies(): string;
   updateMetadata(title: string, artist: string, album: string, durationSecs: number, isPlaying: boolean, artworkUrl: string | null): void;
   updatePlaybackState(isPlaying: boolean, positionSecs: number): void;
   getAvailableStorageDirs(): string;

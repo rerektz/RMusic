@@ -450,10 +450,12 @@
       <button
         type="button"
         onclick={requestClose}
-        class="h-9 w-9 rounded-full bg-white/[0.08] hover:bg-white/[0.16] ring-1 ring-white/[0.1] flex items-center justify-center text-white/80 hover:text-white transition-[background-color,color,transform,opacity,width,height] active:scale-95"
+        class="rm-icon-btn h-9 px-3 rounded-full flex items-center justify-center gap-1.5 text-xs font-medium cursor-pointer"
         title="Exit Full Screen (Esc / F)"
+        aria-label="Exit Full Screen"
       >
-        <Icon name="x" size={16} />
+        <Icon name="minimize-2" size={14} />
+        <span class="hidden sm:inline">Exit</span>
       </button>
     </div>
   </div>

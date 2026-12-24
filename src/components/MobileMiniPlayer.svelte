@@ -101,9 +101,15 @@
     ontouchmove={handleTouchMove}
     ontouchend={handleTouchEnd}
     ontouchcancel={handleTouchEnd}
-    class="fixed left-3 right-3 z-30 h-[56px] rounded-2xl bc-glass-dock ring-1 ring-white/[0.12] px-2.5 pr-3 flex items-center justify-between gap-2.5 select-none overflow-hidden md:hidden cursor-pointer active:scale-[0.99] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] animate-mini-dock-in {isKeyboardOpen ? 'translate-y-36 opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'}"
-    style="bottom: calc(64px + max(8px, var(--safe-bottom, env(safe-area-inset-bottom, 0px)))); background-image: radial-gradient(circle at 12% 50%, var(--ambient-glow, rgba(45, 212, 191, 0.22)) 0%, transparent 62%);"
+    class="fixed left-3 right-3 z-30 h-[56px] rounded-2xl bc-glass-dock ring-1 ring-white/[0.12] px-2.5 pr-3 flex items-center justify-between gap-2.5 select-none overflow-hidden md:hidden cursor-pointer active:scale-[0.99] transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] {isKeyboardOpen ? 'translate-y-36 opacity-0 pointer-events-none' : 'translate-y-0 opacity-100'}"
+    style="bottom: calc(64px + max(8px, var(--safe-bottom, env(safe-area-inset-bottom, 0px))));"
   >
+    <!-- Ambient glow on its own layer so it never overrides .bc-glass-dock's dark base -->
+    <div
+      class="pointer-events-none absolute inset-0 rounded-[inherit] -z-10"
+      style="background: radial-gradient(circle at 12% 50%, var(--ambient-glow, rgba(45, 212, 191, 0.22)) 0%, transparent 62%); opacity: 0.78;"
+      aria-hidden="true"
+    ></div>
     <!-- Subtle Bottom Progress Track -->
     {#if durationSecs > 0}
       <div class="pointer-events-none absolute inset-x-2.5 bottom-0 h-[2px] bg-white/[0.08] overflow-hidden rounded-full">
