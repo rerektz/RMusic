@@ -125,7 +125,7 @@
 </script>
 
 <footer
-  class="hidden md:flex fixed bottom-3.5 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[1060px] h-[72px] rounded-[20px] bc-glass-dock px-5 py-2 items-center justify-between gap-4 z-50 select-none"
+  class="hidden md:flex absolute bottom-3.5 left-1/2 -translate-x-1/2 w-[calc(100%-2.5rem)] max-w-[1040px] h-[72px] rounded-[20px] bc-glass-dock px-5 py-2 items-center justify-between gap-4 z-50 select-none"
   onwheel={(e) => {
     if ((e.target as HTMLElement).tagName !== 'INPUT') {
       e.preventDefault();

@@ -404,3 +404,24 @@ Belum disentuh (residual jujur): monolit `App.svelte`/`extractor.rs` belum dipec
   - `testing/RMusic.exe` — 68,461,568 bytes, SHA-256 `D1AF1CE6DF49CFDB0B82BD0DDFE2E3BC9946C44A1256D22AD952FAABCAE2B5BF` (`cargo build --release` 10m25s).
   - `testing/RMusic.apk` — 23,864,722 bytes, SHA-256 `59FD379AA94CBD387B36FCFF9B35F6C3F1C84F0D0C5798184BBEF76031D5A693`; aapt2: `com.rmusic.stream`, versionCode `6029`, versionName `0.6.1`.
   - Catatan: `librmusic_lib.so` tetap tidak ter-strip (packaged as-is, sama seperti 6028).
+
+### AB. Upgrade UI/UX, Hardening Keamanan, & Rilis `v0.6.2` (`12/24–12/25/2026`, commits `f77cc31`, `32b5300`)
+
+- **UI/UX Studio Glass & Icon/Button Overhaul (`f77cc31`)**:
+  - Menambahkan helper `accentTextOn(hex)` (`--accent-on`), token tombol bersama (`.rm-btn-primary`, `.rm-btn-accent`, `.rm-btn-ghost`, `.rm-icon-btn`, `.rm-btn-play`), `.rm-surface`, `.rm-hero-scrim`, serta memperbaiki `:focus-visible`/`::selection` di `src/app.css`.
+  - Merombak `Icon.svelte` (memperbaiki `disc`, `playlist`, `activity`, glyph transport rounded optis, menyeragamkan stroke ke `1.6`, menambah `window-min`/`window-max`/`window-close`/`minimize-2`/`handoff`/`link`/`speaker`/`infinity`).
+  - Memoles `HomeView`, `AppSidebar` (bar aktif tetap tampil saat collapsed), `AppHeader`, `PlayerBar`, `TrackRow`, `MobileMiniPlayer`, `MobileNav` (pill indikator bawah bebas tabrakan descender), `MobileNowPlayingSheet`, `MobileBottomSheet`, `ContextMenu`, `ZenPlayerView`, modal (`ConnectedDevicesModal`, `CreatePlaylistModal`, `ImportPlaylistModal`, `AddToPlaylistModal`, `OnboardingModal`, `CloudAccountModal`, `DeviceSyncModal`, `AudioFxModal`, `ListeningStatsModal`, `ListenTogetherModal`), dan view (`ArtistDetailView`, `CollectionDetailView`, `LibraryView`).
+- **Hardening Keamanan & Fix Glitch Dock (`32b5300`)**:
+  - MQTT handoff dipindah ke topic per-akun (`rmusic/handoff/v2/<userId>`) dengan `sender_id` dedupe; kode sync/room pakai `crypto.getRandomValues()`; callback `publish` & timeout connect diperbaiki; validasi host `sync` di `listenTogether`.
+  - `src/App.svelte`: cancel timer `transferSeekTimer`/`transferPauseTimer`, validasi payload command remote, dan ganti `innerHTML` fallback cover ke `createElementNS`.
+  - `src-tauri/tauri.conf.json`: `connect-src` CSP dikunci ke origin yang dipakai aplikasi.
+  - `src-tauri/src/lib.rs`: validasi `canonicalize` path di `get_local_lyrics`; menghapus 11 command dead `yt_*` / `open_yt_login_window` / `yt_confirm_login_window` + `extract_yt_cookies`.
+  - `crates/core-player/`: `is_safe_path` untuk seluruh penghapusan sidecar di `downloader.rs`; byte-compare penuh di `write_embedded_if_needed` (`extractor.rs`).
+  - Android: `file_paths.xml` dipersempit (hapus `<external-path path="." />`), custom widget action memakai token `SecureRandom` privat (`RMusicAppWidgetProvider.kt`) dan dihapus dari `<intent-filter>` publik, `MainActivity.kt` menghapus `renewHandler` bocor & dead `getYouTubeCookies()`/`openYouTubeLogin()`, memvalidasi `openBrowser`/`fetchArtwork`/`openFolderInFileManager`.
+  - Memperbaiki glitch dock transparan/kedap-kedip akibat inline `background-image: radial-gradient(...)` yang menimpa `.bc-glass-dock` di `PlayerBar.svelte` & `MobileMiniPlayer.svelte` (dipindah ke layer anak `-z-10`, base gelap + `isolation: isolate; transform: translateZ(0)`).
+  - Mengemas `Minimize`/`Maximize`/`Close` dalam kapsul frosted di `AppHeader.svelte` & mengganti `Exit Full Screen` ke ikon `minimize-2` + label `Exit` di `ZenPlayerView.svelte`.
+  - Memperbaiki flaky test `src/lib/engine/homeCurator.test.ts`.
+- **Polish `v0.6.2` (`versionCode 6033`)**:
+  - Menyeragamkan copy Bahasa Indonesia di `OnboardingModal.svelte`.
+  - Menempatkan `PlayerBar` (`absolute` di dalam kolom workspace `relative`) agar selalu tepat di tengah area konten kanan, tidak memotong sidebar.
+  - Bump versi ke `0.6.2` (`package.json`, `tauri.conf.json`, `src-tauri/Cargo.toml`, `crates/core-player/Cargo.toml`, `build.gradle.kts` `versionCode = 6033`).

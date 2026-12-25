@@ -62,10 +62,10 @@
       {#if step === 1}
         <div class="space-y-2">
           <h1 class="text-3xl font-bold tracking-tight text-white leading-tight">
-            Millions of songs,<br />stream on RMusic
+            Jutaan lagu,<br />putar di RMusic
           </h1>
           <p class="text-xs text-muted-fg">
-            Zero ads. Clean audio on PC &amp; mobile.
+            Tanpa iklan. Audio bersih di PC &amp; HP.
           </p>
         </div>
       {:else}
@@ -84,14 +84,14 @@
       <div class="rounded-3xl bg-modal border border-white/[0.08] p-5 space-y-4 shadow-2xl">
         <div class="space-y-2">
           <label for="onboarding-name" class="block text-xs font-medium text-muted-fg">
-            What should we call you?
+            Mau dipanggil siapa?
           </label>
           <input
             id="onboarding-name"
             type="text"
             bind:value={displayName}
             maxlength={32}
-            placeholder="Your name (optional)"
+            placeholder="Namamu (opsional)"
             onkeydown={(e) => e.key === 'Enter' && goNext()}
             class="w-full h-11 px-4 rounded-2xl bg-panel border border-white/[0.08] text-sm text-white placeholder-muted-fg/80 focus:outline-none focus:border-white/30 transition-colors"
           />
@@ -102,7 +102,7 @@
           onclick={goNext}
           class="rm-btn-primary w-full py-3 rounded-full font-semibold text-sm cursor-pointer"
         >
-          Next
+          Lanjut
         </button>
       </div>
     {:else}
