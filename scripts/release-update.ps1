@@ -2,7 +2,8 @@
 # Prereqs: src-tauri/updater.key present, TAURI_SIGNING_PRIVATE_KEY_PATH set to it.
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot/..
-$env:TAURI_SIGNING_PRIVATE_KEY_PATH = (Resolve-Path src-tauri/updater.key).Path
+# TAURI_SIGNING_PRIVATE_KEY accepts a path for `tauri build` (the _PATH variant only works for `signer sign`).
+$env:TAURI_SIGNING_PRIVATE_KEY = (Resolve-Path src-tauri/updater.key).Path
 
 npm run build
 npx tauri build
