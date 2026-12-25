@@ -1661,6 +1661,21 @@ pub fn run() {
             media_controls: media_controls.clone(),
         })
         .setup(move |app| {
+            // The updater plugin leaves its installer in %TEMP%\<app>-<ver>-updater-*\
+            // behind (it exits the process before TempPath destructors run), so sweep
+            // stale update dirs at startup — safe here, no install is in flight yet.
+            #[cfg(target_os = "windows")]
+            {
+                if let Ok(entries) = std::fs::read_dir(std::env::temp_dir()) {
+                    for entry in entries.flatten() {
+                        let name = entry.file_name().to_string_lossy().to_string();
+                        if name.starts_with("RMusic-") && name.contains("-updater-") {
+                            let _ = std::fs::remove_dir_all(entry.path());
+                        }
+                    }
+                }
+            }
+
             // Pre-warm HTTP pool connection to reduce first stream TTFB
             let client = player_for_warm.extractor().http_client().clone();
             tauri::async_runtime::spawn(async move {

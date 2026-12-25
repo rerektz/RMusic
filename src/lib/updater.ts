@@ -14,6 +14,8 @@ const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 export interface UpdateInfo {
   version: string;
   notes: string;
+  /** True when installation already started automatically (desktop). */
+  auto: boolean;
   apply: () => Promise<void>;
   close: () => Promise<void>;
 }
@@ -47,6 +49,7 @@ export async function checkForUpdates(manual = false): Promise<UpdateInfo | null
       return {
         version,
         notes: String(data.notes || ''),
+        auto: false,
         apply: async () => { await invoke('open_external_url', { url: androidUrl }); },
         close: async () => {},
       };
@@ -54,15 +57,22 @@ export async function checkForUpdates(manual = false): Promise<UpdateInfo | null
 
     const update = await check({ timeout: 15000 });
     if (!update) return null;
-    return {
+    const info: UpdateInfo = {
       version: update.version,
       notes: update.body || '',
+      auto: true,
       apply: async () => {
         await update.downloadAndInstall();
         await relaunch();
       },
       close: async () => { await update.close(); },
     };
+    // Desktop: install immediately (quiet NSIS + auto-restart in the plugin);
+    // fall back to the manual button if the download/install fails.
+    update.downloadAndInstall()
+      .then(() => relaunch().catch(() => {}))
+      .catch(() => { info.auto = false; });
+    return info;
   } catch {
     return null;
   }
