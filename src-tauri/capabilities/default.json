@@ -13,9 +13,6 @@
     "core:window:allow-start-dragging",
     "core:window:allow-is-maximized",
     "core:window:allow-set-size",
-    "core:window:allow-set-always-on-top",
-    "updater:default",
-    "process:allow-restart",
-    "process:allow-exit"
+    "core:window:allow-set-always-on-top"
   ]
 }
