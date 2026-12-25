@@ -12,3 +12,6 @@ check-result.txt
 *.log
 .DS_Store
 Thumbs.db
+
+src-tauri/updater.key
+src-tauri/updater.key.pub

@@ -1648,7 +1648,14 @@ pub fn run() {
     let player_for_dl = player.clone();
     let player_for_warm = player.clone();
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Auto-update plugins (desktop only; Android checks latest.json from the frontend).
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    let builder = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init());
+
+    builder
         .manage(AppState {
             player: player.clone(),
             media_controls: media_controls.clone(),

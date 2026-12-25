@@ -22,11 +22,12 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com https://yt3.ggpht.com https://lh3.ggpht.com https://*.googleusercontent.com https://*.ggpht.com; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https://emflmyepccgjvbwcgdyj.supabase.co wss://emflmyepccgjvbwcgdyj.supabase.co wss://broker.hivemq.com:8884 https://api.mymemory.translated.net https://translate.googleapis.com https://i.ytimg.com https://*.googleusercontent.com https://*.ggpht.com ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://lh3.googleusercontent.com https://lh4.googleusercontent.com https://lh5.googleusercontent.com https://lh6.googleusercontent.com https://yt3.ggpht.com https://lh3.ggpht.com https://*.googleusercontent.com https://*.ggpht.com; media-src 'self' blob:; font-src 'self' data:; connect-src 'self' https://github.com https://emflmyepccgjvbwcgdyj.supabase.co wss://emflmyepccgjvbwcgdyj.supabase.co wss://broker.hivemq.com:8884 https://api.mymemory.translated.net https://translate.googleapis.com https://i.ytimg.com https://*.googleusercontent.com https://*.ggpht.com ipc: http://ipc.localhost"
     }
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",
       "icons/64x64.png",
@@ -40,6 +41,13 @@
     },
     "iOS": {
       "frameworks": ["AVFoundation", "AudioToolbox"]
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDUxOTY2NzZBM0M4Q0IyMTQKUldRVXNvdzhhbWVXVVRmeWRKT3UrRGxubVNZOWtGRXp3WkRQbVRpclBoYWNFSXg3b3V3V3grYVcK",
+      "endpoints": ["https://github.com/rerektz/player/releases/latest/download/latest.json"],
+      "windows": { "installMode": "passive" }
     }
   }
 }

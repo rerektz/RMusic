@@ -29,6 +29,7 @@
   import ErrorBoundary from './components/ErrorBoundary.svelte';
   import { loadJSON, saveJSON, loadString, saveString, removeKey } from './lib/storage';
   import { errorMessage, humanizeError, withRetry } from './lib/errors';
+  import { checkForUpdates, type UpdateInfo } from './lib/updater';
   import {
     getCloudAccount,
     onCloudAuthChange,
@@ -238,6 +239,9 @@
   // Handoff: pending "continue on this device?" prompt from another device.
   let handoffPrompt = $state<HandoffPayload | null>(null);
   let handoffTimeout: any = null;
+  // Auto-update: pending update found by the startup check (see lib/updater.ts).
+  let updateInfo = $state<UpdateInfo | null>(null);
+  let updateBusy = $state(false);
   $effect(() => {
     if (showListenTogetherModal) listenTogetherActivated = true;
   });
@@ -2760,6 +2764,8 @@
   }
 
   onMount(() => {
+    // Auto-detect updates (throttled inside checkForUpdates); silent on failure/offline.
+    checkForUpdates().then((u) => { if (u) updateInfo = u; }).catch(() => {});
     try {
       const insetsRaw = window.AndroidMediaBridge?.getSafeAreaInsets?.();
       if (insetsRaw) {
@@ -4602,6 +4608,15 @@
           {/each}
         </div>
       </div>
+    </div>
+  {/if}
+
+  <!-- UPDATE AVAILABLE PROMPT -->
+  {#if updateInfo}
+    <div class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3 rounded-full bg-[#18181b]/95 ring-1 ring-white/[0.14] px-4 py-2 text-xs font-semibold text-white shadow-2xl animate-menu-open max-w-[calc(100vw-2rem)]">
+      <span class="truncate">RMusic v{updateInfo.version} tersedia</span>
+      <button type="button" disabled={updateBusy} onclick={async () => { updateBusy = true; try { await updateInfo?.apply(); } catch { updateBusy = false; } }} class="px-2.5 py-0.5 rounded-full bg-white text-black text-[11px] font-bold shrink-0 disabled:opacity-60">{updateBusy ? 'Memproses…' : 'Update'}</button>
+      <button type="button" aria-label="Tutup" onclick={async () => { const u = updateInfo; updateInfo = null; await u?.close().catch(() => {}); }} class="px-2 py-0.5 rounded-full bg-white/12 text-white text-[11px] font-bold shrink-0"><Icon name="x" size={13} /></button>
     </div>
   {/if}
 
