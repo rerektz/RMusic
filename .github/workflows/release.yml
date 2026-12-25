@@ -113,7 +113,7 @@ jobs:
           find artifacts -name '*.tar.gz' -exec cp {} release-out/ \;
           find artifacts -name '*.tar.gz.sig' -exec cp {} release-out/ \;
           find artifacts -name '*.exe.sig' -exec cp {} release-out/ \;
-          python3 scripts/merge_latest.py artifacts release-out/latest.json src-tauri/gen/android/app/build.gradle.kts
+          python3 scripts/gen_latest.py artifacts release-out/latest.json "${GITHUB_REF_NAME#v}" src-tauri/gen/android/app/build.gradle.kts
           ls -la release-out
       - name: Publish GitHub Release
         env:

@@ -15,3 +15,5 @@ Thumbs.db
 
 src-tauri/updater.key
 src-tauri/updater.key.pub
+
+release-out/
