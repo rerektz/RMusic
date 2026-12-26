@@ -460,22 +460,22 @@
     </div>
   </div>
 
-  <!-- 2-COLUMN WIDESCREEN CINEMA BODY -->
-  <div class="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 px-8 lg:px-16 py-4 min-h-0 items-center">
-    <!-- LEFT COLUMN: ARTWORK & NOW PLAYING DETAILS (5 cols) -->
-    <div class="lg:col-span-5 flex flex-col items-center lg:items-start justify-center space-y-5 max-w-lg mx-auto lg:mx-0 w-full">
-      <!-- Breathing Cover Art -->
-      <div class="relative group">
-        <div class="relative aspect-square rounded-3xl overflow-hidden transition-[background-color,color,transform,opacity,width,height] duration-700 ease-out shrink-0 {
+  <!-- 2-COLUMN WIDESCREEN CINEMA BODY (Aeri-inspired calm editorial split) -->
+  <div class="relative z-10 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-16 px-8 lg:px-16 xl:px-24 py-4 min-h-0 items-center">
+    <!-- LEFT COLUMN: COMMANDING ARTWORK & CLEAN METADATA (5 cols) -->
+    <div class="lg:col-span-5 flex flex-col items-center lg:items-start justify-center space-y-4 max-w-[440px] mx-auto lg:mx-0 w-full">
+      <!-- Sculpted Square Album Sleeve -->
+      <div class="relative group w-full flex justify-center lg:justify-start">
+        <div class="relative aspect-square rounded-2xl overflow-hidden shadow-[0_28px_70px_rgba(0,0,0,0.62)] transition-[transform,opacity] duration-700 ease-out shrink-0 {
           isPlaying
-            ? 'scale-[1.02] ring-1 ring-white/20'
-            : 'scale-95 ring-1 ring-white/10'
+            ? 'scale-100 ring-1 ring-white/[0.14]'
+            : 'scale-[0.96] opacity-90 ring-1 ring-white/[0.08]'
         } {
           zenScale === 'compact'
-            ? 'w-36 sm:w-44 lg:w-52 max-h-[26vh]'
+            ? 'w-52 sm:w-64 lg:w-[min(30vw,310px)] max-h-[44vh]'
             : zenScale === 'normal'
-              ? 'w-48 sm:w-56 lg:w-64 max-h-[32vh]'
-              : 'w-56 sm:w-64 lg:w-72 max-h-[36vh]'
+              ? 'w-60 sm:w-72 lg:w-[min(34vw,380px)] max-h-[52vh]'
+              : 'w-64 sm:w-80 lg:w-[min(36vw,430px)] max-h-[58vh]'
         }">
           {#key currentTrack.id}
             <div class="w-full h-full animate-cover-swap">
@@ -485,63 +485,41 @@
         </div>
       </div>
 
-      <!-- Identity Metadata & Audio Badges -->
-      <div class="w-full text-center lg:text-left space-y-1.5 min-w-0">
-        <h1 class="font-black text-white tracking-tight leading-snug drop-shadow-md line-clamp-2 {
+      <!-- Quiet Editorial Metadata (No Cluttered Badge Soup) -->
+      <div class="w-full text-center lg:text-left space-y-1 min-w-0 pt-1">
+        <h1 class="font-bold text-white tracking-tight leading-tight line-clamp-2 {
           zenScale === 'compact'
-            ? 'text-lg sm:text-xl xl:text-2xl'
+            ? 'text-lg sm:text-xl'
             : zenScale === 'normal'
-              ? 'text-xl sm:text-2xl xl:text-3xl'
-              : 'text-2xl sm:text-3xl xl:text-4xl'
+              ? 'text-xl sm:text-2xl'
+              : 'text-2xl sm:text-3xl'
         }">
           {currentTrack.title}
         </h1>
-        <p class="text-white/75 truncate font-semibold {zenScale === 'compact' ? 'text-sm sm:text-base' : 'text-base sm:text-lg'}">
-          {currentTrack.artist}
+        <p class="text-white/70 truncate font-medium {zenScale === 'compact' ? 'text-sm' : 'text-[15px]'}">
+          {currentTrack.artist}{currentTrack.album ? ` • ${currentTrack.album}` : ''}
         </p>
-        {#if currentTrack.album}
-          <p class="text-xs text-white/45 truncate font-medium">
-            {currentTrack.album}
-          </p>
-        {/if}
-
-        <!-- Audio Quality Badges & Live Spectrum Bars -->
-        <div class="pt-2 flex items-center justify-center lg:justify-start gap-3">
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.08] backdrop-blur-md border border-white/10 shadow-sm">
-            <span class="w-1.5 h-1.5 rounded-full {audioInfo.dotColorClass}"></span>
-            <span class="text-[9px] font-black uppercase tracking-wider text-white/90">
-              {audioInfo.badgeLabel}
-            </span>
-            <span class="text-[9px] font-mono text-white/50">
-              {audioInfo.pillSubtext}
-            </span>
-          </div>
-
-          <!-- 12-Bar Audio Spectrum Visualizer (CSS-only, paused when not playing) -->
-          <div class="flex items-end gap-1 h-5 px-2.5 py-1 bg-white/[0.06] backdrop-blur-md rounded-full border border-white/[0.08]">
-            {#each [35, 70, 50, 95, 65, 80, 45, 90, 55, 75, 40, 85] as defaultH, i}
-              <span
-                class="eq-bar w-1 rounded-full bg-gradient-to-t from-white/90 to-white/40 {isPlaying ? 'eq-running' : ''}"
-                style="--h:{defaultH}%; animation-delay:{(i % 4) * 0.13}s;"
-              ></span>
-            {/each}
-          </div>
+        <div class="pt-1 flex items-center justify-center lg:justify-start gap-2 text-[10.5px] font-mono text-white/45">
+          <span class="w-1.5 h-1.5 rounded-full {audioInfo.dotColorClass}"></span>
+          <span class="uppercase tracking-wider">{audioInfo.badgeLabel}</span>
+          <span>·</span>
+          <span>{audioInfo.pillSubtext}</span>
         </div>
       </div>
     </div>
 
-    <!-- RIGHT COLUMN: SCALE FLUID SYNCED LYRICS (7 cols) -->
+    <!-- RIGHT COLUMN: BREATHABLE SYNCED LYRICS (7 cols) -->
     <div class="lg:col-span-7 flex flex-col h-full justify-center min-h-0 relative">
       {#if lyrics && lyrics.lines && lyrics.lines.length > 0}
         <div
           bind:this={lyricsContainerEl}
           onwheel={handleLyricsUserScroll}
           ontouchstart={handleLyricsUserScroll}
-          class="flex-1 overflow-y-auto no-scrollbar py-20 px-4 text-center lg:text-left mask-fade {
+          class="flex-1 overflow-y-auto no-scrollbar py-24 lg:py-28 px-4 text-center lg:text-left mask-fade {
             zenScale === 'compact'
-              ? 'space-y-3 sm:space-y-4'
+              ? 'space-y-4 sm:space-y-5'
               : zenScale === 'normal'
-                ? 'space-y-4 sm:space-y-5'
+                ? 'space-y-5 sm:space-y-6'
                 : 'space-y-6 sm:space-y-7'
           }"
         >
@@ -810,25 +788,5 @@
   .mask-fade {
     mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
     -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 15%, black 85%, transparent 100%);
-  }
-  /* JS-free visualizer: CSS keyframes instead of per-tick inline style writes. */
-  .eq-bar {
-    height: 20%;
-  }
-  .eq-running {
-    animation: eq-dance 0.7s ease-in-out infinite alternate;
-  }
-  @keyframes eq-dance {
-    from {
-      height: calc(var(--h) * 0.55);
-    }
-    to {
-      height: var(--h);
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .eq-running {
-      animation: none;
-    }
   }
 </style>

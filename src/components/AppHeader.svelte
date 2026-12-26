@@ -77,7 +77,7 @@
   );
 </script>
 
-<header data-tauri-drag-region class="flex min-h-12 md:h-14 shrink-0 items-center justify-between px-4 md:px-6 border-b transition-colors duration-200 {isScrolled ? 'bc-glass md:bg-abyss/70 md:backdrop-blur-2xl border-white/[0.06]' : 'bg-abyss border-transparent md:bg-transparent md:backdrop-blur-none'} relative z-50 gap-3 select-none pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 md:pt-0 md:pb-0" aria-label="App header">
+<header data-tauri-drag-region class="flex min-h-12 md:h-12 shrink-0 items-center justify-between px-4 md:px-5 border-b transition-colors duration-200 {isScrolled ? 'bc-glass md:bg-abyss/70 md:backdrop-blur-2xl border-white/[0.06]' : 'bg-abyss border-transparent md:bg-transparent md:backdrop-blur-none'} relative z-50 gap-3 select-none pt-[calc(var(--safe-top,0px)+0.5rem)] pb-2 md:pt-0 md:pb-0" aria-label="App header">
   {#snippet avatarContent(iconSize: number)}
     {#if isYtLoggedIn && ytAccountInfo?.avatar}
       <img src={ytAccountInfo.avatar} alt="" class="w-full h-full object-cover" />
@@ -87,27 +87,27 @@
       <Icon name="user" size={iconSize} class="text-white/85" />
     {/if}
   {/snippet}
-  <!-- DESKTOP LEFT: Nav History (< and >) -->
-  <div class="hidden md:flex items-center gap-1.5 shrink-0" data-tauri-drag-region="false">
+  <!-- DESKTOP LEFT: Nav History (< and >) — calm bare arrows like Aeri -->
+  <div class="hidden md:flex items-center gap-0.5 shrink-0" data-tauri-drag-region="false">
     <button
       type="button"
       onclick={onGoBack}
       disabled={navHistoryLength === 0 && !hasViewingLocalPlaylist}
-      class="rm-icon-btn flex h-8 w-8 items-center justify-center rounded-full"
+      class="flex h-7 w-7 items-center justify-center rounded-full text-white/75 hover:text-white hover:bg-white/[0.08] disabled:opacity-25 disabled:pointer-events-none active:scale-92 transition-[background-color,color,transform] cursor-pointer"
       title="Back"
       aria-label="Back"
     >
-      <Icon name="chevron-left" size={16} />
+      <Icon name="chevron-left" size={17} />
     </button>
     <button
       type="button"
       onclick={onGoForward}
       disabled={navForwardHistoryLength === 0}
-      class="rm-icon-btn flex h-8 w-8 items-center justify-center rounded-full"
+      class="flex h-7 w-7 items-center justify-center rounded-full text-white/75 hover:text-white hover:bg-white/[0.08] disabled:opacity-25 disabled:pointer-events-none active:scale-92 transition-[background-color,color,transform] cursor-pointer"
       title="Forward"
       aria-label="Forward"
     >
-      <Icon name="chevron-right" size={16} />
+      <Icon name="chevron-right" size={17} />
     </button>
   </div>
 

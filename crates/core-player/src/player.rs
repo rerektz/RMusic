@@ -84,12 +84,14 @@ struct ProgressiveState {
     chunk_offsets: Vec<u64>,
     chunk_ends: Vec<u64>,
     chunks: Vec<Option<Bytes>>,
+    claimed: Vec<bool>,
+    wanted_idx: usize,
     finished: bool,
     failed: Option<String>,
 }
 
-/// Thread-safe seekable progressive stream buffer: lets Symphonia start decoding Chunk 0 (~256 KB)
-/// while parallel range tasks stream remaining chunks in background.
+/// Thread-safe seekable progressive stream buffer: lets Symphonia start decoding Chunk 0 (64 KB)
+/// while 4 demand-first range workers stream remaining chunks centered on the reader's position.
 #[derive(Clone)]
 pub struct ProgressiveStreamBuffer {
     inner: Arc<(Mutex<ProgressiveState>, Condvar)>,
@@ -103,6 +105,8 @@ impl ProgressiveStreamBuffer {
             chunk_offsets: chunk_ranges.iter().map(|(s, _)| *s).collect(),
             chunk_ends: chunk_ranges.iter().map(|(_, e)| *e).collect(),
             chunks: vec![None; count],
+            claimed: vec![false; count],
+            wanted_idx: 0,
             finished: false,
             failed: None,
         };
@@ -116,8 +120,31 @@ impl ProgressiveStreamBuffer {
         let mut g = lock.lock().unwrap_or_else(|e| e.into_inner());
         if idx < g.chunks.len() {
             g.chunks[idx] = Some(data);
+            g.claimed[idx] = true;
         }
         cvar.notify_all();
+    }
+
+    /// Demand-first claim: picks the first unclaimed missing chunk at or after `wanted_idx`,
+    /// wrapping to earlier chunks only when everything ahead of the reader is already claimed/loaded.
+    pub fn claim_next_chunk(&self) -> Option<(usize, u64, u64)> {
+        let mut g = self.inner.0.lock().unwrap_or_else(|e| e.into_inner());
+        if g.failed.is_some() || g.finished {
+            return None;
+        }
+        let len = g.chunks.len();
+        if len == 0 {
+            return None;
+        }
+        let start = g.wanted_idx.min(len - 1);
+        for offset in 0..len {
+            let idx = (start + offset) % len;
+            if g.chunks[idx].is_none() && !g.claimed[idx] {
+                g.claimed[idx] = true;
+                return Some((idx, g.chunk_offsets[idx], g.chunk_ends[idx]));
+            }
+        }
+        None
     }
 
     pub fn mark_finished(&self) {
@@ -211,6 +238,8 @@ impl Read for ProgressiveReader {
             if g.finished {
                 return Ok(0);
             }
+            // Tell demand-first workers to prioritize this chunk (and forward) on start/seek.
+            g.wanted_idx = idx;
             let (next_g, wait_res) = cvar.wait_timeout(g, Duration::from_secs(30)).unwrap_or_else(|e| e.into_inner());
             g = next_g;
             if wait_res.timed_out() && g.chunks[idx].is_none() && g.failed.is_none() && !g.finished {
@@ -319,10 +348,35 @@ fn parse_content_range_total(cr: &str) -> Option<u64> {
 }
 
 /// 2. `Preloader`: Pre-resolves the stream URL and pre-buffers the next song in queue.
+const MAX_PREFETCHED_PROGRESSIVE: usize = 3;
+
+fn push_prefetched_progressive(
+    queue: &mut std::collections::VecDeque<(String, ProgressiveStreamBuffer, ResolvedStream)>,
+    video_id: String,
+    buf: ProgressiveStreamBuffer,
+    meta: ResolvedStream,
+) {
+    queue.retain(|(id, old_buf, _)| {
+        if id == &video_id {
+            old_buf.mark_failed("Prefetch replaced".to_string());
+            false
+        } else {
+            true
+        }
+    });
+    while queue.len() >= MAX_PREFETCHED_PROGRESSIVE {
+        if let Some((_, evicted_buf, _)) = queue.pop_front() {
+            evicted_buf.mark_failed("Prefetch evicted".to_string());
+        }
+    }
+    queue.push_back((video_id, buf, meta));
+}
+
 #[derive(Clone)]
 pub struct Preloader {
     extractor: YtMusicExtractor,
     prefetched_readers: Arc<Mutex<HashMap<String, (Bytes, ResolvedStream)>>>,
+    prefetched_progressive: Arc<Mutex<std::collections::VecDeque<(String, ProgressiveStreamBuffer, ResolvedStream)>>>,
     queue: Arc<RwLock<Vec<String>>>,
     refresh_locks: Arc<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>>,
 }
@@ -332,6 +386,7 @@ impl Preloader {
         Self {
             extractor,
             prefetched_readers: Arc::new(Mutex::new(HashMap::new())),
+            prefetched_progressive: Arc::new(Mutex::new(std::collections::VecDeque::new())),
             queue: Arc::new(RwLock::new(Vec::new())),
             refresh_locks: Arc::new(Mutex::new(HashMap::new())),
         }
@@ -655,20 +710,37 @@ impl Preloader {
         Err(anyhow!("Failed to download audio stream for video_id={video_id}: {err_detail}"))
     }
 
-    /// Pre-buffers the next song directly into disk cache so transition is 0ms with zero RAM overhead.
+    /// Pre-buffers the next song's head chunk (64 KB + background demand-first workers)
+    /// so manual or automatic skips start immediately without waiting for a full download.
     pub async fn prefetch_next_chunk(&self, next_video_id: &str) -> Result<ResolvedStream> {
         let cache_dir = resolve_app_data_dir().join("stream_cache");
         let cache_file = cache_dir.join(format!("{}.bin", crate::downloader::sanitize_video_id(next_video_id)));
         if cache_file.exists() && std::fs::metadata(&cache_file).map(|m| m.len() > 32 * 1024).unwrap_or(false) {
-            // Disk cache exists: use in-memory URL cache if warm, otherwise resolve without downloading bytes.
             if let Some(cached) = self.extractor.get_cached_stream_url(next_video_id).await {
                 if !cached.is_expired() {
                     return Ok(cached);
                 }
             }
-            // URL cache cold but disk warm: resolve URL without opening stream.
             return self.extractor.extract_stream_url(next_video_id, false, None).await;
         }
+        {
+            let mut q = self.prefetched_progressive.lock().unwrap_or_else(|e| e.into_inner());
+            if let Some(pos) = q.iter().position(|(id, _, _)| id == next_video_id) {
+                let (_, buf, meta) = &q[pos];
+                if !buf.is_failed() && !meta.is_expired() {
+                    return Ok(meta.clone());
+                }
+                if let Some((_, stale_buf, _)) = q.remove(pos) {
+                    stale_buf.mark_failed("Prefetch expired".to_string());
+                }
+            }
+        }
+        if let Ok((prog, meta)) = self.open_progressive_stream(next_video_id).await {
+            let mut q = self.prefetched_progressive.lock().unwrap_or_else(|e| e.into_inner());
+            push_prefetched_progressive(&mut q, next_video_id.to_string(), prog, meta.clone());
+            return Ok(meta);
+        }
+        // Fallback: full download only if progressive open isn't supported for this track.
         let (bytes, meta) = self.open_stream(next_video_id).await?;
         if bytes.len() <= 16 * 1024 * 1024 {
             let mut map = self.prefetched_readers.lock().unwrap_or_else(|e| e.into_inner());
@@ -678,13 +750,14 @@ impl Preloader {
         Ok(meta)
     }
 
-    /// Progressive opener: waits ONLY for Chunk 0 (192 KB) before starting audio decode,
-    /// while ordered non-starving tail chunks stream sequentially into buffer and disk cache.
+    /// Progressive opener: waits ONLY for Chunk 0 (64 KB, falling back to 192 KB if an MP4 moov
+    /// atom extends past 64 KB) while 4 demand-first workers fill remaining chunks from reader pos.
     pub async fn open_progressive_stream(
         &self,
         video_id: &str,
     ) -> Result<(ProgressiveStreamBuffer, ResolvedStream)> {
-        const FIRST_CHUNK_BYTES: u64 = 192 * 1024;
+        const FIRST_CHUNK_BYTES: u64 = 64 * 1024;
+        const FALLBACK_HEAD_BYTES: u64 = 192 * 1024;
         const SECOND_CHUNK_BYTES: u64 = 256 * 1024;
         const TAIL_CHUNK_BYTES: u64 = 512 * 1024;
         const MAX_PROGRESSIVE_SIZE: u64 = 30 * 1024 * 1024;
@@ -697,7 +770,7 @@ impl Preloader {
         let client = self.extractor.http_client().clone();
         let url = meta.url.clone();
 
-        let (chunk0, detected_total) = match fetch_range_chunk_with_len(
+        let (mut chunk0, detected_total) = match fetch_range_chunk_with_len(
             &client,
             &url,
             default_ua,
@@ -725,9 +798,38 @@ impl Preloader {
         latency_log(video_id, "chunk0", latency_t0);
         let url = meta.url.clone();
 
-        let total_size = meta.content_length.or(detected_total).unwrap_or(0);
+        let mut total_size = meta.content_length.or(detected_total).unwrap_or(0);
         if total_size == 0 || total_size > MAX_PROGRESSIVE_SIZE {
             return Err(anyhow!("Progressive unavailable for unknown/oversized stream"));
+        }
+
+        // If MP4/M4A moov atom wasn't inside the first 64 KB, extend once to 192 KB before falling back.
+        let mut has_header = chunk0.windows(4).any(|w| w == b"moov")
+            || chunk0.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]);
+        if !has_header && (chunk0.len() as u64) < total_size && (chunk0.len() as u64) < FALLBACK_HEAD_BYTES {
+            let ext_end = (FALLBACK_HEAD_BYTES - 1).min(total_size - 1);
+            if let Ok((ext, ext_total)) = fetch_range_chunk_with_len(
+                &client,
+                &url,
+                default_ua,
+                ios_ua,
+                chunk0.len() as u64,
+                ext_end,
+            )
+            .await
+            {
+                let next_total = meta.content_length.or(ext_total).or(detected_total).unwrap_or(total_size);
+                // Guard against Range-ignoring servers returning a full body instead of the slice.
+                if !ext.is_empty() && (chunk0.len() as u64).saturating_add(ext.len() as u64) <= next_total {
+                    let mut combined = Vec::with_capacity(chunk0.len() + ext.len());
+                    combined.extend_from_slice(&chunk0);
+                    combined.extend_from_slice(&ext);
+                    chunk0 = Bytes::from(combined);
+                    total_size = next_total;
+                    has_header = chunk0.windows(4).any(|w| w == b"moov")
+                        || chunk0.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]);
+                }
+            }
         }
         meta.content_length = Some(total_size);
 
@@ -744,8 +846,6 @@ impl Preloader {
             return Ok((buf, meta));
         }
 
-        let has_header = chunk0.windows(4).any(|w| w == b"moov")
-            || chunk0.starts_with(&[0x1a, 0x45, 0xdf, 0xa3]);
         if !has_header {
             return Err(anyhow!("Progressive skipped: header not in initial chunk"));
         }
@@ -776,21 +876,13 @@ impl Preloader {
         let expected_itag = meta.itag;
         let expected_len = total_size;
         let client = client.clone();
-        // Parallel tail fetch so the decoder is never starved: sequential 512KB pulls
-        // with 20s timeouts let one slow chunk trip the reader's 15s wait and kill the
-        // track on cdns that throttle per connection.
-        // Priority scheduler (C07): the 2 chunks right after chunk0 are gated by their
-        // own small sem so they never wait behind far-away tail chunks, then the rest
-        // run under the wider tail sem. This keeps early playback fed first.
-        const TAIL_PARALLELISM: usize = 6;
-        let sem = Arc::new(tokio::sync::Semaphore::new(TAIL_PARALLELISM));
-        let sem_early = Arc::new(tokio::sync::Semaphore::new(2));
+        // Demand-first worker pool (inspired by ytm-rs): 4 concurrent workers always grab
+        // the first missing chunk at or after the reader's current/seeked position.
+        const WORKERS: usize = 4;
         tokio::spawn(async move {
-            let mut handles = Vec::new();
+            let mut handles = Vec::with_capacity(WORKERS);
             let mut failed: Option<String> = None;
-            for (idx, (s, e)) in ranges.iter().copied().enumerate().skip(1) {
-                let sem = sem.clone();
-                let sem_early = sem_early.clone();
+            for _ in 0..WORKERS {
                 let client = client.clone();
                 let preloader = preloader.clone();
                 let active_url = active_url.clone();
@@ -798,40 +890,37 @@ impl Preloader {
                 let bg_vid = bg_vid.clone();
                 let extractor = extractor.clone();
                 handles.push(tokio::spawn(async move {
-                    // Early chunks (idx <= 2) contend on a dedicated small semaphore so they
-                    // start immediately; far chunks share the wider tail sem.
-                    let _permit = if idx <= 2 {
-                        sem_early.acquire_owned().await.ok()
-                    } else {
-                        sem.acquire_owned().await.ok()
-                    };
-                    if bg_buf.is_failed() {
-                        return;
-                    }
-                    let current_url = { active_url.lock().unwrap_or_else(|e| e.into_inner()).clone() };
-                    let mut res = fetch_range_chunk_with_len(&client, &current_url, default_ua, ios_ua, s, e).await;
-                    if res.is_err() && !bg_buf.is_failed() {
-                        // Single-flight forced refresh: all failing chunks reuse the
-                        // same fresh URL instead of each hitting YouTube (C06).
-                        extractor.invalidate_stream_cache(&bg_vid).await;
-                        if let Ok(refreshed) = preloader.refresh_stream_url(&bg_vid).await {
-                            if !same_representation(expected_itag, expected_len, &refreshed) {
-                                bg_buf.mark_failed("Stream representation changed after URL refresh; reopening required".to_string());
+                    while let Some((idx, s, e)) = bg_buf.claim_next_chunk() {
+                        if bg_buf.is_failed() {
+                            return;
+                        }
+                        let current_url = { active_url.lock().unwrap_or_else(|e| e.into_inner()).clone() };
+                        let mut res = fetch_range_chunk_with_len(&client, &current_url, default_ua, ios_ua, s, e).await;
+                        if res.is_err() && !bg_buf.is_failed() {
+                            extractor.invalidate_stream_cache(&bg_vid).await;
+                            if let Ok(refreshed) = preloader.refresh_stream_url(&bg_vid).await {
+                                if !same_representation(expected_itag, expected_len, &refreshed) {
+                                    bg_buf.mark_failed("Stream representation changed after URL refresh; reopening required".to_string());
+                                    return;
+                                }
+                                if bg_buf.is_failed() {
+                                    return;
+                                }
+                                let new_url = refreshed.url.clone();
+                                *active_url.lock().unwrap_or_else(|e| e.into_inner()) = new_url.clone();
+                                res = fetch_range_chunk_with_len(&client, &new_url, default_ua, ios_ua, s, e).await;
+                            }
+                        }
+                        match res {
+                            Ok((bytes, _)) => {
+                                if !bg_buf.is_failed() {
+                                    bg_buf.push_chunk(idx, bytes);
+                                }
+                            }
+                            Err(err) => {
+                                bg_buf.mark_failed(err.to_string());
                                 return;
                             }
-                            let new_url = refreshed.url.clone();
-                            *active_url.lock().unwrap_or_else(|e| e.into_inner()) = new_url.clone();
-                            res = fetch_range_chunk_with_len(&client, &new_url, default_ua, ios_ua, s, e).await;
-                        }
-                    }
-                    match res {
-                        Ok((bytes, _)) => {
-                            if !bg_buf.is_failed() {
-                                bg_buf.push_chunk(idx, bytes);
-                            }
-                        }
-                        Err(err) => {
-                            bg_buf.mark_failed(err.to_string());
                         }
                     }
                 }));
@@ -841,7 +930,6 @@ impl Preloader {
                     failed.get_or_insert_with(|| e.to_string());
                 }
             }
-            // A tail task failure already propagated into mark_failed() (its own match).
             // Only claim finished when every chunk was delivered and nothing failed.
             let (finished, err) = tail_final_state(bg_buf.failed_error(), failed);
             if let Some(err) = err {
@@ -861,6 +949,20 @@ impl Preloader {
         });
 
         Ok((buf, meta))
+    }
+
+    pub fn take_prefetched_progressive(
+        &self,
+        video_id: &str,
+    ) -> Option<(ProgressiveStreamBuffer, ResolvedStream)> {
+        let mut q = self.prefetched_progressive.lock().unwrap_or_else(|e| e.into_inner());
+        let pos = q.iter().position(|(id, _, _)| id == video_id)?;
+        let (_, buf, meta) = q.remove(pos)?;
+        if buf.is_failed() || meta.is_expired() {
+            buf.mark_failed("Prefetch expired".to_string());
+            return None;
+        }
+        Some((buf, meta))
     }
 
     pub fn take_prefetched(
@@ -2026,7 +2128,9 @@ impl StreamPlayer {
             Progressive(ProgressiveStreamBuffer, ResolvedStream),
         }
 
-        let source_res = if let Some((prefetched, meta)) = self.preloader.take_prefetched(video_id) {
+        let source_res = if let Some((prefetched, meta)) = self.preloader.take_prefetched_progressive(video_id) {
+            Ok(StreamSource::Progressive(prefetched, meta))
+        } else if let Some((prefetched, meta)) = self.preloader.take_prefetched(video_id) {
             Ok(StreamSource::Full(prefetched, meta))
         } else {
             match self.preloader.open_progressive_stream(video_id).await {
@@ -2397,10 +2501,11 @@ impl StreamPlayer {
         let is_ended = player_phase == PlayerPhase::Ended;
         let remaining = duration_secs - position_secs;
 
-        if is_playing && duration_secs > 0.0 && remaining <= 15.0 && remaining > 0.0 {
-            // Prefetch up to 3 upcoming tracks: skipping ahead fast should never
-            // land on an un-resolved URL.
-            for next_id in self.preloader.next_n_after(&track_id, 3).await {
+        if is_playing && duration_secs > 0.0 && (position_secs >= 2.0 || remaining <= 15.0) {
+            // Prefetch next track right after playback settles (0ms manual/auto Next),
+            // and expand to 3 upcoming tracks in the last 15 seconds.
+            let lookahead = if remaining <= 15.0 && remaining > 0.0 { 3 } else { 1 };
+            for next_id in self.preloader.next_n_after(&track_id, lookahead).await {
                 if next_id == track_id {
                     continue;
                 }
@@ -2643,6 +2748,158 @@ mod tests {
         let player = super::StreamPlayer::new().expect("StreamPlayer::new");
         player.stop().await;
         assert!(player.poll_state().await.is_none());
+    }
+
+    #[test]
+    fn progressive_buffer_claims_wanted_chunk_first() {
+        let buf = ProgressiveStreamBuffer::new(&[(0, 9), (10, 19), (20, 29), (30, 39)], 40);
+        buf.push_chunk(0, bytes::Bytes::from_static(b"0123456789"));
+        {
+            let mut g = buf.inner.0.lock().unwrap();
+            g.wanted_idx = 2;
+        }
+        assert_eq!(buf.claim_next_chunk(), Some((2, 20, 29)));
+        assert_eq!(buf.claim_next_chunk(), Some((3, 30, 39)));
+        assert_eq!(buf.claim_next_chunk(), Some((1, 10, 19)));
+        assert_eq!(buf.claim_next_chunk(), None);
+    }
+
+    #[test]
+    fn prefetched_progressive_fifo_evicts_oldest_and_cancels_workers() {
+        let meta = |id: &str| crate::ResolvedStream {
+            video_id: id.into(),
+            url: "https://x".into(),
+            itag: 251,
+            mime_hint: "webm".into(),
+            bitrate: 128000,
+            content_length: Some(100),
+            expires_at: u64::MAX,
+            duration_secs: 10,
+            title: String::new(),
+            artist: String::new(),
+            thumbnail_url: String::new(),
+            is_local: false,
+            canvas_url: None,
+        };
+        let mut q = std::collections::VecDeque::new();
+        let b1 = ProgressiveStreamBuffer::new(&[(0, 9)], 10);
+        let b2 = ProgressiveStreamBuffer::new(&[(0, 9)], 10);
+        let b3 = ProgressiveStreamBuffer::new(&[(0, 9)], 10);
+        let b4 = ProgressiveStreamBuffer::new(&[(0, 9)], 10);
+        super::push_prefetched_progressive(&mut q, "v1".into(), b1.clone(), meta("v1"));
+        super::push_prefetched_progressive(&mut q, "v2".into(), b2.clone(), meta("v2"));
+        super::push_prefetched_progressive(&mut q, "v3".into(), b3.clone(), meta("v3"));
+        assert_eq!(q.len(), 3);
+        assert!(!b1.is_failed());
+        super::push_prefetched_progressive(&mut q, "v4".into(), b4.clone(), meta("v4"));
+        assert_eq!(q.len(), 3);
+        assert!(b1.is_failed(), "evicted oldest entry must cancel its background workers");
+        assert!(!b2.is_failed() && !b3.is_failed() && !b4.is_failed());
+        assert_eq!(q.iter().map(|(id, _, _)| id.as_str()).collect::<Vec<_>>(), vec!["v2", "v3", "v4"]);
+        // Replacing an existing entry cancels the old buffer without shrinking other slots.
+        let b2_new = ProgressiveStreamBuffer::new(&[(0, 9)], 10);
+        super::push_prefetched_progressive(&mut q, "v2".into(), b2_new.clone(), meta("v2"));
+        assert!(b2.is_failed());
+        assert!(!b2_new.is_failed());
+        assert_eq!(q.len(), 3);
+    }
+
+    #[test]
+    fn stress_demand_first_workers_seeks_and_fifo_cancel() {
+        use std::sync::{
+            atomic::{AtomicUsize, Ordering},
+            Arc, Mutex,
+        };
+
+        // 1. 4 concurrent demand-first workers + reader doing forward/backward seeks over 24 chunks.
+        let chunk_size: u64 = 128;
+        let num_chunks: u64 = 24;
+        let total = chunk_size * num_chunks;
+        let truth: Vec<u8> = (0..total).map(|i| (i % 251) as u8).collect();
+        let ranges: Vec<(u64, u64)> = (0..num_chunks)
+            .map(|i| (i * chunk_size, (i + 1) * chunk_size - 1))
+            .collect();
+        let buf = ProgressiveStreamBuffer::new(&ranges, total);
+        buf.push_chunk(0, Bytes::copy_from_slice(&truth[0..chunk_size as usize]));
+
+        let claimed_counts = Arc::new((0..num_chunks as usize).map(|_| AtomicUsize::new(0)).collect::<Vec<_>>());
+        let mut workers = Vec::new();
+        for w in 0..4usize {
+            let b = buf.clone();
+            let data = truth.clone();
+            let counts = claimed_counts.clone();
+            workers.push(std::thread::spawn(move || {
+                while let Some((idx, s, e)) = b.claim_next_chunk() {
+                    counts[idx].fetch_add(1, Ordering::SeqCst);
+                    std::thread::sleep(std::time::Duration::from_millis((idx as u64 + w as u64) % 4));
+                    b.push_chunk(idx, Bytes::copy_from_slice(&data[s as usize..=e as usize]));
+                }
+            }));
+        }
+
+        let mut reader = buf.open_reader();
+        let mut scratch = [0u8; 64];
+        for &target in &[total - 128, chunk_size * 5 + 17, 0u64, chunk_size * 19 + 3, chunk_size * 11] {
+            let got_pos = reader.seek(SeekFrom::Start(target)).unwrap();
+            assert_eq!(got_pos, target);
+            reader.read_exact(&mut scratch).unwrap();
+            assert_eq!(&scratch[..], &truth[target as usize..target as usize + 64]);
+        }
+        // Read to EOF from start.
+        reader.seek(SeekFrom::Start(0)).unwrap();
+        let mut full = Vec::new();
+        reader.read_to_end(&mut full).unwrap();
+        assert_eq!(full, truth);
+
+        for h in workers {
+            h.join().unwrap();
+        }
+        buf.mark_finished();
+        // Chunk 0 pushed pre-worker; every tail chunk must be claimed exactly once.
+        assert_eq!(claimed_counts[0].load(Ordering::SeqCst), 0);
+        for idx in 1..num_chunks as usize {
+            assert_eq!(claimed_counts[idx].load(Ordering::SeqCst), 1, "chunk {idx} claimed != 1");
+        }
+
+        // 2. Rapid FIFO rotation (50 entries) under active workers must never deadlock or leak.
+        let meta = |id: &str| crate::ResolvedStream {
+            video_id: id.into(),
+            url: "https://x".into(),
+            itag: 251,
+            mime_hint: "webm".into(),
+            bitrate: 128000,
+            content_length: Some(total),
+            expires_at: u64::MAX,
+            duration_secs: 10,
+            title: String::new(),
+            artist: String::new(),
+            thumbnail_url: String::new(),
+            is_local: false,
+            canvas_url: None,
+        };
+        let q = Arc::new(Mutex::new(std::collections::VecDeque::new()));
+        let mut all_bufs = Vec::new();
+        for i in 0..50usize {
+            let id = format!("stress-{i}");
+            let b = ProgressiveStreamBuffer::new(&ranges, total);
+            all_bufs.push(b.clone());
+            super::push_prefetched_progressive(&mut q.lock().unwrap(), id, b, meta(&format!("stress-{i}")));
+        }
+        let guard = q.lock().unwrap();
+        assert_eq!(guard.len(), 3);
+        assert_eq!(
+            guard.iter().map(|(id, _, _)| id.as_str()).collect::<Vec<_>>(),
+            vec!["stress-47", "stress-48", "stress-49"]
+        );
+        drop(guard);
+        for (i, b) in all_bufs.iter().enumerate() {
+            if i < 47 {
+                assert!(b.is_failed(), "stress-{i} must be cancelled");
+                assert_eq!(b.claim_next_chunk(), None);
+            } else {
+                assert!(!b.is_failed(), "stress-{i} must stay active");
+            }
+        }
     }
 }
 

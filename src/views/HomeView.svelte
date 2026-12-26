@@ -556,7 +556,7 @@
           <h3 class="text-[17px] sm:text-[19px] md:text-[21px] leading-snug font-bold text-white tracking-tight">On Repeat</h3>
         </div>
       </div>
-      <div class="flex gap-4 overflow-x-auto no-scrollbar snap-x snap-mandatory sm:grid sm:grid-cols-[repeat(auto-fill,minmax(156px,1fr))] sm:gap-4">
+      <div class="flex gap-3.5 overflow-x-auto no-scrollbar snap-x snap-mandatory sm:grid sm:grid-cols-[repeat(auto-fill,minmax(144px,1fr))] sm:gap-3.5">
         {#each onRepeatShelfTracks as t (t.id)}
           <div
             role="button"
@@ -564,9 +564,9 @@
             onclick={() => onPlaySingle(t, onRepeatShelfTracks)}
             oncontextmenu={(e) => onTrackMenu(t, e)}
             onkeydown={(e) => e.key === 'Enter' && onPlaySingle(t, onRepeatShelfTracks)}
-            class="w-[152px] sm:w-auto shrink-0 snap-start group flex flex-col cursor-pointer active:scale-[0.98] transition-transform select-none"
+            class="w-[144px] sm:w-auto shrink-0 snap-start group flex flex-col cursor-pointer active:scale-[0.98] transition-transform select-none"
           >
-            <div class="relative aspect-square w-full rounded-2xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.08]">
+            <div class="relative aspect-square w-full rounded-xl overflow-hidden bg-neutral-900 ring-1 ring-inset ring-white/[0.08]">
               <img src={getHighResCoverUrl(t.thumbnail_url, 'card')} alt="" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300" />
               <span class="absolute top-2 left-2 text-[10px] font-mono tabular-nums font-semibold px-2 py-0.5 rounded-full bg-black/65 backdrop-blur-md text-white z-10">
                 {t.playCount}×

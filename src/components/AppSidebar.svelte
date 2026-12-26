@@ -50,19 +50,18 @@
     onDropTrackToPlaylist
   }: Props = $props();
 
-  let isCollapsed = $state(false);
+  function readInitialCollapsed(): boolean {
+    try {
+      return localStorage.getItem('rmusic_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  }
+
+  let isCollapsed = $state(readInitialCollapsed());
   let playlistQuery = $state('');
   let showPlaylistSearch = $state(false);
   let dragOverPlaylistId = $state<string | null>(null);
-
-  $effect(() => {
-    try {
-      const saved = localStorage.getItem('rmusic_sidebar_collapsed');
-      if (saved !== null) {
-        isCollapsed = saved === 'true';
-      }
-    } catch {}
-  });
 
   function toggleCollapsed() {
     isCollapsed = !isCollapsed;
@@ -79,10 +78,10 @@
   });
 </script>
 
-<aside class="hidden md:flex shrink-0 {isCollapsed ? 'w-[72px]' : 'w-[236px] lg:w-[252px]'} bg-abyss/60 backdrop-blur-2xl border-r border-white/[0.08] flex-col h-full overflow-hidden select-none transition-[background-color,color,transform,opacity,width,height] duration-300">
+<aside class="hidden md:flex shrink-0 {isCollapsed ? 'w-[64px]' : 'w-[216px] lg:w-[232px]'} bg-black/22 backdrop-blur-xl border-r border-white/[0.06] flex-col h-full overflow-hidden select-none transition-[background-color,color,transform,opacity,width,height] duration-300">
   <!-- DESKTOP BRAND HEADER WITH COLLAPSE TOGGLE -->
   {#if isCollapsed}
-    <div data-tauri-drag-region class="h-14 px-2 flex items-center justify-center shrink-0">
+    <div data-tauri-drag-region class="h-12 px-2 flex items-center justify-center shrink-0">
       <button
         type="button"
         data-tauri-drag-region="false"
@@ -99,7 +98,7 @@
       </button>
     </div>
   {:else}
-    <div data-tauri-drag-region class="h-14 px-4 flex items-center justify-between shrink-0">
+    <div data-tauri-drag-region class="h-12 px-4 flex items-center justify-between shrink-0">
       <div class="flex items-center gap-2.5 overflow-hidden pointer-events-none">
         <img src="/logo.png" alt="RMusic" class="w-7 h-7 rounded-lg object-cover ring-1 ring-white/[0.1] shrink-0" />
         <span class="text-base font-bold tracking-tight text-white truncate">RMusic<span style="color: var(--accent-primary, #2dd4bf);">.</span></span>
@@ -273,7 +272,7 @@
           title="{pl.name} • {pl.tracks?.length || 0} songs"
         >
           <div class="flex items-center {isCollapsed ? 'justify-center' : 'gap-3 min-w-0 flex-1'}">
-            <div class="w-11 h-11 rounded-lg overflow-hidden shrink-0 ring-1 ring-inset ring-white/[0.08] flex items-center justify-center bg-dock transition-transform ">
+            <div class="w-9 h-9 rounded-md overflow-hidden shrink-0 ring-1 ring-inset ring-white/[0.08] flex items-center justify-center bg-dock transition-transform">
               {#if pl.tracks && pl.tracks.length >= 4}
                 <div class="grid grid-cols-2 grid-rows-2 w-full h-full">
                   {#each pl.tracks.slice(0, 4) as pt}
@@ -317,4 +316,19 @@
       </div>
     {/if}
   </div>
+
+  <!-- BOTTOM SETTINGS ANCHOR (Aeri-inspired quiet utility footer) -->
+  {#if onOpenSettings}
+    <div class="shrink-0 px-2.5 py-2.5 border-t border-white/[0.06]">
+      <button
+        type="button"
+        onclick={onOpenSettings}
+        title="Settings"
+        class="w-full flex items-center {isCollapsed ? 'justify-center px-0' : 'gap-3 px-3'} py-2 rounded-xl text-[13.5px] font-medium text-white/70 hover:text-white hover:bg-white/[0.06] transition-colors cursor-pointer"
+      >
+        <Icon name="settings" size={18} class="shrink-0" />
+        {#if !isCollapsed}<span>Settings</span>{/if}
+      </button>
+    </div>
+  {/if}
 </aside>

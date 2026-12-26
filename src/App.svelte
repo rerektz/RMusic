@@ -3509,7 +3509,7 @@
     {/if}
 
     <!-- RIGHT WORKSPACE COLUMN: Header + Main Scroll Viewport + Right Drawer -->
-    <div class="relative flex flex-1 flex-col min-w-0 h-full overflow-hidden {appSettings.ambient_mesh_mode === 'oled' ? 'bg-black' : 'bg-black md:bg-[#08080a]/72'}">
+    <div class="relative flex flex-1 flex-col min-w-0 h-full overflow-hidden {appSettings.ambient_mesh_mode === 'oled' ? 'bg-black' : 'bg-black md:bg-black/15'}">
       <!-- TOP HEADER -->
       <AppHeader
         {isDetailView}
